@@ -1,6 +1,4 @@
 <script lang="ts">
-/* global PKG */
-
   import ClipboardHelper from "components/ClipboardHelper";
   import Controls from "components/Controls";
   import Pages from "components/Pages";
@@ -20,7 +18,7 @@
     uiState.set(state);
   }
 
-  function tryResetScroll(selectionState: SelectionUIData) {
+  function tryResetScroll(_selectionState: SelectionUIData) {
     if ($uiState.resetScroll) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }

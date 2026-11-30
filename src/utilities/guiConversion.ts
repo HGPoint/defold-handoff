@@ -13,6 +13,7 @@ import { inferBackgroundColor, inferClippingVisible, inferColor, inferFigmaPosit
 import { divideVectorByValue, multiplyVectorByValue, readableNumber, readableVector, vector4 } from "utilities/math";
 import { generateScriptPath } from "utilities/path";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
+import { calculateGUITextNodeScale } from "utilities/text";
 
 /**
  * Converts the GUI to a Defold-like structure.
@@ -244,7 +245,7 @@ function convertGUIImpliedBoxNodeTransformations(layer: RectangleNode, pivot: Pi
   const position = convertGUINodePosition(layer, pivot, options, pluginData);
   const figmaPosition = inferFigmaPosition(layer);
   const figmaSize = inferFigmaSize(layer);
-  const rotation = inferRotation(layer);
+  const rotation = inferRotation(layer, options.parentTransform);
   return {
     size,
     scale,
@@ -264,8 +265,8 @@ function convertGUIImpliedBoxNodeTransformations(layer: RectangleNode, pivot: Pi
  * @returns The converted text GUI node transformations.
  */
 function convertGUITextNodeTransformations(layer: TextLayer, pivot: Pivot, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
-  const scale = convertGUITextNodeScale(layer, options, pluginData);
-  const size = convertGUITextNodeSize(layer, scale, options, pluginData);
+  const scale = convertGUITextNodeScale(layer, options);
+  const size = convertGUITextNodeSize(layer, options);
   const guiNodeTransformations = convertGUINodeTransformations(layer, pivot, options, pluginData);
   return {
     ...guiNodeTransformations,
@@ -287,7 +288,7 @@ function convertGUINodeTransformations(layer: ExportableLayer, pivot: Pivot, opt
   const figmaPosition = inferFigmaPosition(layer);
   const figmaSize = inferFigmaSize(layer);
   const position = convertGUINodePosition(layer, pivot, options, pluginData);
-  const rotation = inferRotation(layer);
+  const rotation = inferRotation(layer, options.parentTransform);
   return {
     position,
     rotation,
@@ -302,7 +303,7 @@ async function convertGUITextSpriteNodeTransformations(layer: TextLayer, pivot: 
   const figmaPosition = inferFigmaPosition(layer);
   const figmaSize = inferFigmaSize(layer);
   const position = convertGUINodePosition(layer, pivot, options, pluginData);
-  const rotation = inferRotation(layer);
+  const rotation = inferRotation(layer, options.parentTransform);
   return {
     position,
     size,
@@ -346,24 +347,29 @@ function convertGUINodePosition(layer: SceneNode, pivot: Pivot, options: GUINode
   return readablePosition;
 }
 
+/**
+ * Converts the GUI node scale to a Defold-like data. The node's own scale factor is applied as its local scale, as the parent's scale is inherited in Defold.
+ * @param layer - The Figma layer to convert scale for.
+ * @param options - The export options.
+ * @param pluginData - The GUI node plugin data.
+ * @returns The converted GUI node scale.
+ */
 function convertGUINodeScale(layer: SceneNode, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
-  const { parentScaleFactor } = options;
-  const layerScale = inferScale(layer);
+  const layerScale = inferScale(layer, options.parentTransform);
   const layerScaleFactor = pluginData?.scale_factor || config.guiNodeDefaultSpecialValues.scale_factor;
-  const scaleFactor = layerScaleFactor * parentScaleFactor;
-  const scale = multiplyVectorByValue(layerScale, scaleFactor);
-  const convertedScale = vector4(readableNumber(scale.x), readableNumber(scale.y), 1, 1);
-  return convertedScale;
+  const scale = multiplyVectorByValue(layerScale, layerScaleFactor);
+  return vector4(readableNumber(scale.x), readableNumber(scale.y), 1, 1);
 }
 
-function convertGUITextNodeScale(layer: TextNode, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>): Vector4 {
-  const { parentScaleFactor } = options;
-  const layerScale = inferTextScale(layer);
-  const layerScaleFactor = pluginData?.scale_factor || config.guiNodeDefaultSpecialValues.scale_factor;
-  const scaleFactor = layerScaleFactor * parentScaleFactor;
-  const scale = divideVectorByValue(layerScale, scaleFactor);
-  const convertedScale = vector4(readableNumber(scale.x), readableNumber(scale.y), 1, 1);
-  return convertedScale;
+/**
+ * Converts the text GUI node scale to a Defold-like data. The font size in Figma already includes all scale factors, so the inherited parent's scale factor is compensated.
+ * @param layer - The Figma layer to convert scale for.
+ * @param options - The export options.
+ * @returns The converted text GUI node scale.
+ */
+function convertGUITextNodeScale(layer: TextNode, options: GUINodeDataExportOptions): Vector4 {
+  const layerScale = inferTextScale(layer, options.parentTransform);
+  return calculateGUITextNodeScale(layerScale, options.parentScaleFactor);
 }
 
 function convertGUINodeSize(layer: SceneNode, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
@@ -375,12 +381,15 @@ function convertGUINodeSize(layer: SceneNode, options: GUINodeDataExportOptions,
   return readableVector(size);
 }
 
-function convertGUITextNodeSize(layer: TextNode, scale: Vector4, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>): Vector4 {
-  const { parentScaleFactor } = options;
-  const layerSize = inferTextBoxSize(layer, scale);
-  const layerScaleFactor = pluginData?.scale_factor || config.guiNodeDefaultSpecialValues.scale_factor;
-  const scaleFactor = parentScaleFactor * layerScaleFactor;
-  const size = divideVectorByValue(layerSize, scaleFactor);
+/**
+ * Converts the text GUI node size to a Defold-like data. The text box size is expressed in unscaled font units, as the whole text scale is carried by the node's world scale.
+ * @param layer - The Figma layer to convert size for.
+ * @param options - The export options.
+ * @returns The converted text GUI node size.
+ */
+function convertGUITextNodeSize(layer: TextNode, options: GUINodeDataExportOptions): Vector4 {
+  const layerScale = inferTextScale(layer, options.parentTransform);
+  const size = inferTextBoxSize(layer, layerScale);
   return readableVector(size);
 }
 

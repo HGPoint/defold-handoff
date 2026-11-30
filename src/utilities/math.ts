@@ -94,7 +94,7 @@ export function addValueToVector(vector: Vector4, value: number): Vector4 {
   const z = vector.z + value;
   const w = vector.w + value;
   return vector4(x, y, z, w);
-} 
+}
 
 /**
  * Subtracts two vectors component-wise.
@@ -229,7 +229,7 @@ export function calculateCenter(x: number, y: number, width: number, height: num
   const lowerRightX = upperRightX + height * Math.sin(radians);
   const lowerRightY = upperRightY + height * Math.cos(radians);
   const centerX = (x + lowerRightX + upperRightX + lowerLeftX) / 4;
-  const centerY = (y + lowerRightY + upperRightY + lowerLeftY) / 4;  
+  const centerY = (y + lowerRightY + upperRightY + lowerLeftY) / 4;
   return vector4(centerX, centerY, 0, 0);
 }
 
@@ -243,38 +243,28 @@ export function calculateHypotenuse(a: number, b: number): number {
   return Math.sqrt(a * a + b * b);
 }
 
-export function shiftAlongAxis(shift: Vector4, rotation: number): Vector4 {
-  const rotationRadians = rotation * Math.PI / 180;
-  const x = shift.x * Math.cos(rotationRadians) - shift.y * Math.sin(rotationRadians);
-  const y = shift.x * Math.sin(rotationRadians) + shift.y * Math.cos(rotationRadians);
-  return vector4(x, y, 0, 0);
-}
-
-export function detectFlip(transformMatrix: TransformMatrix) {
-  const [ [ scaleX ], [ , scaleY ] ] = transformMatrix;
-  const flipX = scaleX < 0;
-  const flipY = scaleY < 0;
-  return { flipX, flipY };
-}
-
 export function convertDegreesToRadians(degrees: number): number {
   return degrees * Math.PI / 180;
 }
 
+/**
+ * Converts the rotation around the z-axis into a quaternion.
+ * @param degrees - The rotation in degrees.
+ * @returns The quaternion representing the rotation.
+ */
 export function convertRotationToQuaternion(degrees: number): Vector4 {
   const radians = convertDegreesToRadians(degrees);
-  const half = radians / 0.5;
+  const half = radians / 2;
   const z = Math.sin(half);
   const w = Math.cos(half);
   return vector4(0, 0, z, w);
 }
 
-export function wrapDegrees(deg: number): number {
-  return ((deg + 180) % 360) - 180;
-}
-
-export function normalizeRotation(transformMatrix: Transform, rotation: number): number {
-  const [ [ scaleX ] ] = transformMatrix;
-  const normalizedRotation = scaleX < 0 ? rotation + detectSign(rotation) * -1 * 180 : rotation;
-  return normalizedRotation;
+/**
+ * Wraps the angle into the [-180, 180) degrees range.
+ * @param degrees - The angle to wrap.
+ * @returns The wrapped angle.
+ */
+export function wrapDegrees(degrees: number): number {
+  return ((((degrees + 180) % 360) + 360) % 360) - 180;
 }

@@ -6,10 +6,11 @@
 import config from "config/config.json";
 import { PROJECT_CONFIG } from "handoff/project";
 import { copyArray, removeDoubles } from "utilities/array";
+import { countAtlasSprites } from "utilities/atlas";
 import { findSectionWithContextData, generateContextData } from "utilities/context";
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaSection, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerAtlasSprite, isLayerGUINode, isLayerGameObject, isLayerNode, isLayerSprite } from "utilities/figma";
-import { resolvesGUINodeType } from "utilities/gui";
-import { inferGameObjectType, resolveGameObjectPosition, resolveLabelComponentPosition } from "utilities/inference";
+import { inferGUITextNodeScale, resolvesGUINodeType } from "utilities/gui";
+import { inferGameObjectType, inferTextScale, resolveGameObjectPosition, resolveLabelComponentPosition } from "utilities/inference";
 import { ensureOriginalLayer, isSlice9ServiceLayer } from "utilities/slice9";
 import { isCurrentUIModeDesigner, isCurrentUIModeDeveloper, isCurrentUIModeGameDesigner } from "utilities/ui";
 
@@ -335,7 +336,38 @@ export function generateSelectionContextData(selection: SelectionData): PluginCo
 async function generateSelectionMetaData(selection: SelectionData): Promise<SelectionUIMetaData> {
   const canTryMatch = checkForMatchingGUINodes(selection);
   const originalValues = await tryFindOriginalGUINodeData(selection);
-  return { canTryMatch, originalValues };
+  const atlasSpriteCount = resolveSelectedAtlasSpriteCount(selection);
+  const textScale = resolveSelectedTextScale(selection);
+  return { canTryMatch, originalValues, atlasSpriteCount, textScale };
+}
+
+/**
+ * Resolves the number of sprites of the selected atlas.
+ * @param selection - The selection data.
+ * @returns The number of sprites if a single atlas is selected, otherwise undefined.
+ */
+function resolveSelectedAtlasSpriteCount(selection: SelectionData): number | undefined {
+  if (isAtlasSelected(selection)) {
+    const [ atlas ] = selection.atlases;
+    return countAtlasSprites(atlas);
+  }
+  return undefined;
+}
+
+/**
+ * Resolves the Defold scale of the selected text layer: the GUI text node scale or the label scale, depending on the selection.
+ * @param selection - The selection data.
+ * @returns The resolved text scale if a single text layer is selected, otherwise undefined.
+ */
+function resolveSelectedTextScale(selection: SelectionData): Vector4 | undefined {
+  const { gui, gameObjects } = selection;
+  if (gui.length === 1 && isFigmaText(gui[0])) {
+    return inferGUITextNodeScale(gui[0]);
+  }
+  if (gameObjects.length === 1 && isFigmaText(gameObjects[0])) {
+    return inferTextScale(gameObjects[0]);
+  }
+  return undefined;
 }
 
 /**
@@ -365,7 +397,11 @@ async function tryFindOriginalGUINodeData(selection: SelectionData): Promise<Wit
       if (mainComponent) {
         const pluginData = getPluginData(mainComponent, "defoldGUINode");
         if (pluginData) {
-          return pluginData;
+          return {
+            ...config.guiNodeDefaultValues,
+            ...config.guiNodeDefaultSpecialValues,
+            ...pluginData,
+          };
         }
       }
     }

@@ -26,8 +26,7 @@ export function generateRandomId(): string {
 }
 
 /**
- * Determines whether a property value overrides the original value.
- * Checks using JSON.stringify have a tiny probability of false positives because of key orders, floats, etc.
+ * Determines whether a property value overrides the original value. Checks using JSON.stringify have a tiny probability of false positives because of key orders, floats, etc.
  * @param value - The value to check.
  * @param originalValue - The original value to compare against.
  * @returns True if the value is an override, otherwise false.
@@ -166,6 +165,46 @@ export function isCurrentUIModeDesigner(): boolean {
 export function isCurrentUIModeGameDesigner(): boolean {
   const mode = getCurrentUIMode();
   return isUIModeGameDesigner(mode);
+}
+
+/**
+ * Formats the original (main component) value of an overridden property for display.
+ * @param value - The value to format.
+ * @returns The formatted value.
+ */
+export function formatOverrideValue<T extends PluginGUINodeData[keyof PluginGUINodeData]>(value: WithNull<T>): string {
+  if (value === null || value === undefined || value === "") {
+    return "none";
+  }
+  if (typeof value === "boolean") {
+    return value ? "on" : "off";
+  }
+  if (typeof value === "object") {
+    return Object.values(value).join(", ");
+  }
+  return `${value}`;
+}
+
+/**
+ * Copies the original value before restoring it, so that the restored property never shares an object with the original data.
+ * @param value - The value to copy.
+ * @returns The copied value.
+ */
+export function copyOverrideValue<T extends PluginGUINodeData[keyof PluginGUINodeData]>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    return { ...value };
+  }
+  return value;
+}
+
+/**
+ * Formats the scale for display: a single value for uniform scale, otherwise both axes.
+ * @param scale - The scale to format.
+ * @returns The formatted scale.
+ */
+export function formatScale(scale: Vector4): string {
+  const { x, y } = scale;
+  return x === y ? `${x}` : `${x} × ${y}`;
 }
 
 /**

@@ -5,7 +5,8 @@
 
 import { PROJECT_CONFIG } from "handoff/project";
 import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
-import { canChangeGUINodeOverridesPluginData, getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData, tryRemoveGUINodeOverridesPluginData } from "utilities/gui";
+import { getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData } from "utilities/gui";
+import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
 import { DEFAULT_PACK_OPTIONS, packGUI, packGUINode } from "utilities/guiExport";
 import { inferGUI, inferGUIText } from "utilities/inference";
 import { ensureOriginalLayer, findSlice9PlaceholderLayer, isSlice9Layer } from "utilities/slice9";
@@ -79,7 +80,7 @@ export async function copyGUIScheme(layer: ExportableLayer): Promise<SerializedG
  * @returns An array of results for each GUI node update.
  */
 export async function updateGUI(layers: DataLayer[], updates: PluginGUINodeData[]): Promise<boolean[]> {
-  const result = await runUpdatePipelines(GUI_UPDATE_PIPELINE, layers, updates); 
+  const result = await runUpdatePipelines(GUI_UPDATE_PIPELINE, layers, updates);
   return result;
 }
 
@@ -117,26 +118,27 @@ function tryRemoveGUINode(layer: SceneNode): void {
  * @param layer - Figma layer to reset GUI node data for.
  */
 export function removeGUINode(layer: DataLayer): void {
+  removeGUINodeOverridesPluginData(layer);
   removePluginData(layer, "defoldGUINode");
   removePluginData(layer, "defoldSlice9");
-  tryRemoveGUINodeOverridesPluginData(layer);
 }
 
 /**
  * Pulls GUI node data from the main component for each Figma layer from an array.
  * @param layers - The layers to pull GUI node data for.
  */
-export function resetGUIOverrides(layers: SceneNode[]): void {
-  layers.forEach(tryResetGUINodeOverrides);
+export async function resetGUIOverrides(layers: SceneNode[]): Promise<void> {
+  await Promise.all(layers.map(tryResetGUINodeOverrides));
 }
 
 /**
- * Attempts to reset data overrides for a GUI node layer.
+ * Attempts to reset data overrides for a GUI node layer, so that it inherits the main component's data again.
+ * Only the GUI node data is cleared: other plugin data of the instance (e.g. slice9) is kept.
  * @param layer - The layer to pull GUI node data for.
  */
 async function tryResetGUINodeOverrides(layer: SceneNode): Promise<void> {
-  if (isLayerData(layer) && await canChangeGUINodeOverridesPluginData(layer)) {
-    removeGUINode(layer);
+  if (await canChangeGUINodeOverridesPluginData(layer)) {
+    clearGUINodeOverrides(layer);
   }
 }
 

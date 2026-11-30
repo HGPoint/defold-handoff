@@ -5,7 +5,8 @@
     "moduleResolution": "nodenext",
     "target": "ES6",
     "lib": [
-      "ES2017"
+      "ES2017",
+      "DOM"
     ],
     "allowImportingTsExtensions": true,
     "allowSyntheticDefaultImports": true,
@@ -13,9 +14,9 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "noEmit": true,
-    "typeRoots": [
-      "./node_modules/@types",
-      "./node_modules/@figma"
+    "skipLibCheck": true,
+    "types": [
+      "@figma/plugin-typings"
     ],
     "baseUrl": "./src",
     "paths": {
@@ -38,5 +39,10 @@
         "styles/*"
       ]
     },
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "vitest.config.mts"
+  ]
 }

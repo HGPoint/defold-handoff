@@ -352,16 +352,16 @@ async function createPSDLayer(layer: SerializedPSDLayerData) {
 }
 
 async function convertUint8ArrayToImageData(data: Uint8Array) {
-  const blob = new Blob([data], { type: "image/png" });
-  const imgBitmap = await createImageBitmap(blob);
+  const arrayBufferData = new Uint8Array(data);
+  const blob = new Blob([arrayBufferData], { type: "image/png" });
+  const imageBitmap = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (context) {
-    canvas.width = imgBitmap.width;
-    canvas.height = imgBitmap.height;
-    context.drawImage(imgBitmap, 0, 0);
+    canvas.width = imageBitmap.width;
+    canvas.height = imageBitmap.height;
+    context.drawImage(imageBitmap, 0, 0);
     return context.getImageData(0, 0, canvas.width, canvas.height);
   }
   return null;
 }
-

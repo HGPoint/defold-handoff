@@ -9,7 +9,7 @@
     $clipboardState = null;
   }
 
-  function onClipboardStateUpdate(state: WithNull<string>) {
+  function onClipboardStateUpdate(_state: WithNull<string>) {
     textarea?.select();
   }
 
@@ -20,11 +20,11 @@
   function onCopyClick() {
     if ($clipboardState) {
       textarea?.select();
-      copyOnClipboard($clipboardState)
+      copyOnClipboard($clipboardState);
     }
   }
 
-  $: onClipboardStateUpdate($clipboardState)
+  $: onClipboardStateUpdate($clipboardState);
 </script>
 
 {#if $clipboardState}

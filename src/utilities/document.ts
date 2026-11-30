@@ -3,8 +3,8 @@
  * @packageDocumentation
  */
 
-import { getPluginData, hasNamePropertyChanged, hasScalePropertyChanged, hasSizePropertyChanged, hasVariantPropertyChanged, isDocumentCreateChange, isDocumentDeleteChange, isDocumentPropertyChange, isFigmaComponent, isFigmaComponentInstance, isFigmaRemoved, setPluginData } from "utilities/figma";
-import { removeGUINodeOverridesPluginData, resolveGUINodeOverridesDataKey } from "utilities/gui";
+import { hasNamePropertyChanged, hasScalePropertyChanged, hasSizePropertyChanged, hasVariantPropertyChanged, isDocumentCreateChange, isDocumentDeleteChange, isDocumentPropertyChange, isFigmaComponent, isFigmaComponentInstance, isFigmaRemoved } from "utilities/figma";
+import { removeGUINodeOverridesPluginData, tryRestoreGUINodeOverrides, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { isSlice9Layer, isSlice9PlaceholderLayer, tryRefreshSlice9, tryRefreshSlice9SizeMode, tryUpdateSlice9LayerName, tryUpdateSlice9PlaceholderLayerName, tryWrapSlice9PlaceholderComponentRoot } from "utilities/slice9";
 
 /**
@@ -41,6 +41,9 @@ function processNodeChange(change: DocumentChange) {
     const { node } = change;
     if (!isFigmaRemoved(node) && isFigmaComponent(node)) {
       tryWrapSlice9PlaceholderComponentRoot(node);
+    }
+    if (!isFigmaRemoved(node) && isFigmaComponentInstance(node)) {
+      trySyncGUINodeOverrides(node);
     }
   }
 }
@@ -133,13 +136,14 @@ function findChangedComponentInstances(changes: DocumentChange[]) {
 }
 
 /**
- * Reducer function for finding unique component instances from document changes.
+ * Reducer function for finding unique component instances whose variant (component properties) changed.
+ * Only such changes can reset the instance's plugin data; other changes (moves, renames, plugin data writes) are ignored.
  * @param instances - The reduced component instances.
  * @param change - The document change.
  * @returns The reduced component instances.
  */
 function changedComponentInstanceReducer(instances: InstanceNode[], change: DocumentChange) {
-  if (isDocumentPropertyChange(change)) {
+  if (isDocumentPropertyChange(change) && hasVariantPropertyChanged(change)) {
     const { node } = change;
     if (!isFigmaRemoved(node) && isFigmaComponentInstance(node) && !instances.includes(node)) {
       instances.push(node);
@@ -153,21 +157,6 @@ function changedComponentInstanceReducer(instances: InstanceNode[], change: Docu
  * @param instances - The component instances to process.
  */
 function processComponentInstanceChanges(instances: InstanceNode[]) {
-  instances.forEach(tryRestoreDataFromOverrides);
-}
-
-/**
- * Attempts to restore data for a Figma component instance node from GUI overrides.
- * @param node - The Figma component instance node to restore data for.
- */
-function tryRestoreDataFromOverrides(node: InstanceNode) {
-  const { root: document } = figma;
-  const { id } = node;
-  const key = resolveGUINodeOverridesDataKey(id);
-  const guiNodeDataOverrides = getPluginData(document, key);
-  if (guiNodeDataOverrides) {
-    const guiNodeData = { defoldGUINode: guiNodeDataOverrides };
-    setPluginData(node, guiNodeData);
-  }
+  instances.forEach(tryRestoreGUINodeOverrides);
 }
 

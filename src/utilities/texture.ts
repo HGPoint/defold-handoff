@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, isLayerExportable, isVisible } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, isLayerExportable, isVisible, resolveExportChildren } from "utilities/figma";
 import { generateAtlasPath } from "utilities/path";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
@@ -43,7 +43,7 @@ export async function extractTextureData(data: TextureVariantPipelineData, textu
     }
     if (isFigmaBox(layer)) {
       if (hasChildren(layer)) {
-        for (const child of layer.children) {
+        for (const child of resolveExportChildren(layer)) {
           const parameters = { layer: child, skipVariants, textAsSprites };
           const childData = await extractTextureData(parameters, textureData);
           textureData = { ...textureData, ...childData };
@@ -114,7 +114,7 @@ async function processStaticTextureData(layer: InstanceNode, textAsSprites: bool
 function updateStaticTextureData(atlas: ComponentSetNode, textAsSprites: boolean): TextureResourceData {
   const { parent } = atlas;
   let textureData: TextureResourceData = {};
-  const atlasData = getPluginData(atlas, "defoldAtlas"); 
+  const atlasData = getPluginData(atlas, "defoldAtlas");
   if (parent && isLayerContextSection(parent)) {
     const sectionData = getPluginData(parent, "defoldSection");
     if (sectionData?.bundled) {

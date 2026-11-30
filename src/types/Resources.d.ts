@@ -1,6 +1,6 @@
 type SpriteResourceData = string[]
 
-type SpriteVariantPipelineData = {
+type ResourceVariantPipelineData = {
   layer: SceneNode,
   skipVariants: boolean,
 }
@@ -25,24 +25,12 @@ type TextureDynamicAtlasSpritesData = {
   ids: string[],
 }
 
-type TextureVariantPipelineData = {
-  layer: SceneNode,
-  skipVariants: boolean,
+type TextureVariantPipelineData = ResourceVariantPipelineData & {
   textAsSprites: boolean,
 }
 
 type FontData = Record<string, string>
 
-type FontVariantPipelineData = {
-  layer: SceneNode,
-  skipVariants: boolean,
-}
-
 type LayerData = string[]
 
 type SpineResourceData = Record<string, string>
-
-type SpineVariantPipelineData = {
-  layer: SceneNode,
-  skipVariants: boolean,
-}

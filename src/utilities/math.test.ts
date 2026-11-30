@@ -57,7 +57,7 @@ describe("math", () => {
   it("should add two vectors", () => {
     const vectorA = vector4(1, 2, 3, 4);
     const vectorB = vector4(4, 3, 2, 1);
-    expect(addVectors(vectorA, vectorB)).toEqual(vector4(5, 5, 3, 4));
+    expect(addVectors(vectorA, vectorB)).toEqual(vector4(5, 5, 5, 5));
   });
 
   it("should subtract two vectors", () => {

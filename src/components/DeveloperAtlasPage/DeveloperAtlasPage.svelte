@@ -2,6 +2,7 @@
   import ActionButton from "components/ActionButton";
   import ActionOptionButton from "components/ActionOptionButton";
   import Actions from "components/Actions";
+  import InfoProperty from "components/InfoProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
   import TextProperty from "components/TextProperty";
@@ -11,6 +12,7 @@
   import { postMessageToPlugin } from "utilities/ui";
 
   let { atlases: [ atlas ] } = $selectionState;
+  let spriteCount = $selectionState.meta?.atlasSpriteCount;
   let lastSentUpdate = JSON.stringify(atlas);
 
   function shouldSendUpdate() {
@@ -22,14 +24,15 @@
     return false;
   }
   
-  function updatePlugin(updateProperties: WithNull<PluginAtlasData>) {
+  function updatePlugin(_updateProperties: WithNull<PluginAtlasData>) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateAtlas", { atlas });
     }
   }
 
-  function updateData(selection: SelectionUIData) {
+  function updateData(_selection: SelectionUIData) {
     ({ atlases: [ atlas ] } = $selectionState);
+    spriteCount = $selectionState.meta?.atlasSpriteCount;
   }
 
   $: updateData($selectionState);
@@ -40,6 +43,9 @@
   <Properties collapseKey="atlasPropertiesCollapsed">
     <TextProperty label="Extension" bind:value={atlas.extension} />
     <ToggleProperty label="Ignore in Bundles" bind:value={atlas.ignore} />
+    {#if spriteCount !== undefined}
+      <InfoProperty label="Sprites" value={spriteCount} />
+    {/if}
   </Properties>
   <Actions title="Tools" collapseKey="atlasToolsCollapsed">
     {#if isLayerSelected($selectionState) || areMultipleLayersSelected($selectionState)}

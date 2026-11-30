@@ -7,11 +7,12 @@ import config from "config/config.json";
 import { findAtlases, reduceAtlasIdsFromResources } from "utilities/atlas";
 import { canProcessChildLayer, isLayerSkippable } from "utilities/data";
 import delay from "utilities/delay";
-import { areEqualComponentPropertySets, equalExposedComponentProperties, findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerData, isLayerSprite, isVisible } from "utilities/figma";
+import { areEqualComponentPropertySets, equalExposedComponentProperties, findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerData, isLayerSprite, isVisible, resolveExportChildren } from "utilities/figma";
 import { extractFontData } from "utilities/font";
 import { isGUITemplate, resolveGUIFilePath, resolveGUINodeForcedName, resolveGUINodeNamePrefix, resolveGUINodePluginData } from "utilities/gui";
 import { convertBoxGUINodeData, convertGUIData, convertImpliedBoxGUINodeData, convertTextGUINodeData, convertTextSpriteGUINodeData } from "utilities/guiConversion";
-import { inferGUIBox, inferGUIText } from "utilities/inference";
+import { captureGUINodeDataSnapshot, restoreGUINodeDataSnapshot } from "utilities/guiOverrides";
+import { inferGUIBox, inferGUIText, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { extractLayerData } from "utilities/layer";
 import { vector4 } from "utilities/math";
 import { resolvePSDFilePath, resolvePSDFileSize } from "utilities/psd";
@@ -40,7 +41,7 @@ export async function exportGUIData({ layer, parameters }: GUIExportPipelineData
   const { asTemplate } = parameters;
   const rootData = resolveGUINodePluginData(layer);
   const size = resolveGUISize(layer);
-  const exportOptions = resolveGUIExportOptions(layer, parameters, rootData);
+  const exportOptions = resolveGUIExportOptions(layer, parameters);
   const gui = convertGUIData(rootData);
   const filePath = resolveGUIFilePath(rootData);
   const nodes = await generateGUINodeData(exportOptions);
@@ -80,7 +81,7 @@ function resolveGUISize(layer: ExportableLayer) {
  * @param layer - The Figma layer to resolve GUI node export options from
  * @returns The resolved GUI node export options.
  */
-function resolveGUIExportOptions(layer: ExportableLayer, parameters: GUINodeExportParameters, data?: WithNull<PluginGUINodeData>): GUINodeDataExportOptions {
+function resolveGUIExportOptions(layer: ExportableLayer, parameters: GUINodeExportParameters): GUINodeDataExportOptions {
   const options: GUINodeDataExportOptions = {
     ...parameters,
     layer,
@@ -88,7 +89,7 @@ function resolveGUIExportOptions(layer: ExportableLayer, parameters: GUINodeExpo
     namePrefix: "",
     parentId: "",
     parentPivot: config.guiNodeDefaultValues.pivot,
-    parentShift: data?.skip ? vector4(0) : vector4(-layer.x, -layer.y, 0, 0),
+    parentTransform: resolveLayerAbsoluteTransform(layer),
     parentSize: vector4(layer.width, layer.height, 0, 0),
     parentScaleFactor: config.guiNodeDefaultSpecialValues.scale_factor,
     clones: []
@@ -300,12 +301,13 @@ async function createGUINodeCloneData(clone: InstanceNode) {
  * @param  atRoot - Whether the layer is at the root level.
  * @param  parentOptions - The parent GUI node data export options.
  * @param  parentGUINodeData - The parent GUI node data.
+ * @param  parentLayer - The Figma layer of the parent GUI node.
  * @returns The generated parent GUI node data export options.
  */
-async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean, atRoot: boolean, parentOptions: GUINodeDataExportOptions, parentGUINodeData: GUINodeData): Promise<GUINodeDataExportOptions> {
+async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean, atRoot: boolean, parentOptions: GUINodeDataExportOptions, parentGUINodeData: GUINodeData, parentLayer: SceneNode): Promise<GUINodeDataExportOptions> {
   const namePrefix = resolveGUINodeNamePrefix(shouldSkip, parentOptions);
   const forcedName = await resolveGUINodeForcedName(layer, parentOptions, parentGUINodeData);
-  const parentParameters = resolveGUINodeLayerOptions(shouldSkip, parentOptions, parentGUINodeData);
+  const parentParameters = resolveGUINodeLayerOptions(shouldSkip, parentOptions, parentGUINodeData, parentLayer);
   const { asTemplate, textAsSprites, collapseEmpty, collapseTemplates, variantPrefix, clones } = parentOptions;
   return {
     layer,
@@ -327,16 +329,17 @@ async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean
  * @param shouldSkip - Whether the layer should be skipped.
  * @param parentOptions - The parent GUI node data export options.
  * @param guiNodeData - The GUI node data.
+ * @param layer - The Figma layer of the GUI node.
  * @returns The resolved GUI node layer export options.
  */
-function resolveGUINodeLayerOptions(shouldSkip: boolean, parentOptions: GUINodeDataExportOptions, guiNodeData: GUINodeData): Pick<GUINodeDataExportOptions, "parentId" | "parentPivot" | "parentSize" | "parentShift" | "parentScaleFactor"> {
+function resolveGUINodeLayerOptions(shouldSkip: boolean, parentOptions: GUINodeDataExportOptions, guiNodeData: GUINodeData, layer: SceneNode): ExportParentData {
   const { parentScaleFactor } = parentOptions;
   if (shouldSkip) {
-    const { parentId, parentSize, parentPivot, parentShift } = parentOptions;
+    const { parentId, parentSize, parentPivot, parentTransform } = parentOptions;
     return {
       parentId,
       parentSize,
-      parentShift,
+      parentTransform,
       parentPivot,
       parentScaleFactor,
     };
@@ -344,8 +347,8 @@ function resolveGUINodeLayerOptions(shouldSkip: boolean, parentOptions: GUINodeD
   const resolvedParentScaleFactor = parentScaleFactor * (guiNodeData.scale_factor || config.guiNodeDefaultSpecialValues.scale_factor);
   return {
     parentId: guiNodeData.id,
-    parentSize: guiNodeData.size,
-    parentShift: vector4(0),
+    parentSize: guiNodeData.figma_size || guiNodeData.size,
+    parentTransform: resolveLayerAbsoluteTransform(layer),
     parentPivot: guiNodeData.pivot || config.gameObjectDefaultValues.pivot,
     parentScaleFactor: resolvedParentScaleFactor
   };
@@ -353,7 +356,7 @@ function resolveGUINodeLayerOptions(shouldSkip: boolean, parentOptions: GUINodeD
 
 function shouldSkipEmpty(layer: BoxLayer, guiNodeData: GUINodeData, { collapseEmpty, atRoot }: GUINodeDataExportOptions) {
   if (!atRoot && collapseEmpty) {
-    return !guiNodeData.texture && (!layer.children || layer.children.length <= 1);
+    return !guiNodeData.texture && resolveExportChildren(layer).length <= 1;
   }
   return false;
 }
@@ -377,10 +380,10 @@ async function canProcessGUIBoxNodeChildren(layer: BoxLayer, guiNodeData: GUINod
  */
 async function processGUIBoxNodeChildren(layer: BoxLayer, guiNodeData: GUINodeData, options: GUINodeDataExportOptions, shouldSkip: boolean) {
   const guiNodeChildrenData: GUINodeData[] = [];
-  const { children } = layer;
+  const children = resolveExportChildren(layer);
   for (const child of children) {
     if (canProcessChildLayer(child)) {
-      const parentOptions = await generateParentOptions(child, shouldSkip, shouldSkip && options.atRoot, options, guiNodeData);
+      const parentOptions = await generateParentOptions(child, shouldSkip, shouldSkip && options.atRoot, options, guiNodeData, layer);
       const guiNodeChild = await generateGUINodeData(parentOptions);
       guiNodeChildrenData.push(...guiNodeChild);
     }
@@ -397,19 +400,24 @@ async function processGUIBoxNodeVariants(layer: InstanceNode, guiNodeData: GUINo
   const variants = extractExportVariants(layer);
   const results = [];
   if (variants) {
+    const dataSnapshot = await captureGUINodeDataSnapshot(layer);
     const initialVariant = resolveInitialVariantValues(layer, variants);
     const variantPairs = Object.entries(variants);
-    for (const [variantName, variantValues] of variantPairs) {
-      for (const variantValue of variantValues) {
-        layer.setProperties({ [variantName]: variantValue });
-        await delay(100);
-        await tryInferGUINode(layer);
-        options.variantPrefix = variantValue;
-        const result = await processGUIBoxNodeChildren(layer, guiNodeData, options, shouldSkip);
-        results.push(...result);
-        layer.setProperties({ [variantName]: initialVariant[variantName] });
-        options.variantPrefix = "";
+    try {
+      for (const [variantName, variantValues] of variantPairs) {
+        for (const variantValue of variantValues) {
+          layer.setProperties({ [variantName]: variantValue });
+          await delay(100);
+          await tryInferGUINode(layer);
+          options.variantPrefix = variantValue;
+          const result = await processGUIBoxNodeChildren(layer, guiNodeData, options, shouldSkip);
+          results.push(...result);
+          layer.setProperties({ [variantName]: initialVariant[variantName] });
+          options.variantPrefix = "";
+        }
       }
+    } finally {
+      restoreGUINodeDataSnapshot(layer, dataSnapshot);
     }
   }
   return results;
@@ -516,7 +524,7 @@ export function processChildGUITemplates(layers: readonly SceneNode[], packOptio
           const template = { layer, parameters };
           templateNodes.push(template);
         }
-        const { children } = layer;
+        const children = resolveExportChildren(layer);
         const childTemplateNodes = processChildGUITemplates(children, packOptions);
         templateNodes.push(...childTemplateNodes);
       }

@@ -71,13 +71,28 @@
     "max_nodes": 512
   },
   "guiNodeDefaultValues": {
-    "scale": { "x": 1, "y": 1, "z": 1, "w": 1 },
+    "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1,
+      "w": 1
+    },
     "enabled": true,
     "visible": true,
-    "slice9": { "x": 0, "y": 0, "z": 0, "w": 0 },
+    "slice9": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 0
+    },
     "layer": "",
     "material": "",
-    "color": { "x": 1, "y": 1, "z": 1, "w": 1 },
+    "color": {
+      "x": 1,
+      "y": 1,
+      "z": 1,
+      "w": 1
+    },
     "alpha": 1,
     "inherit_alpha": true,
     "xanchor": "XANCHOR_NONE",
@@ -109,22 +124,44 @@
     "script_path": "",
     "script_name": "",
     "wrapper": false,
-    "wrapper_padding": { "x": 0, "y": 0, "z": 0, "w": 0 },
+    "wrapper_padding": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 0
+    },
     "replace_template": false,
     "replace_template_name": "",
     "replace_template_path": "",
     "replace_spine": false,
     "replace_spine_name": "",
-    "replace_spine_path": ""
+    "replace_spine_path": "",
+    "replace_spine_default_animation": "",
+    "replace_spine_skin": ""
   },
   "gameCollectionDefaultValues": {
     "name": "game",
     "scale_along_z": 0
   },
   "gameObjectDefaultValues": {
-    "position": { "x": 0, "y": 0, "z": 0, "w": 0 },
-    "scale": { "x": 1, "y": 1, "z": 1, "w": 1 },
-    "slice9": { "x": 0, "y": 0, "z": 0, "w": 0 },
+    "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 0
+    },
+    "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1,
+      "w": 1
+    },
+    "slice9": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 0
+    },
     "material": "",
     "pivot": "PIVOT_CENTER",
     "size_mode": "SIZE_MODE_AUTO",
@@ -179,7 +216,7 @@
   "omitDefaultValues": true,
   "sizeModes": {
     "Auto": "SIZE_MODE_AUTO",
-    "Manual": "SIZE_MODE_MANUAL" 
+    "Manual": "SIZE_MODE_MANUAL"
   },
   "blendModes": {
     "Alpha": "BLEND_MODE_ALPHA",

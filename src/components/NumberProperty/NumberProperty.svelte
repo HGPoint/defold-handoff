@@ -14,6 +14,7 @@
 
 <label
   class="widgetLabel"
+  class:widgetLabel-is-overridden={isValueOverridden(value, originalValue)}
   for={id}>
     {label}
 </label>

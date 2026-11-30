@@ -12,7 +12,7 @@
   import selectionState from "state/selection";
   import { postMessageToPlugin } from "utilities/ui";
 
-  let { project } = $selectionState
+  let { project } = $selectionState;
   let lastSentUpdate = JSON.stringify(project);
 
   function shouldSendUpdate() {
@@ -24,13 +24,13 @@
     return false;
   }
 
-  function updatePlugin(updatedProject: ProjectData) {
+  function updatePlugin(_updatedProject: ProjectData) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateProject", { project });
     }
   }
 
-  function updateData(selection: SelectionUIData) {
+  function updateData(_selection: SelectionUIData) {
     ({ project } = $selectionState);
   }
 

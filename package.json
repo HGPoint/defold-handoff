@@ -6,6 +6,7 @@
     "lint": "eslint --ext .ts,.tsx,.svelte --ignore-pattern node_modules .",
     "lint:fix": "eslint --ext .ts,.tsx,.svelte --ignore-pattern node_modules --fix .",
     "build": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit -p .",
     "watch": "npm run build -- --watch",
     "start": "npm run watch"
   },
@@ -46,7 +47,14 @@
         "files": [
           "*.svelte"
         ],
-        "parser": "svelte-eslint-parser"
+        "parser": "svelte-eslint-parser",
+        "parserOptions": {
+          "parser": "@typescript-eslint/parser",
+          "extraFileExtensions": [
+            ".svelte"
+          ],
+          "project": null
+        }
       }
     ],
     "parserOptions": {
@@ -92,6 +100,7 @@
       }
     },
     "rules": {
+      "no-undef": "off",
       "semi": ["error", "always"],
       "@typescript-eslint/no-unused-vars": [
         "error",

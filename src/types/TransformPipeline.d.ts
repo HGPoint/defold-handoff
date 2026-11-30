@@ -16,14 +16,6 @@ type TransformPipelineAfterTransform<TTransformedData> = (input: TTransformedDat
 
 type TransformValidator<TTransformedData> = (data: TTransformedData) => Promise<boolean>
 
-type SerializedDataBase = {
-  name: string,
-  data: string,
-  filePath?: string,
-}
-
-type SerializedData<TSerializedData> = SerializedDataBase | TSerializedData
-
 type PipelineResources = {
   textures?: TextureResourceData,
   fonts?: FontData,

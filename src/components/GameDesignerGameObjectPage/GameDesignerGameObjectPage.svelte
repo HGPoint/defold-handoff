@@ -1,7 +1,7 @@
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
-  import LayerPositionProperty from "components/LayerPositionProperty";
+  import InfoProperty from "components/InfoProperty";
   import NumberProperty from "components/NumberProperty";
   import OptionsProperty from "components/OptionsProperty";
   import Page from "components/Page";
@@ -15,10 +15,11 @@
   import selectionState from "state/selection";
   import { isGameObjectLabelType, isGameObjectSpriteType } from "utilities/gameCollection";
   import { isZeroVector } from "utilities/math";
-  import { postMessageToPlugin } from "utilities/ui";
+  import { formatScale, postMessageToPlugin } from "utilities/ui";
 
   let { gameObjects: [ gameObject ] } = $selectionState;
   let materials: Record<string, string>;
+  let textScale = $selectionState.meta?.textScale;
   let lastSentUpdate = JSON.stringify(gameObject);
 
   function shouldSendUpdate() {
@@ -30,14 +31,15 @@
     return false;
   }
 
-  function updatePlugin(updatedProperties: WithNull<PluginGameObjectData>) {
+  function updatePlugin(_updatedProperties: WithNull<PluginGameObjectData>) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateGameObject", { gameObject });
     }
   }
 
-  function updateData(selection: SelectionUIData) {
+  function updateData(_selection: SelectionUIData) {
     ({ gameObjects: [ gameObject ] } = $selectionState);
+    textScale = $selectionState.meta?.textScale;
     materials = $selectionState.context ? $selectionState.context.materials.reduce((materialOptions, material) => ({ ...materialOptions, [material.name]: material.id }), {}) : {};
   }
 
@@ -50,6 +52,9 @@
     <Properties collapseKey="guiNodePropertiesCollapsed">
       <TextProperty label="Id" bind:value={gameObject.id} />
       <ScaleProperty label="Scale" bind:value={gameObject.scale_factor} disabled={true} />
+      {#if isGameObjectLabelType(gameObject.type) && textScale}
+        <InfoProperty label="Text Scale" value={formatScale(textScale)} />
+      {/if}
       {#if isGameObjectSpriteType(gameObject.type)}
         <OptionsProperty label="Material" bind:value={gameObject.material} options={materials} disabled={true} />
       {/if}

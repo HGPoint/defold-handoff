@@ -8,7 +8,7 @@
   import { postMessageToPlugin } from "utilities/ui";
 
   let { gui } = $selectionState;
-  let massProperties = generateMassProperties(gui)
+  let massProperties = generateMassProperties(gui);
   let lastSentUpdate = JSON.stringify(massProperties);
 
   function resolveProperty(gui: PluginGUINodeData[], key: keyof PluginGUINodesData) {
@@ -27,7 +27,7 @@
       skip: resolveProperty(gui, "skip"),
       fixed: resolveProperty(gui, "fixed"),
       cloneable: resolveProperty(gui, "cloneable"),
-    }         
+    };         
   }
 
   function shouldSendUpdate() {
@@ -39,9 +39,9 @@
     return false;
   }
 
-  function updateData(selection: SelectionUIData) {
+  function updateData(_selection: SelectionUIData) {
     ({ gui } = $selectionState);
-    massProperties = generateMassProperties(gui)
+    massProperties = generateMassProperties(gui);
   }
 
   function updatePlugin(updatedProperties: PluginGUINodesData) {

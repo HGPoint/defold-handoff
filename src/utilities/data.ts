@@ -30,7 +30,17 @@ export function isLayerInferred(layer: SceneNode, pluginDataKey: "defoldGUINode"
  * @returns True if the layer is skippable, otherwise false.
  */
 export async function isLayerSkippable(layer: ExportableLayer, data: GUINodeData | GameObjectData | PluginGUINodeData | PluginGameObjectData): Promise<boolean> {
-  return data.skip ||
+  return isLayerSkipped(layer, data);
+}
+
+/**
+ * Determines whether the Figma layer is skipped on export, either by its settings, its name or as a slice9 placeholder.
+ * @param layer - The Figma layer to check.
+ * @param data - The skip setting bound to the Figma layer, if any.
+ * @returns True if the layer is skipped, otherwise false.
+ */
+export function isLayerSkipped(layer: SceneNode, data?: WithNull<Pick<GUINodeSettingsData, "skip">>): boolean {
+  return !!data?.skip ||
     layer.name.startsWith(PROJECT_CONFIG.autoskip) ||
     isSlice9PlaceholderLayer(layer);
 }

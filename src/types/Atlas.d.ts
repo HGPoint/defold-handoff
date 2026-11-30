@@ -15,14 +15,6 @@ type AtlasExportParameters = {
   usedSprites: string[],
 }
 
-type AtlasDefoldData = {
-  margin: number,
-  extrude_borders: number,
-  inner_padding: number,
-  max_page_width: number,
-  max_page_height: number,
-}
-
 type SpriteData = {
   name: string,
   directory: string,
@@ -33,13 +25,7 @@ type SpriteData = {
 
 type SpriteFormat = "PNG" | "JPG" | "SVG";
 
-type SpriteDefoldData = {
-  sprite_trim_mode: SpriteTrimMode,
-}
-
-type SerializedAtlasData = {
-  name: string,
-  data: string,
+type SerializedAtlasData = SerializedData & {
   images: SerializedSpriteData[],
 }
 
@@ -55,12 +41,44 @@ type DynamicAtlas = {
   images: (SliceNode | TextNode)[]
 }
 
-type AtlasSpaceNode = {
+type PackingRectangle = {
   x: number,
   y: number,
   width: number,
   height: number,
-  used?: boolean,
-  right?: AtlasSpaceNode,
-  down?: AtlasSpaceNode,
+}
+
+type PackingItem = {
+  id: string,
+  width: number,
+  height: number,
+}
+
+type PackingPlacement = {
+  id: string,
+  x: number,
+  y: number,
+}
+
+type PackingLayout = {
+  placements: PackingPlacement[],
+  width: number,
+  height: number,
+}
+
+type PackingOptions = {
+  spacing: number,
+  maxWidth: number,
+}
+
+type MaxRectsState = {
+  freeRectangles: PackingRectangle[],
+  placements: PackingPlacement[],
+}
+
+type RowState = {
+  x: number,
+  y: number,
+  rowHeight: number,
+  placements: PackingPlacement[],
 }

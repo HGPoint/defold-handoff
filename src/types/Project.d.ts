@@ -16,18 +16,15 @@ type ProjectPathData = {
   spineAssetsPath: string,
 }
 
-type ProjectFontData = {
+type ProjectEntryData = {
   id: string,
   name: string,
 }
 
-type ProjectLayerData = {
-  id: string,
-  name: string,
-}
+type ProjectFontData = ProjectEntryData
 
-type ProjectMaterialData = {
-  id: string,
-  name: string,
+type ProjectLayerData = ProjectEntryData
+
+type ProjectMaterialData = ProjectEntryData & {
   path: string,
 }

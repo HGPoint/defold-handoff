@@ -9,13 +9,13 @@
       const { pluginMessage: { type, data } } = event.data;
       if (isPluginMessagePayload(data)) {
         if (type === "selectionChanged") {
-          onSelectionChanged(data)
+          onSelectionChanged(data);
         } else if (type === "modeChanged") {
           onModeChanged(data);
         } else if (type === "imageExtracted") {
           onImageExtracted(data);
         } else {
-          onPluginMessage(type, data)
+          onPluginMessage(type, data);
         }
       }
     }
@@ -24,7 +24,7 @@
   function onSelectionChanged(data: PluginMessagePayload) {
     const { selection } = data;
     if (isSelectionUIData(selection) && isSelectionUpdated(selection, $selectionState)) {
-      $uiState.resetScroll = shouldResetScroll(selection, $selectionState)
+      $uiState.resetScroll = shouldResetScroll(selection, $selectionState);
       $selectionState = selection;
       $imageState = null;
     }

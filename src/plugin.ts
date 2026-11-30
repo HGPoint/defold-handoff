@@ -346,8 +346,7 @@ function onRemoveGUI(): void {
 
 function onRemoveGUIOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  resetGUIOverrides(gui);
-  delay(500)
+  resetGUIOverrides(gui)
     .then(onGUIOverridesRemoved);
 }
 

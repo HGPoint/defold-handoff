@@ -1,3 +1,37 @@
+type GUINodeDefoldDefaultValues = Required<Pick<GUINodeDefoldData,
+  "scale" |
+  "enabled" |
+  "visible" |
+  "slice9" |
+  "layer" |
+  "material" |
+  "color" |
+  "alpha" |
+  "inherit_alpha" |
+  "xanchor" |
+  "yanchor" |
+  "pivot" |
+  "size_mode" |
+  "adjust_mode" |
+  "clipping_mode" |
+  "clipping_visible" |
+  "clipping_inverted" |
+  "blend_mode" |
+  "custom_type" |
+  "template_node_child"
+>>
+
+type GameObjectDefoldDefaultValues = Required<Pick<GameObjectDefoldBaseData,
+  "position" |
+  "slice9" |
+  "material" |
+  "pivot" |
+  "size_mode" |
+  "blend_mode"
+>> & {
+  scale: Vector4,
+}
+
 declare module "config/config.json" {
   const value: {
     ui: Required<UIData>,
@@ -14,109 +48,19 @@ declare module "config/config.json" {
     screenSize: Vector4,
     paths: ProjectPathData
     constKeys: string[]
-    guiDefaultValues: {
-      script: string,
-      material: string,
-      adjust_reference: AdjustReference,
-      max_nodes: number,
-    },
-    guiNodeDefaultValues: {
-      scale: Vector4,
-      enabled: boolean,
-      visible: boolean,
-      slice9: Vector4,
-      layer: string,
-      material: string,
-      color: Vector4,
-      alpha: number,
-      inherit_alpha: boolean,
-      xanchor: XAnchor,
-      yanchor: YAnchor,
-      pivot: Pivot,
-      size_mode: SizeMode,
-      adjust_mode: AdjustMode,
-      clipping_mode: ClippingMode,
-      clipping_visible: boolean,
-      clipping_inverted: boolean,
-      blend_mode: BlendingMode,
-      custom_type: 0,
-      template_node_child: boolean,
-    },
-    guiNodeDefaultSpecialValues: {
-      exclude: boolean
-      screen: boolean,
-      skip: boolean,
-      fixed: boolean,
-      cloneable: boolean,
-      inferred: boolean,
-      export_variants: string,
-      scale_factor: number,
-      path: string,
-      template: boolean,
-      template_path: string,
-      template_name: string,
-      script: boolean,
-      script_path: string,
-      script_name: string,
-      wrapper: boolean,
-      wrapper_padding: Vector4,
-      replace_template: boolean,
-      replace_template_name: string,
-      replace_template_path: string,
-      replace_spine: boolean,
-      replace_spine_name: string,
-      replace_spine_path: string,
-    },
-    gameCollectionDefaultValues: {
-      name: string,
-      scale_along_z: number,
-    },
-    gameObjectDefaultValues: {
-      position: Vector4,
-      scale: Vector4,
-      slice9: Vector4,
-      material: string,
-      pivot: Pivot,
-      size_mode: SizeMode,
-      blend_mode: BlendingMode,
-    },
-    gameObjectDefaultSpecialValues: {
-      skip: boolean,
-      scale_factor: number,
-      implied_game_object: boolean,
-      arrange_depth: boolean,
-      depth_axis: string,
-      depth_layer: number,
-      path: string,
-      exclude: boolean,
-      inferred: boolean,
-    },
+    guiDefaultValues: Omit<GUIDefoldData, "background_color">,
+    guiNodeDefaultValues: GUINodeDefoldDefaultValues,
+    guiNodeDefaultSpecialValues: GUINodeSettingsData,
+    gameCollectionDefaultValues: GameCollectionDefoldData,
+    gameObjectDefaultValues: GameObjectDefoldDefaultValues,
+    gameObjectDefaultSpecialValues: GameObjectSettingsData,
     atlasMaxSize: number,
     atlasPadding: number,
     atlasSpritePadding: number,
-    atlasDefaultValues: {
-      margin: number,
-      extrude_borders: number,
-      inner_padding: number,
-      max_page_width: number,
-      max_page_height: number,
-    },
-    atlasDefaultSpecialValues: {
-      extension: string,
-      ignore: boolean,
-    },
-    atlasImageDefaultValues: {
-      sprite_trim_mode: SpriteTrimMode,
-    },
-    sectionDefaultValues: {
-      bundled: boolean,
-      jumbo: string,
-      extension: string,
-      ignore: boolean,
-      layers: ProjectLayerData[],
-      materials: ProjectMaterialData[],
-      ignorePrefixes: boolean,
-    },
+    atlasDefaultValues: AtlasDefoldData,
+    atlasDefaultSpecialValues: AtlasSettingsData,
+    atlasImageDefaultValues: SpriteDefoldData,
+    sectionDefaultValues: SectionSettingsData,
     defaultFontSize: number,
     defaultFontStrokeRatio: number,
     defaultFontFamilies: ProjectFontData[],

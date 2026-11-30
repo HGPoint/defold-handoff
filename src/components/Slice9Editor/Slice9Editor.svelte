@@ -8,7 +8,7 @@
   export let label: string;
   export let disabled = false;
 
-  let editedValue: Vector4 = { ...value }
+  let editedValue: Vector4 = { ...value };
   let image: string;
   let size: Vector4 = vector4(0);
   let borderTransforms: Vector4 = vector4(0);
@@ -39,11 +39,11 @@
     editedValue = vector4(0);
   }
 
-  function refreshEditedValue(updatedValue: Vector4) {
+  function refreshEditedValue(_updatedValue: Vector4) {
     editedValue = { ...value };
   }
 
-  function updateBorderTransforms(updatedValue: Vector4, updatedSize: Vector4) {
+  function updateBorderTransforms(_updatedValue: Vector4, _updatedSize: Vector4) {
     const width = 264;
     const height = width * (size.y / size.x);
     const { x, y, z, w } = editedValue;
@@ -56,17 +56,17 @@
 
   function updateImage(data: WithNull<Uint8Array>) {
     if (data) {
-      function onLoad() {
-        size = vector4(img.width, img.height, 0, 0);
-        image = url;
-        img.removeEventListener('load', onLoad);
-      }
       const payload = data.slice().buffer;
       const blob = new Blob([payload], { type: 'image/png' });
       const url = URL.createObjectURL(blob);
-      var img = new Image();
-      img.addEventListener('load', onLoad);
-      img.src = url;
+      const imageElement = new Image();
+      const onLoad = () => {
+        size = vector4(imageElement.width, imageElement.height, 0, 0);
+        image = url;
+        imageElement.removeEventListener('load', onLoad);
+      };
+      imageElement.addEventListener('load', onLoad);
+      imageElement.src = url;
     } else {
       image = "";
     }

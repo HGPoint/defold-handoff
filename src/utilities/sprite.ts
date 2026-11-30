@@ -3,24 +3,24 @@
  * @packageDocumentation
  */
 
-import { findMainFigmaComponent, hasChildren, isFigmaBox, isFigmaComponentInstance, isLayerExportable, isLayerSprite, isVisible } from "utilities/figma";
+import { findMainFigmaComponent, hasChildren, isFigmaBox, isFigmaComponentInstance, isLayerExportable, isLayerSprite, isVisible, resolveExportChildren } from "utilities/figma";
 import { isUsedSlice9Layer } from "utilities/slice9";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
-const USED_SPRITE_VARIANT_PIPELINE: VariantPipeline<SpriteVariantPipelineData, SpriteResourceData> = {
+const USED_SPRITE_VARIANT_PIPELINE: VariantPipeline<ResourceVariantPipelineData, SpriteResourceData> = {
   process: extractSpriteData,
 };
 
 export async function extractUsedSpriteData(layers: Exclude<ExportableLayer, SliceLayer>[], skipVariants: boolean) {
   const result = [];
   for (const layer of layers) {
-    const spriteData = await extractSpriteData({ layer, skipVariants }); 
+    const spriteData = await extractSpriteData({ layer, skipVariants });
     result.push(...spriteData);
   }
   return result;
 }
 
-export async function extractSpriteData(data: SpriteVariantPipelineData, spriteData: SpriteResourceData = []) {
+export async function extractSpriteData(data: ResourceVariantPipelineData, spriteData: SpriteResourceData = []) {
   const { layer, skipVariants } = data;
   if (isLayerExportable(layer)) {
     if ((isVisible(layer) || isUsedSlice9Layer(layer)) && await isLayerSprite(layer) && isFigmaComponentInstance(layer)) {
@@ -30,7 +30,7 @@ export async function extractSpriteData(data: SpriteVariantPipelineData, spriteD
       }
     } else if (isFigmaBox(layer)) {
       if (hasChildren(layer)) {
-        for (const child of layer.children) {
+        for (const child of resolveExportChildren(layer)) {
           await extractSpriteData({ layer: child, skipVariants }, spriteData);
         }
       }

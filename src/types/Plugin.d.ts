@@ -20,10 +20,11 @@ type SelectionUIData = {
 type SelectionUIMetaData = {
   canTryMatch?: boolean,
   originalValues?: WithNull<PluginGUINodeData>,
+  atlasSpriteCount?: number,
+  textScale?: Vector4,
 }
 
-type PluginSectionData = {
-  id: string,
+type SectionSettingsData = {
   bundled: boolean,
   jumbo: string,
   extension: string,
@@ -33,101 +34,48 @@ type PluginSectionData = {
   ignorePrefixes: boolean,
 }
 
-type PluginContextData = {
-  layers: ProjectLayerData[],
-  materials: ProjectMaterialData[],
-  ignorePrefixes: boolean,
-}
+type PluginSectionData = { id: string } & SectionSettingsData
 
-type PluginAtlasData = {
-  id: string,
+type PluginContextData = Pick<SectionSettingsData, "layers" | "materials" | "ignorePrefixes">
+
+type AtlasSettingsData = {
   extension: string,
   ignore: boolean,
 }
 
-type PluginGUINodeData = {
-  id: string,
-  type: GUINodeType,
-  enabled: boolean,
-  visible: boolean,
-  inherit_alpha: boolean,
-  blend_mode: BlendingMode,
-  scale: Vector4,
-  material: string,
-  slice9: Vector4,
-  layer: string,
-  pivot: Pivot,
-  size_mode: SizeMode,
-  xanchor: XAnchor,
-  yanchor: YAnchor,
-  adjust_mode: AdjustMode,
-  clipping_mode: ClippingMode,
-  clipping_inverted: boolean,
-  font?: string,
+type PluginAtlasData = { id: string } & AtlasSettingsData
 
-  exclude: boolean,
-  screen: boolean,
-  skip: boolean,
-  fixed: boolean,
-  cloneable: boolean,
-  inferred: boolean,
-  export_variants: string,
-  scale_factor: number,
-  path: string,
-  template: boolean,
-  template_path: string,
-  template_name: string,
-  script: boolean,
-  script_path: string,
-  script_name: string,
-  wrapper: boolean,
-  wrapper_padding: Vector4,
-  figma_node_id: string,
-  figma_node_type: NodeType,
-  replace_template: boolean,
-  replace_template_name: string,
-  replace_template_path: string,
-  replace_spine: boolean,
-  replace_spine_name: string,
-  replace_spine_path: string,
-}
+type PluginGUINodeDefoldData =
+  Required<Pick<GUINodeDefoldData, "layer" | "material">> &
+  Pick<GUINodeDefoldData,
+    "id" |
+    "type" |
+    "enabled" |
+    "visible" |
+    "inherit_alpha" |
+    "blend_mode" |
+    "scale" |
+    "slice9" |
+    "pivot" |
+    "size_mode" |
+    "xanchor" |
+    "yanchor" |
+    "adjust_mode" |
+    "clipping_mode" |
+    "clipping_inverted" |
+    "font"
+  >
 
-type PluginGUINodesData = {
-  exclude: WithNull<boolean>,
-  screen: WithNull<boolean>,
-  skip: WithNull<boolean>,
-  fixed: WithNull<boolean>,
-  cloneable: WithNull<boolean>,
-}
+type PluginGUINodeData = PluginGUINodeDefoldData & GUINodeSettingsData & FigmaNodeIdentityData
 
-type PluginGameObjectData = {
-  id: string,
-  type: GameObjectType,
-  blend_mode?: BlendingMode,
-  position: Vector4,
-  scale: Vector4,
-  material?: string,
-  slice9?: Vector4,
-  pivot?: Pivot,
-  size_mode?: SizeMode,
-  font?: string,
+type PluginGUINodesData = NullableProperties<Pick<GUINodeSettingsData, "exclude" | "screen" | "skip" | "fixed" | "cloneable">>
 
-  exclude: boolean,
-  skip: boolean,
-  scale_factor: number,
-  implied_game_object: boolean,
-  arrange_depth: boolean,
-  depth_axis: string,
-  depth_layer: number,
-  inferred: boolean,
-  path: string,
-  figma_node_id: string,
-  figma_node_type: NodeType,
-}
+type PluginGameObjectDefoldData =
+  Required<Pick<GameObjectDefoldBaseData, "id" | "type" | "position">> &
+  Pick<GameObjectDefoldBaseData, "blend_mode" | "material" | "slice9" | "pivot" | "size_mode"> &
+  { scale: Vector4 }
 
-type PluginSpineData = {
-  id: string,
-}
+type PluginGameObjectData = PluginGameObjectDefoldData & GameObjectSettingsData & FigmaNodeIdentityData
 
 type PluginData = {
   defoldProject?: WithNull<ProjectData>,

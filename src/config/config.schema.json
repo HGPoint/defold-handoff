@@ -484,6 +484,12 @@
         },
         "replace_spine_path": {
           "type": "string"
+        },
+        "replace_spine_default_animation": {
+          "type": "string"
+        },
+        "replace_spine_skin": {
+          "type": "string"
         }
       },
       "required": [

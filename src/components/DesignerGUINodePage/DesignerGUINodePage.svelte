@@ -1,6 +1,7 @@
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
+  import InfoProperty from "components/InfoProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
   import ScaleProperty from "components/ScaleProperty";
@@ -8,9 +9,11 @@
   import selectionState from "state/selection";
   import { isGUIBoxType, isGUITemplateType, isGUITextType } from "utilities/gui";
   import { isZeroVector } from "utilities/math";
-  import { postMessageToPlugin } from "utilities/ui";
+  import { formatScale, postMessageToPlugin } from "utilities/ui";
 
-  let { gui: [ guiNode ] } = $selectionState
+  let { gui: [ guiNode ] } = $selectionState;
+  let textScale = $selectionState.meta?.textScale;
+  let originalValues = $selectionState.meta?.originalValues;
   let lastSentUpdate = JSON.stringify(guiNode);
 
   function shouldSendUpdate() {
@@ -22,20 +25,22 @@
     return false;
   }
 
-  function requestImage(guiData: WithNull<PluginGUINodeData>) {
+  function requestImage(_guiData: WithNull<PluginGUINodeData>) {
     if (guiNode) {
-      postMessageToPlugin("requestImage")
+      postMessageToPlugin("requestImage");
     }
   }
 
-  function updatePlugin(updatedProperties: WithNull<PluginGUINodeData>) {
+  function updatePlugin(_updatedProperties: WithNull<PluginGUINodeData>) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateGUINode", { guiNode });
     }
   }
 
-  function updateData(selection: SelectionUIData) {
+  function updateData(_selection: SelectionUIData) {
     ({ gui: [ guiNode ] } = $selectionState);
+    textScale = $selectionState.meta?.textScale;
+    originalValues = $selectionState.meta?.originalValues;
   }
 
   $: updateData($selectionState);
@@ -46,7 +51,10 @@
 {#if guiNode}
   <Page>
     <Properties>
-      <ScaleProperty label="Scale" bind:value={guiNode.scale_factor} />
+      <ScaleProperty label="Scale" bind:value={guiNode.scale_factor} originalValue={originalValues?.scale_factor} />
+      {#if isGUITextType(guiNode.type) && textScale}
+        <InfoProperty label="Text Scale" value={formatScale(textScale)} />
+      {/if}
       <Slice9Editor label={guiNode.id} bind:value={guiNode.slice9} />
     </Properties>
     <Actions title="Tools" collapseKey="guiNodeToolsCollapsed">

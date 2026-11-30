@@ -4,7 +4,7 @@
  */
 
 import { convertPaintToRGBA, isNonWhiteRGBColor, resolveBaseFill, resolveBaseTextOutline } from "utilities/color";
-import { canChangeGUINodeOverridesPluginData, resolveGUINodeOverridesDataKey } from "utilities/gui";
+import { trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { absFloor, vector4 } from "utilities/math";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 
@@ -67,6 +67,45 @@ export function isFigmaSection(layer: BaseNode): layer is SectionNode {
  */
 export function isFigmaBox(layer: BaseNode): layer is BoxLayer {
   return isFigmaFrame(layer) || isFigmaComponentInstance(layer) || isFigmaComponent(layer);
+}
+
+/**
+ * Determines whether the Figma layer is a slot of a component or an instance.
+ * @param layer - The Figma layer to check.
+ * @returns True if the Figma layer is a slot, otherwise false.
+ */
+export function isFigmaSlot(layer: BaseNode): layer is SlotLayer {
+  return layer.type === "SLOT";
+}
+
+/**
+ * Replaces slots with their content. Slots are always skipped on export, as they only hold the content of a component property: their children are exported as if they were the children of the slot's parent.
+ * @param layers - The Figma layers to resolve.
+ * @returns The layers with slots replaced by their (recursively resolved) children.
+ */
+export function flattenSlotLayers(layers: readonly SceneNode[]): SceneNode[] {
+  return layers.flatMap(resolveSlotContent);
+}
+
+/**
+ * Resolves the layer into the layers that take its place on export.
+ * @param layer - The Figma layer to resolve.
+ * @returns The slot's resolved children for slots, otherwise the layer itself.
+ */
+function resolveSlotContent(layer: SceneNode): SceneNode[] {
+  if (isFigmaSlot(layer)) {
+    return flattenSlotLayers(layer.children);
+  }
+  return [ layer ];
+}
+
+/**
+ * Resolves the children of the box layer for export, with slots replaced by their content.
+ * @param layer - The box layer to resolve children for.
+ * @returns The exportable children of the layer.
+ */
+export function resolveExportChildren(layer: BoxLayer): SceneNode[] {
+  return flattenSlotLayers(layer.children);
 }
 
 /**
@@ -508,17 +547,18 @@ export function hasScalePropertyChanged(change: PropertyChange) {
  * @param property - The property to check.
  * @returns True if the property has changed, otherwise false.
  */
-function hasPropertyChanged(change: PropertyChange, property: NodeChangePropertyExtended) {
+function hasPropertyChanged(change: PropertyChange, property: NodeChangeProperty) {
   return change.properties.some(changeProperty => changeProperty === property);
 }
 
 /**
- * Determines whether the variant property has changed.
+ * Determines whether the variant (or another component property) of an instance has changed.
+ * Figma reports variant swaps as component properties changes.
  * @param change - The property change to check.
- * @returns True if the variant property has changed, otherwise false.
+ * @returns True if the component properties have changed, otherwise false.
  */
 export function hasVariantPropertyChanged(change: PropertyChange) {
-  return hasPropertyChanged(change, "variant");
+  return hasPropertyChanged(change, "componentProperties");
 }
 
 /**
@@ -678,28 +718,13 @@ function pluginDataSetter<TKey extends PluginDataKey>(layer: DataLayer, key: TKe
 }
 
 /**
- * Attempts to set the overrides plugin data for the Figma layer.
- * @param layer - The Figma layer to set the overrides plugin data for.
- * @param data - The plugin data to set as overrides.
+ * Attempts to synchronize the GUI node overrides of the Figma layer with the plugin data just set.
+ * @param layer - The Figma layer the plugin data was set for.
+ * @param data - The plugin data that was set.
  */
 function trySetOverridesPluginData(layer: DataLayer, data: PluginData) {
   if (hasGUINodePluginData(data)) {
-    const { defoldGUINode } = data;
-    trySetGUINodeOverridesPluginData(layer, defoldGUINode);
-  }
-}
-
-/**
- * Attempts to set the GUI node overrides plugin data for the Figma layer.
- * @param layer - The Figma layer to set the GUI node overrides plugin data for.
- * @param data - The plugin data to set as GUI node overrides.
- */
-async function trySetGUINodeOverridesPluginData(layer: DataLayer, data: PluginGUINodeData) {
-  if (await canChangeGUINodeOverridesPluginData(layer)) {
-    const { root: document } = figma;
-    const { id } = layer;
-    const key = resolveGUINodeOverridesDataKey(id);
-    pluginDataSetter(document, key, data);
+    trySyncGUINodeOverrides(layer);
   }
 }
 
@@ -885,14 +910,6 @@ export function layerSorterByArea(layerA: SceneNode, layerB: SceneNode) {
   return areaDifference;
 }
 
-export function layerSorterBySide(layerA: SceneNode, layerB: SceneNode) {
-  const sideDifference = Math.max(layerB.width, layerB.height) - Math.max(layerA.width, layerA.height);
-  if (sideDifference == 0) {
-    return layerSorterByName(layerA, layerB);
-  }
-  return sideDifference;
-}
-
 export function layerSorterByName(layerA: SceneNode, layerB: SceneNode) {
   if (layerA.name < layerB.name) {
     return -1;
@@ -902,4 +919,3 @@ export function layerSorterByName(layerA: SceneNode, layerB: SceneNode) {
   }
   return 0;
 }
-

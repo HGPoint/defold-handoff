@@ -5,10 +5,11 @@
 
 import config from "config/config.json";
 import { exportAtlasData } from "utilities/atlasExport";
+import { packItemsBySize, packItemsInRows } from "utilities/atlasPacking";
 import { serializeAtlasData } from "utilities/atlasSerialization";
 import { completeAtlasData, ensureAtlasLayer, extractAtlasOriginalData, updateAtlasData } from "utilities/atlasUpdate";
 import { findSectionWithContextData } from "utilities/context";
-import { findMainFigmaComponent, getPluginData, isFigmaComponent, isFigmaComponentSet, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, layerSorterByName, layerSorterBySide, lockFigmaLayer, removePluginData, setPluginData } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, isFigmaComponent, isFigmaComponentSet, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, layerSorterByName, lockFigmaLayer, removePluginData, setPluginData } from "utilities/figma";
 
 export const ATLAS_EXPORT_PIPELINE: TransformPipeline<AtlasExportPipelineData, AtlasData> = {
   transform: exportAtlasData,
@@ -41,6 +42,15 @@ export function isAtlasStatic(layer: AtlasLayer): layer is ComponentSetNode {
  */
 export function isAtlasDynamic(layer: AtlasLayer): layer is DynamicAtlas {
   return "name" in layer && "images" in layer && Array.isArray(layer.images);
+}
+
+/**
+ * Counts the sprites of the atlas.
+ * @param atlas - The atlas to count sprites for.
+ * @returns The number of sprites in the atlas.
+ */
+export function countAtlasSprites(atlas: AtlasLayer): number {
+  return isAtlasStatic(atlas) ? atlas.children.length : atlas.images.length;
 }
 
 export function getAtlasPluginData(layer: ComponentSetNode): PluginAtlasData {
@@ -357,63 +367,65 @@ export async function extractSprite(layer: InstanceNode) {
   return image;
 }
 
+/**
+ * Packs the atlas sprites as tightly as possible and fits the atlas to them.
+ * @param atlas - The atlas to pack.
+ */
 export function packSpritesBySize(atlas: ComponentSetNode) {
-  const { width } = atlas;
-  const sprites = [...atlas.children];
-  sprites.sort(layerSorterBySide);
-  packSprites(sprites, width);
+  const items = atlas.children.map(convertSpriteToPackingItem);
+  const layout = packItemsBySize(items, resolvePackingOptions(config.atlasMaxSize));
+  applyPackingLayout(atlas, layout);
 }
 
+/**
+ * Packs the atlas sprites in rows in alphabetical order, keeping the current atlas width, and fits the atlas to them.
+ * @param atlas - The atlas to pack.
+ */
 export function packSpritesAlphabetically(atlas: ComponentSetNode) {
-  const { width } = atlas;
-  const sprites = [...atlas.children];
-  sprites.sort(layerSorterByName);
-  packSprites(sprites, width);
+  const sprites = [...atlas.children].sort(layerSorterByName);
+  const items = sprites.map(convertSpriteToPackingItem);
+  const layout = packItemsInRows(items, resolvePackingOptions(atlas.width));
+  applyPackingLayout(atlas, layout);
 }
 
-function packSprites(sprites: SceneNode[], width: number) {
-  const padding = 20;
-  const root = {
-    x: padding,
-    y: padding,
-    width: width - padding * 2,
-    height: Infinity
+/**
+ * Resolves the packing options for the atlas of the given outer width.
+ * @param atlasWidth - The outer width of the atlas, including its margins.
+ * @returns The packing options.
+ */
+function resolvePackingOptions(atlasWidth: number): PackingOptions {
+  return {
+    spacing: config.atlasSpritePadding,
+    maxWidth: atlasWidth - config.atlasPadding * 2,
   };
-  for (const sprite of sprites) {
-    const node = findNode(root, sprite.width, sprite.height);
-    if (node) {
-      sprite.x = node.x;
-      sprite.y = node.y;
-      splitNode(node, sprite.width, sprite.height, padding);
+}
+
+/**
+ * Converts the sprite into a packing item.
+ * @param sprite - The sprite to convert.
+ * @returns The packing item with the sprite's id and whole-pixel size.
+ */
+function convertSpriteToPackingItem(sprite: SceneNode): PackingItem {
+  const { id, width, height } = sprite;
+  return { id, width: Math.ceil(width), height: Math.ceil(height) };
+}
+
+/**
+ * Moves the sprites to their packed positions (offset by the atlas margin) and resizes the atlas to fit them.
+ * @param atlas - The atlas to apply the layout to.
+ * @param layout - The packed layout.
+ */
+function applyPackingLayout(atlas: ComponentSetNode, layout: PackingLayout) {
+  const margin = config.atlasPadding;
+  const sprites = new Map(atlas.children.map(sprite => [sprite.id, sprite]));
+  layout.placements.forEach(({ id, x, y }) => {
+    const sprite = sprites.get(id);
+    if (sprite) {
+      sprite.x = margin + x;
+      sprite.y = margin + y;
     }
-  }
-}
-
-function findNode(root: AtlasSpaceNode, width: number, height: number): AtlasSpaceNode | null {
-  if (root.used) {
-    if (root.right && root.down) {
-      return findNode(root.right, width, height) || findNode(root.down, width, height);
-    }
-  } else if (width <= root.width && height <= root.height) {
-    return root;
-  }
-  return null;
-}
-
-function splitNode(node: AtlasSpaceNode, width: number, height: number, padding: number) {
-  node.used = true;
-  node.down = {
-    x: node.x,
-    y: node.y + height + padding,
-    width: node.width,
-    height: node.height - height - padding,
-  };
-  node.right = {
-    x: node.x + width + padding,
-    y: node.y,
-    width: node.width - width - padding,
-    height,
-  };
+  });
+  atlas.resizeWithoutConstraints(layout.width + margin * 2, layout.height + margin * 2);
 }
 
 /**
@@ -452,7 +464,7 @@ function fixSprite(sprite: ComponentNode) {
  * @param sprite - The sprite to fix the name for.
  */
 function fixSpriteName(sprite: ComponentNode) {
-  const [ , name ] = sprite.name.split("=");
+  const [, name] = sprite.name.split("=");
   if (name) {
     sprite.name = `Sprite=${name}`;
   }

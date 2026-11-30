@@ -18,7 +18,7 @@
   }
 
   function refreshEditedValue(updatedValue: number) {
-    editedValue = updatedValue
+    editedValue = updatedValue;
   }
 
   $: refreshEditedValue(value);
@@ -26,6 +26,7 @@
 
 <label
   class="widgetLabel"
+  class:widgetLabel-is-overridden={isValueOverridden(value, originalValue)}
   for={id}>
     {label}
 </label>

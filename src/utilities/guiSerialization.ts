@@ -48,44 +48,53 @@ const GUI_NODE_PROPERTY_ORDER: (keyof GUINodeData)[] = [
 ];
 
 /**
+ * Technical (non-Defold) GUI node properties. The registry type makes the compiler require every technical key,
+ * so new plugin settings or export metadata can never leak into the serialized .gui file.
+ * @constant
+ */
+const GUI_NODE_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GUINodeTechnicalData> = {
+  exclude: true,
+  screen: true,
+  skip: true,
+  fixed: true,
+  cloneable: true,
+  inferred: true,
+  export_variants: true,
+  scale_factor: true,
+  path: true,
+  template: true,
+  template_path: true,
+  template_name: true,
+  script: true,
+  script_path: true,
+  script_name: true,
+  wrapper: true,
+  wrapper_padding: true,
+  replace_template: true,
+  replace_template_name: true,
+  replace_template_path: true,
+  replace_spine: true,
+  replace_spine_name: true,
+  replace_spine_path: true,
+  replace_spine_default_animation: true,
+  replace_spine_skin: true,
+  text_case: true,
+  texture_size: true,
+  children: true,
+  exportable_layer: true,
+  exportable_layer_id: true,
+  exportable_layer_name: true,
+  figma_size: true,
+  figma_position: true,
+  figma_node_id: true,
+  figma_node_type: true,
+};
+
+/**
  * An array containing keys of properties to be excluded during serialization.
  * @constant
  */
-const EXCLUDED_PROPERTY_KEYS: (keyof GUINodeData)[] = [
-  "exclude",
-  "screen",
-  "skip",
-  "fixed",
-  "cloneable",
-  "export_variants",
-  "path",
-  "template",
-  "template_path",
-  "template_name",
-  "script",
-  "script_path",
-  "script_name",
-  "wrapper",
-  "wrapper_padding",
-  "inferred",
-  "texture_size",
-  "exportable_layer",
-  "exportable_layer_id",
-  "exportable_layer_name",
-  "figma_size",
-  "figma_position",
-  "figma_node_type",
-  "figma_node_id",
-  "children",
-  "replace_template",
-  "replace_template_name",
-  "replace_template_path",
-  "replace_spine",
-  "replace_spine_name",
-  "replace_spine_path",
-  "scale_factor",
-  "text_case",
-];
+const EXCLUDED_PROPERTY_KEYS = Object.keys(GUI_NODE_TECHNICAL_PROPERTIES) as (keyof GUINodeData)[];
 
 /**
  * An array containing keys of properties to be excluded during template serialization.
@@ -113,6 +122,29 @@ const EXCLUDED_TEMPLATE_PROPERTY_KEYS: (keyof GUINodeData)[] = [
   "blend_mode",
   "custom_type",
   ...EXCLUDED_PROPERTY_KEYS,
+];
+
+/**
+ * Box and text properties a Spine GUI node does not have in Defold.
+ * Size is kept on purpose: Spine GUI nodes with zero size are not rendered in bundled builds.
+ * @constant
+ */
+const EXCLUDED_SPINE_PROPERTY_KEYS: (keyof GUINodeData)[] = [
+  "texture",
+  "slice9",
+  "text",
+  "font",
+  "outline",
+  "outline_alpha",
+  "shadow",
+  "shadow_alpha",
+  "line_break",
+  "text_leading",
+  "text_tracking",
+  "pivot",
+  "clipping_mode",
+  "clipping_visible",
+  "clipping_inverted",
 ];
 
 /**
@@ -222,24 +254,15 @@ function guiNodeSerializer(data: string, guiNodeData: GUINodeData): string {
       return propertySerializer<GUINodeData>(serializedProperties, property);
     }, "");
     return `${data}nodes {\n${indentLines(node)}\n}\n`;
-  } else if (isGUIReplacedBySpine(guiNodeData)) {
-    const node = completeKeys.reduce((serializedProperties: string, key) => {
-      const value = guiNodeData[key];
-      const property: [keyof GUINodeData, GUINodeData[keyof GUINodeData]] = [key, value];
-      if (isPropertyReplaceSpine(key, value, guiNodeData)) {
-        const serializedTemplate = serializeReplacementSpineProperty(guiNodeData);
-        return `${serializedProperties}${serializedTemplate}`;
-      } else if (shouldOmitGUIResourceNodeProperty(property)) {
-        return serializedProperties;
-      }
-      return propertySerializer<GUINodeData>(serializedProperties, property);
-    }, "");
-    return `${data}nodes {\n${indentLines(node)}\n}\n`;
   } else {
+    const isSpineNode = isGUIReplacedBySpine(guiNodeData);
+    const spineProperties = isSpineNode ? serializeReplacementSpineProperties(guiNodeData) : "";
     const node = completeKeys.reduce((serializedProperties: string, key) => {
       const value = guiNodeData[key];
       const property: [ keyof GUINodeData, GUINodeData[keyof GUINodeData] ] = [key, value];
-      if (shouldOmitGUINodeProperty(property, guiNodeData)) {
+      if (isSpineNode && shouldOmitGUISpineNodeProperty(key)) {
+        return serializedProperties;
+      } else if (shouldOmitGUINodeProperty(property, guiNodeData)) {
         return serializedProperties;
       } else if (isPropertyColor(key, value)) {
         const serializedColor = serializeColorProperty(value);
@@ -262,10 +285,12 @@ function guiNodeSerializer(data: string, guiNodeData: GUINodeData): string {
       } else if (isPropertyText(key, value)) {
         const serializedColor = serializeTextProperty(value, guiNodeData.text_case);
         return `${serializedProperties}${serializedColor}`;
+      } else if (isPropertyCustomType(key, value)) {
+        return propertySerializer<GUINodeData>(serializedProperties, property, false);
       }
       return propertySerializer<GUINodeData>(serializedProperties, property);
     }, "");
-    return `${data}nodes {\n${indentLines(node)}\n}\n`;
+    return `${data}nodes {\n${indentLines(`${node}${spineProperties}`.trimEnd())}\n}\n`;
   }
 }
 
@@ -294,7 +319,7 @@ function shouldOmitGUINodeProperty(property: [keyof GUINodeData, GUINodeData[key
 function isGUINodePropertyDefaultValue([key, value]: [keyof GUINodeData, GUINodeData[keyof GUINodeData]], guiNodeData?: GUINodeData): boolean {
   if (key === "size") {
     if (isVector4(value)) {
-      if (guiNodeData && guiNodeData.texture && guiNodeData.size_mode == "SIZE_MODE_AUTO") {
+      if (guiNodeData && guiNodeData.texture && guiNodeData.size_mode == "SIZE_MODE_AUTO" && !isGUIReplacedBySpine(guiNodeData)) {
         return true;
       }
       return areVectorsEqual(value, { x: 0, y: 0, z: 0, w: 0 });
@@ -499,6 +524,13 @@ function isPropertyScale(key: keyof GUINodeData, value: GUINodeData[keyof GUINod
   return key === "scale" && isVector4(value);
 }
 
+/**
+ * Determines whether the property is the custom node type, which is an integer hash in Defold and must not be formatted as a float.
+ */
+function isPropertyCustomType(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is number {
+  return key === "custom_type" && typeof value === "number";
+}
+
 function isPropertyText(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is string {
   return key === "text" && typeof value === "string";
 }
@@ -511,9 +543,6 @@ function isPropertyReplaceTemplate(key: keyof GUINodeData, value: GUINodeData[ke
   return key === "replace_template" && typeof value === "boolean" && value && !!guiNodeData.replace_template_path && !!guiNodeData.replace_template_name;
 }
 
-function isPropertyReplaceSpine(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData], guiNodeData: GUINodeData): value is boolean {
-  return key === "replace_spine" && typeof value === "boolean" && value && !!guiNodeData.replace_spine_path && !!guiNodeData.replace_spine_name;
-}
 
 function serializeTemplateProperty(guiNodeData: GUINodeData) {
   const templatePath = generateTemplatePath(guiNodeData.template_path, guiNodeData.template_name);
@@ -528,10 +557,26 @@ function serializeReplacementTemplateProperty(guiNodeData: GUINodeData) {
   return template;
 }
 
-function serializeReplacementSpineProperty(guiNodeData: GUINodeData) {
-  const { replace_spine_name: name } = guiNodeData;
-  const spine = `spine_scene: "${name}"\ncustom_type: 405028931\n`;
-  return spine;
+/**
+ * Determines whether the property is omitted for Spine GUI nodes, as it has no meaning for them in Defold.
+ * @param key - The property key.
+ * @returns True if the property is omitted, otherwise false.
+ */
+function shouldOmitGUISpineNodeProperty(key: keyof GUINodeData): boolean {
+  return EXCLUDED_SPINE_PROPERTY_KEYS.includes(key);
+}
+
+/**
+ * Serializes the Spine GUI node properties: the Spine scene alias (registered in the GUI resources), the default animation and the skin.
+ * @param guiNodeData - The GUI node replaced by the Spine scene.
+ * @returns The serialized Spine properties.
+ */
+function serializeReplacementSpineProperties(guiNodeData: GUINodeData) {
+  const { replace_spine_name: name, replace_spine_default_animation: defaultAnimation, replace_spine_skin: skin } = guiNodeData;
+  const scene = `spine_scene: "${name}"\n`;
+  const animation = defaultAnimation ? `spine_default_animation: "${defaultAnimation}"\n` : "";
+  const skinProperty = skin ? `spine_skin: "${skin}"\n` : "";
+  return `${scene}${animation}${skinProperty}`;
 }
 
 function serializeColorProperty(color: Vector4): string {

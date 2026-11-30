@@ -9,6 +9,8 @@
   export let disabled = false;
 
   const id = generateRandomId();
+
+  $: originalLabel = Object.keys(options).find(key => options[key] === originalValue);
 </script>
 
 <label
@@ -28,6 +30,6 @@
       <option value={options[key]}>{key}</option>
       {/each}
   </select>
-  <Override bind:value={value} {originalValue} />
+  <Override bind:value={value} {originalValue} displayValue={originalLabel} />
 </div>
 <slot />

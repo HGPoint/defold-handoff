@@ -4,13 +4,13 @@
  */
 
 import { PROJECT_CONFIG } from "handoff/project";
-import { hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaText, isLayerExportable } from "utilities/figma";
+import { hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaText, isLayerExportable, resolveExportChildren } from "utilities/figma";
 import { generateFontPath } from "utilities/path";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
 const FONT_CACHE: { [key: string]: WithNull<string> } = {};
 
-const FONT_VARIANT_PIPELINE: VariantPipeline<FontVariantPipelineData, FontData> = {
+const FONT_VARIANT_PIPELINE: VariantPipeline<ResourceVariantPipelineData, FontData> = {
   process: extractFontData,
 };
 
@@ -53,7 +53,7 @@ function fontFilter(projectFont: ProjectFontData, fontFamily: string) {
  * @param skipVariants - Indicates if variants should be skipped.
  * @returns The extracted font data.
  */
-export async function extractFontData(data: FontVariantPipelineData, fontData: FontData = {}) {
+export async function extractFontData(data: ResourceVariantPipelineData, fontData: FontData = {}) {
   const { layer, skipVariants } = data;
   if (isLayerExportable(layer)) {
     if (isFigmaText(layer)) {
@@ -85,7 +85,7 @@ export async function extractFontData(data: FontVariantPipelineData, fontData: F
  */
 async function processChildrenFontData(layer: BoxLayer, skipVariants: boolean) {
   let fontData: FontData = {};
-  for (const child of layer.children) {
+  for (const child of resolveExportChildren(layer)) {
     const data = { layer: child, skipVariants };
     const childData = await extractFontData(data);
     fontData = { ...fontData, ...childData };

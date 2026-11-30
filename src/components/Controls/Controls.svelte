@@ -24,7 +24,7 @@
     postMessageToPlugin(message);
   }
 
-  function update(state: UIData) {
+  function update(_state: UIData) {
     if (shouldUpdate()) {
       const { collapsed } = $uiState;
       updateTitle(collapsed);

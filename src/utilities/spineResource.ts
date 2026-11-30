@@ -3,15 +3,16 @@
  * @packageDocumentation
  */
 
-import { getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance } from "utilities/figma";
+import { getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, resolveExportChildren } from "utilities/figma";
+import { isGUIReplacedBySpine } from "utilities/gui";
 import { generateSpineScenePath } from "utilities/path";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
-const SPINE_VARIANT_PIPELINE: VariantPipeline<SpineVariantPipelineData, SpineResourceData> = {
+const SPINE_VARIANT_PIPELINE: VariantPipeline<ResourceVariantPipelineData, SpineResourceData> = {
   process: extractSpineData,
 };
 
-export async function extractSpineData(data: SpineVariantPipelineData, spineData: SpineResourceData = {}): Promise<SpineResourceData> {
+export async function extractSpineData(data: ResourceVariantPipelineData, spineData: SpineResourceData = {}): Promise<SpineResourceData> {
   const { layer, skipVariants } = data;
   if (isFigmaBox(layer)) {
     const spineResourceData = processSpineResourceData(layer);
@@ -40,13 +41,13 @@ function processSpineResourceData(layer: BoxLayer) {
   return null;
 }
 
-function canProcessSpineResourceData(data: WithNull<PluginGUINodeData>): data is PluginGUINodeData & { replace_spine: boolean, replace_spine_name: string } {
-  return !!data && data.replace_spine && !!data.replace_spine_name;
+function canProcessSpineResourceData(data: WithNull<PluginGUINodeData>): data is PluginGUINodeData {
+  return !!data && isGUIReplacedBySpine(data);
 }
 
 async function processChildrenSpineData(layer: BoxLayer, skipVariants: boolean) {
   let spineData: SpineResourceData = {};
-  for (const child of layer.children) {
+  for (const child of resolveExportChildren(layer)) {
     const data = { layer: child, skipVariants };
     const childData = await extractSpineData(data);
     spineData = { ...spineData, ...childData };

@@ -4,14 +4,16 @@
  */
 
 import config from "config/config.json";
-import { getPluginData, isFigmaComponent, isFigmaComponentInstance, isFigmaRemoved, isFigmaSceneNode, isFigmaSlice, isLayerData, isLayerExportable, isLayerSprite, isLayerSpriteHolder, removePluginData } from "utilities/figma";
+import { isLayerSkipped } from "utilities/data";
+import { getPluginData, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaSlice, isFigmaSlot, isLayerData, isLayerExportable, isLayerSpriteHolder } from "utilities/figma";
 import { exportGUIData, exportGUIPSDData, exportGUIResources, exportGUISpineData, extractGUIAtlasData } from "utilities/guiExport";
 import { postprocessGUIData, postProcessGUIPSDData, postProcessGUISpineAttachmentsData, postProcessGUISpineData, preprocessGUIData } from "utilities/guiProcessing";
 import { serializeGUIData, serializeGUISchemeData } from "utilities/guiSerialization";
 import { completeGUIData, ensureGUILayer, extractGUIOriginalData, updateGUIData, updateGUILayer } from "utilities/guiUpdate";
-import { inferGUINodeType } from "utilities/inference";
+import { inferGUINodeType, inferTextScale } from "utilities/inference";
 import { isVector4 } from "utilities/math";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
+import { calculateGUITextNodeScale } from "utilities/text";
 
 export const GUI_EXPORT_PIPELINE: TransformPipeline<GUIExportPipelineData, GUIData> = {
   extractResources: exportGUIResources,
@@ -88,9 +90,72 @@ export function isGUIReplacedByTemplate(data: GUINodeData) {
   return replace && !!name && !!path;
 }
 
-export function isGUIReplacedBySpine(data: GUINodeData) {
-  const { replace_spine: replace, replace_spine_name: name, replace_spine_path: path } = data;
-  return replace && !!name && !!path;
+/**
+ * Custom node type of Spine GUI nodes, registered by the Defold Spine extension (hash of "Spine").
+ */
+export const SPINE_GUI_NODE_CUSTOM_TYPE = 405028931;
+
+/**
+ * Determines whether the GUI node is replaced by a Spine scene.
+ * The Spine path is optional, as it is a folder relative to the project's Spine assets path.
+ * @param data - The GUI node settings to check.
+ * @returns True if the GUI node is replaced by a Spine scene, otherwise false.
+ */
+export function isGUIReplacedBySpine(data: Pick<GUINodeSettingsData, "replace_spine" | "replace_spine_name">) {
+  const { replace_spine: replace, replace_spine_name: name } = data;
+  return replace && !!name;
+}
+
+/**
+ * Collects the ancestors of the layer that become GUI nodes on export, from the closest one up to the GUI root.
+ * Slots are passed through, as they are always skipped.
+ * @param layer - The Figma layer to collect ancestors for.
+ * @returns The box ancestors of the layer.
+ */
+function collectGUIBoxAncestors(layer: SceneNode): BoxLayer[] {
+  const { parent } = layer;
+  if (parent && isFigmaSlot(parent)) {
+    return collectGUIBoxAncestors(parent);
+  }
+  if (parent && isFigmaBox(parent)) {
+    return [parent, ...collectGUIBoxAncestors(parent)];
+  }
+  return [];
+}
+
+/**
+ * Resolves the scale factor of the GUI node ancestor, which is inherited by its children in Defold.
+ * @param layer - The ancestor layer.
+ * @returns The ancestor's own scale factor, or 1 if the ancestor is skipped on export.
+ */
+function resolveGUIAncestorScaleFactor(layer: BoxLayer): number {
+  const data = getPluginData(layer, "defoldGUINode");
+  if (isLayerSkipped(layer, data)) {
+    return 1;
+  }
+  return data?.scale_factor || config.guiNodeDefaultSpecialValues.scale_factor;
+}
+
+/**
+ * Resolves the cumulative scale factor the layer inherits from its GUI node ancestors.
+ * @param layer - The Figma layer to resolve the inherited scale factor for.
+ * @returns The inherited scale factor.
+ */
+export function resolveGUIInheritedScaleFactor(layer: SceneNode): number {
+  return collectGUIBoxAncestors(layer).
+    map(resolveGUIAncestorScaleFactor).
+    reduce((scaleFactor, ancestorScaleFactor) => scaleFactor * ancestorScaleFactor, 1);
+}
+
+/**
+ * Infers the scale the text layer gets as a GUI text node in Defold.
+ * @param layer - The text layer to infer the scale for.
+ * @returns The Defold text node scale.
+ */
+export function inferGUITextNodeScale(layer: TextNode): Vector4 {
+  const textScale = inferTextScale(layer);
+  const inheritedScaleFactor = resolveGUIInheritedScaleFactor(layer);
+  return calculateGUITextNodeScale(textScale, inheritedScaleFactor);
 }
 
 /**
@@ -152,72 +217,6 @@ export function resolveGUINodePluginData(layer: ExportableLayer) {
     }
   }
   return null;
-}
-
-/**
- * Purges unused GUI node override plugin data from the document.
- */
-export function purgeUnusedGUIOverridesPluginData() {
-  const { root: document } = figma;
-  const keys = document.getPluginDataKeys();
-  keys.forEach(tryPurgeUnusedGUINodeOverridesPluginData);
-}
-
-/**
- * Attempts to purge unused GUI node override plugin data.
- * @async
- * @param key - The key to check.
- */
-async function tryPurgeUnusedGUINodeOverridesPluginData(key: string) {
-  if (isGUINodeOverridesDataKey(key)) {
-    const { root: document } = figma;
-    const id = parseLayerIDFromGUINodeOverridesDataKey(key);
-    const layer = await figma.getNodeByIdAsync(id);
-    if (shouldPurgeGUINodeOverridesPluginData(layer)) {
-      removePluginData(document, key);
-    }
-  }
-}
-
-/**
- * Determines whether the GUI node override plugin data should be purged.
- * @param layer - The Figma layer to check.
- * @returns True if the GUI node overrides plugin data should be purged, otherwise false.
- */
-function shouldPurgeGUINodeOverridesPluginData(layer: WithNull<BaseNode>) {
-  return !layer || (isFigmaSceneNode(layer) && isFigmaRemoved(layer));
-}
-
-/**
- * Attempts to remove GUI node override plugin data.
- * @async
- * @param layer - The Figma layer to remove the plugin data from.
- */
-export async function tryRemoveGUINodeOverridesPluginData(layer: DataLayer) {
-  if (await canChangeGUINodeOverridesPluginData(layer)) {
-    removeGUINodeOverridesPluginData(layer);
-  }
-}
-
-/**
- * Determines whether the GUI node override plugin data can be changed.
- * @async
- * @param layer - The Figma layer to check.
- * @returns True if the GUI node override plugin data can be changed, otherwise false.
- */
-export async function canChangeGUINodeOverridesPluginData(layer: DataLayer) {
-  return isFigmaComponentInstance(layer) && !await isLayerSprite(layer);
-}
-
-/**
- * Removes GUI node override plugin data.
- * @param layer - The Figma layer to remove the override plugin data for.
- */
-export function removeGUINodeOverridesPluginData(layer: DataLayer | RemovedNode) {
-  const { root: document } = figma;
-  const { id } = layer;
-  const key = resolveGUINodeOverridesDataKey(id);
-  removePluginData(document, key);
 }
 
 /**
@@ -297,32 +296,4 @@ export function resolvesGUINodeType(layer: ExportableLayer, pluginData?: WithNul
  */
 export function resolveGUINodeExportVariantComponents(exportVariant: string) {
   return exportVariant.split("=").map(value => value.trim());
-}
-
-/**
- * Determines whether the key is a GUI node override plugin data key.
- * @param key - The key to check.
- * @returns True if the key is a GUI node override plugin data key, otherwise false.
- */
-export function isGUINodeOverridesDataKey(key: string): key is PluginGUINodeDataOverrideKey {
-  return key.startsWith("defoldGUINodeOverride-");
-}
-
-/**
- * Resolves the GUI node override plugin data key.
- * @param id - The ID to resolve the key from.
- * @returns The resolved GUI node override plugin data key.
- */
-export function resolveGUINodeOverridesDataKey(id: string): PluginGUINodeDataOverrideKey {
-  const key: PluginGUINodeDataOverrideKey = `defoldGUINodeOverride-${id}`;
-  return key;
-}
-
-/**
- * Parses the layer ID from the GUI node override plugin data key.
- * @param key - The key to parse the layer ID from.
- * @returns The parsed layer id.
- */
-export function parseLayerIDFromGUINodeOverridesDataKey(key: PluginGUINodeDataOverrideKey): string {
-  return key.replace("defoldGUINodeOverride-", "");
 }

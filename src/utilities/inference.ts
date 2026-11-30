@@ -11,13 +11,14 @@ import { resolveBaseBackgroundColor, resolveBaseColor, resolveBaseTextOutline, r
 import { generateContextData } from "utilities/context";
 import { isLayerInferred } from "utilities/data";
 import { injectEmptyComponentDefaults, injectGUINodeDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
-import { findMainFigmaComponent, getPluginData, hasAbsoluteRenderBounds, hasChildren, hasFont, hasParent, hasSolidNonWhiteFills, hasSolidStrokes, hasSolidVisibleFills, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerExportable, isLayerNode, isLayerSprite, isShadowEffect, resolveFillColor, resolveTextOutlineColor, resolveTextShadowColor, setPluginData } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, hasAbsoluteRenderBounds, hasChildren, hasFont, hasParent, hasSolidNonWhiteFills, hasSolidStrokes, hasSolidVisibleFills, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerExportable, isLayerNode, isLayerSprite, isShadowEffect, resolveExportChildren, resolveFillColor, resolveTextOutlineColor, resolveTextShadowColor, setPluginData } from "utilities/figma";
 import { tryFindFont } from "utilities/font";
 import { resolveGameCollectionExportOptions } from "utilities/gameCollectionExport";
-import { detectFlip, isZeroVector, normalizeRotation, readableNumber, readableVector, vector4 } from "utilities/math";
-import { calculateCenteredPosition, convertCenteredPositionToPivotedPosition } from "utilities/pivot";
+import { isZeroVector, readableNumber, readableVector, vector4 } from "utilities/math";
+import { calculateCenteredPosition, calculateChildPosition } from "utilities/pivot";
 import { ensureActionableLayer, findSlice9PlaceholderLayer, isSlice9Layer, parseSlice9Data } from "utilities/slice9";
 import { calculateTextScale, calculateTextStrokeWeight, resolveText } from "utilities/text";
+import { calculateRelativeTransform, createIdentityTransform, decomposeTransform } from "utilities/transform";
 
 /**
  * Infers properties for GUI.
@@ -42,7 +43,7 @@ export async function inferGUINode(layer: SceneNode, inferChildren = true, force
       inferGUIBox(layer);
     }
     if (inferChildren && layer.children) {
-      inferGUI(layer.children, inferChildren, forceInfer);
+      inferGUI(resolveExportChildren(layer), inferChildren, forceInfer);
     }
   } else if (isFigmaText(layer) && shouldInfer) {
     inferGUIText(layer);
@@ -311,31 +312,73 @@ export function inferFigmaSize(layer: SceneNode) {
 }
 
 /**
+ * Resolves the absolute transform of the layer, using the slice9 placeholder for slice9 layers.
+ * @param layer - The Figma layer to resolve absolute transform for.
+ * @returns The absolute transform of the layer.
+ */
+export function resolveLayerAbsoluteTransform(layer: BaseNode): TransformMatrix {
+  const actionableLayer = ensureActionableLayer(layer);
+  if ("absoluteTransform" in actionableLayer) {
+    return actionableLayer.absoluteTransform;
+  }
+  return createIdentityTransform();
+}
+
+/**
+ * Resolves the absolute transform of the Figma parent of the layer.
+ * @param layer - The Figma layer to resolve parent transform for.
+ * @returns The absolute transform of the layer's parent, or the identity transform if there is no transformable parent.
+ */
+export function resolveParentAbsoluteTransform(layer: BaseNode): TransformMatrix {
+  const { parent } = ensureActionableLayer(layer);
+  if (parent) {
+    return resolveLayerAbsoluteTransform(parent);
+  }
+  return createIdentityTransform();
+}
+
+/**
+ * Infers the transform of the layer relative to the reference parent transform.
+ * Uses absolute transforms, so that layers nested in groups (which do not define their own coordinate space in Figma),
+ * rotated or flipped containers and skipped intermediate layers are resolved correctly.
+ * @param layer - The Figma layer to infer relative transform for.
+ * @param parentTransform - The absolute transform of the reference parent.
+ * @returns The transform of the layer relative to the parent.
+ */
+export function inferLayerRelativeTransform(layer: SceneNode, parentTransform: TransformMatrix): TransformMatrix {
+  const layerTransform = resolveLayerAbsoluteTransform(layer);
+  return calculateRelativeTransform(parentTransform, layerTransform);
+}
+
+/**
  * Infers the rotation for the GUI node or game object.
  * @param layer - The Figma layer to infer rotation from.
+ * @param parentTransform - The absolute transform of the export parent. Defaults to the Figma parent's transform.
  * @returns The inferred rotation for the GUI node or game object.
  */
-export function inferRotation(layer: SceneNode): Vector4 {
+export function inferRotation(layer: SceneNode, parentTransform: TransformMatrix = resolveParentAbsoluteTransform(layer)): Vector4 {
   const actionableLayer = ensureActionableLayer(layer);
   if (isLayerExportable(actionableLayer)) {
-    const { relativeTransform, rotation } = actionableLayer;
-    const normalizedRotation = normalizeRotation(relativeTransform, rotation);
-    return vector4(0, 0, readableNumber(normalizedRotation), 0);
+    const relativeTransform = inferLayerRelativeTransform(layer, parentTransform);
+    const { rotation } = decomposeTransform(relativeTransform);
+    return vector4(0, 0, readableNumber(rotation), 0);
   }
   return vector4(0);
 }
 
 /**
- * Infers the scale for the GUI node or game object.
- * @returns The inferred scale for the GUI node or game object, which is always 1.
+ * Infers the scale for the GUI node or game object. Figma layers are never scaled (their size changes instead),
+ * so the scale only reflects layer flipping.
+ * @param layer - The Figma layer to infer scale from.
+ * @param parentTransform - The absolute transform of the export parent. Defaults to the Figma parent's transform.
+ * @returns The inferred scale for the GUI node or game object.
  */
-export function inferScale(layer: SceneNode) {
+export function inferScale(layer: SceneNode, parentTransform: TransformMatrix = resolveParentAbsoluteTransform(layer)) {
   const actionableLayer = ensureActionableLayer(layer);
   if (isFigmaBox(actionableLayer) || isFigmaRectangle(actionableLayer) || isFigmaText(actionableLayer)) {
-    const { flipX, flipY } = detectFlip(actionableLayer.relativeTransform);
-    const scaleX = flipX ? -1 : 1;
-    const scaleY = flipY ? -1 : 1;
-    return vector4(scaleX, scaleY, 1, 1);
+    const relativeTransform = inferLayerRelativeTransform(layer, parentTransform);
+    const { scale } = decomposeTransform(relativeTransform);
+    return scale;
   }
   return vector4(1);
 }
@@ -345,9 +388,9 @@ export function inferScale(layer: SceneNode) {
  * @param layer - The Figma layer to infer text scale from.
  * @returns The inferred text scale for the text GUI node or label game object.
  */
-export function inferTextScale(layer: TextNode) {
+export function inferTextScale(layer: TextNode, parentTransform: TransformMatrix = resolveParentAbsoluteTransform(layer)) {
   const { fontSize } = layer;
-  const baseScale = inferScale(layer);
+  const baseScale = inferScale(layer, parentTransform);
   if (typeof fontSize !== "number") {
     return baseScale;
   }
@@ -681,7 +724,7 @@ export async function inferGameObject(layer: SceneNode, inferChildren = true, fo
         inferEmptyComponent(layer);
       }
       if (inferChildren && hasChildren(layer)) {
-        inferGameObjects(layer.children, inferChildren, forceInfer);
+        inferGameObjects(resolveExportChildren(layer), inferChildren, forceInfer);
       }
     }
   } else if (isFigmaText(layer)) {
@@ -824,17 +867,20 @@ export async function inferGameObjectType(layer: SceneNode) {
  * @param layer - The Figma layer to infer parent transformations from.
  * @returns The inferred game collection parent transformations.
  */
-export function inferGameCollectionParentTransformations(layer: ExportableLayer) {
+export function inferGameCollectionParentTransformations(layer: ExportableLayer): Pick<ExportParentData, "parentSize" | "parentTransform"> {
   if (hasParent(layer)) {
-    const { parent: { width, height, x, y } } = layer;
-    return {
-      parentSize: vector4(width, height, 0, 0),
-      parentShift: vector4(-x, -y, 0, 0),
-    };
+    const { parent } = layer;
+    if ("width" in parent && "height" in parent) {
+      const { width, height } = parent;
+      return {
+        parentSize: vector4(width, height, 0, 0),
+        parentTransform: resolveLayerAbsoluteTransform(parent),
+      };
+    }
   }
   return {
     parentSize: vector4(0),
-    parentShift: vector4(0),
+    parentTransform: createIdentityTransform(),
   };
 }
 
@@ -844,18 +890,18 @@ export function inferGameCollectionParentTransformations(layer: ExportableLayer)
  * @param pluginData - The plugin data already bound to the Figma layer.
  * @returns The inferred game object position.
  */
-export function resolveGameObjectPosition(layer: BoxLayer | SliceNode, pluginData?: WithNull<PluginGameObjectData>): Vector4 {
+export function resolveGameObjectPosition(layer: Exclude<ExportableLayer, TextLayer>, pluginData?: WithNull<PluginGameObjectData>): Vector4 {
   const backupPosition = pluginData?.position || config.gameObjectDefaultValues.position;
   const { parent } = layer;
   if (parent && isLayerExportable(parent)) {
     const size = inferSize(layer);
     const options = resolveGameCollectionExportOptions(layer, pluginData);
-    const centeredPosition = calculateCenteredPosition(layer, size, options);
-    centeredPosition.z = backupPosition.z;
+    const { x, y } = calculateCenteredPosition(layer, size, options);
+    const position = vector4(x, y, backupPosition.z, 0);
     return {
       ...config.gameObjectDefaultValues.position,
       ...pluginData?.position,
-      ...centeredPosition
+      ...position
     };
   }
   return backupPosition;
@@ -871,11 +917,10 @@ export function resolveLabelComponentPosition(layer: TextLayer, pluginData?: Wit
   const backupPosition = pluginData?.position || config.gameObjectDefaultValues.position;
   const { parent } = layer;
   if (parent && isLayerExportable(parent)) {
-    const size = inferSize(layer);
     const options = resolveGameCollectionExportOptions(layer, pluginData);
-    const centeredPosition = calculateCenteredPosition(layer, size, options);
-    const position = convertCenteredPositionToPivotedPosition(centeredPosition, options);
-    position.z = backupPosition.z;
+    const pivot = inferTextPivot(layer);
+    const pivotedPosition = calculateChildPosition(layer, pivot, options);
+    const position = vector4(pivotedPosition.x, pivotedPosition.y, backupPosition.z, 0);
     return {
       ...config.gameObjectDefaultValues.position,
       ...pluginData?.position,

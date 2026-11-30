@@ -7,11 +7,11 @@ import config from "config/config.json";
 import { generateContextData } from "utilities/context";
 import { isLayerSkippable } from "utilities/data";
 import { injectEmptyComponentDefaults, injectGameCollectionDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
-import { getPluginData, hasChildren, isFigmaBox, isFigmaPage, isFigmaSection, isFigmaSlice, isFigmaText } from "utilities/figma";
+import { getPluginData, hasChildren, isFigmaBox, isFigmaPage, isFigmaSection, isFigmaSlice, isFigmaText, resolveExportChildren } from "utilities/figma";
 import { calculateGameObjectDepth, isGameObjectEmptyType, resolveFigmaLayerIndex, resolveGameCollectionName, resolveGameObjectDepthLayer, resolveGameObjectPluginData, resolveGameObjectZCoordinate } from "utilities/gameCollection";
 import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferSpriteComponentSprite, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking } from "utilities/inference";
 import { readableVector, vector4 } from "utilities/math";
-import { calculateCenteredPosition, calculateChildPosition, calculateRootPosition, convertCenteredPositionToPivotedPosition } from "utilities/pivot";
+import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 
 /**
@@ -110,7 +110,7 @@ export async function convertLabelComponentData(layer: TextLayer, options: GameO
   const pivot = inferTextPivot(layer);
   const visuals = convertTextVisuals(layer);
   const sizeMode = undefined;
-  const transformations = convertLabelComponentTransformations(layer, options, data);
+  const transformations = convertLabelComponentTransformations(layer, pivot, options, data);
   const parent = convertGameObjectParent(options);
   const text = inferText(layer);
   const textParameters = convertTextParameters(layer);
@@ -142,7 +142,7 @@ async function convertEmptyComponentChildren(layer: BoxLayer) {
   if (hasChildren(layer)) {
     const children: string[] = [];
     const figmaChildren: string[] = [];
-    for (const child of layer.children) {
+    for (const child of resolveExportChildren(layer)) {
       if ((isFigmaBox(child) && !isSlice9PlaceholderLayer(child) && !isFigmaSlice(child)) || isFigmaText(child)) {
         const type = await inferGameObjectType(child);
         const childData = resolveGameObjectPluginData(child);
@@ -204,17 +204,14 @@ function resolveImpliedGameObject(type: GameObjectType, options: GameObjectDataE
 /**
  * Converts the base game object transformations to a Defold-like data.
  * @param layer - The Figma layer to convert.
- * @param parentSize - The parent size.
- * @param arrangeDepth - Whether to arrange depth.
- * @param depthAxis - The depth axis.
+ * @param options - The export options.
  * @param data - The plugin data.
  * @returns The converted base game object transformations data.
  */
 function convertEmptyComponentTransformations(layer: BoxLayer, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
-  const gameObjectTransformations = convertGameObjectTransformations(layer);
-  const size = inferSize(layer);
-  const position = convertGameObjectPosition(layer, size, options, data);
-  const scale = inferScale(layer);
+  const gameObjectTransformations = convertGameObjectTransformations(layer, options);
+  const position = convertGameObjectPosition(layer, "PIVOT_CENTER", options, data);
+  const scale = inferScale(layer, options.parentTransform);
   return {
     ...gameObjectTransformations,
     position,
@@ -223,20 +220,18 @@ function convertEmptyComponentTransformations(layer: BoxLayer, options: GameObje
 }
 
 /**
- * Converts the label game object transformations to a `Defold-like data.
+ * Converts the label game object transformations to a Defold-like data.
  * @param layer - The Figma layer to convert.
- * @param parentSize - The parent size.
- * @param arrangeDepth - Whether to arrange depth.
- * @param depthAxis - The depth axis.
+ * @param pivot - The pivot point of the label.
+ * @param options - The export options.
  * @param data - The plugin data.
  * @returns The converted label game object transformations data.
  */
-function convertLabelComponentTransformations(layer: TextLayer, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
-  const gameObjectTransformations = convertGameObjectTransformations(layer);
-  const textBoxSize = inferSize(layer);
-  const scale = inferTextScale(layer);
+function convertLabelComponentTransformations(layer: TextLayer, pivot: Pivot, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
+  const gameObjectTransformations = convertGameObjectTransformations(layer, options);
+  const scale = inferTextScale(layer, options.parentTransform);
   const size = inferTextBoxSize(layer, scale);
-  const position = convertLabelComponentPosition(layer, textBoxSize, options, data);
+  const position = convertLabelComponentPosition(layer, pivot, options, data);
   return {
     ...gameObjectTransformations,
     position,
@@ -248,17 +243,15 @@ function convertLabelComponentTransformations(layer: TextLayer, options: GameObj
 /**
  * Converts the sprite game object transformations to a Defold-like data.
  * @param layer - The Figma layer to convert.
- * @param parentSize - The parent size.
- * @param arrangeDepth - Whether to arrange depth.
- * @param depthAxis - The depth axis.
+ * @param options - The export options.
  * @param data - The plugin data.
  * @returns The converted sprite game object transformations data.
  */
 function convertSpriteComponentTransformations(layer: ExportableLayer, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
-  const gameObjectTransformations = convertGameObjectTransformations(layer);
+  const gameObjectTransformations = convertGameObjectTransformations(layer, options);
   const size = inferSize(layer);
-  const position = convertGameObjectPosition(layer, size, options, data);
-  const scale = inferScale(layer);
+  const position = convertGameObjectPosition(layer, "PIVOT_CENTER", options, data);
+  const scale = inferScale(layer, options.parentTransform);
   return {
     ...gameObjectTransformations,
     position,
@@ -270,10 +263,11 @@ function convertSpriteComponentTransformations(layer: ExportableLayer, options: 
 /**
  * Converts the game object transformations to a Defold-like data.
  * @param layer - The Figma layer to convert.
+ * @param options - The export options.
  * @returns The converted game object transformations data.
  */
-function convertGameObjectTransformations(layer: ExportableLayer) {
-  const rotation = inferRotation(layer);
+function convertGameObjectTransformations(layer: ExportableLayer, options: GameObjectDataExportOptions) {
+  const rotation = inferRotation(layer, options.parentTransform);
   const figmaPosition = inferFigmaPosition(layer);
   const figmaSize = inferFigmaSize(layer);
   return {
@@ -284,62 +278,52 @@ function convertGameObjectTransformations(layer: ExportableLayer) {
 }
 
 /**
- * Converts the game object position to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param size - The size of the game object.
- * @param parentSize - The parent size.
- * @param arrangeDepth - Whether to arrange depth.
- * @param depthAxis - The depth axis.
- * @param data - The plugin data.
- * @returns The converted game object position.
+ * Applies the depth to the game object position.
+ * @param layer - The Figma layer of the game object.
+ * @param position - The position of the game object.
+ * @param options - The export options.
+ * @param pluginData - The plugin data.
+ * @returns The readable position with the resolved depth.
  */
-function convertGameObjectPosition(layer: ExportableLayer, size: Vector4, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
+function applyGameObjectDepth(layer: ExportableLayer, position: Vector4, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
   const resolvedZ = resolveGameObjectZCoordinate(pluginData);
   const resolvedDepthLayer = resolveGameObjectDepthLayer(pluginData);
   const resolvedIndex = resolveFigmaLayerIndex(layer);
-  if (options.atRoot) {
-    const position = calculateRootPosition(layer, "PIVOT_CENTER", size, options, pluginData);
-    const { x, y } = position;
-    const depth = calculateGameObjectDepth(x, y, resolvedZ, resolvedDepthLayer, resolvedIndex, options);
-    position.z = resolvedZ + depth;
-    const readablePosition = readableVector(position);
-    return readablePosition;
-  }
-  const position = calculateChildPosition(layer, "PIVOT_CENTER", size, options, pluginData);
   const { x, y } = position;
   const depth = calculateGameObjectDepth(x, y, resolvedZ, resolvedDepthLayer, resolvedIndex, options);
-  position.z = resolvedZ + depth;
-  const readablePosition = readableVector(position);
-  return readablePosition;
+  const positionWithDepth = vector4(x, y, resolvedZ + depth, 0);
+  return readableVector(positionWithDepth);
+}
+
+/**
+ * Converts the game object position to a Defold-like data.
+ * @param layer - The Figma layer to convert.
+ * @param pivot - The pivot point of the game object.
+ * @param options - The export options.
+ * @param pluginData - The plugin data.
+ * @returns The converted game object position.
+ */
+function convertGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
+  const position = options.atRoot ? calculateRootPosition(layer, pivot, options, pluginData) : calculateChildPosition(layer, pivot, options, pluginData);
+  return applyGameObjectDepth(layer, position, options, pluginData);
 }
 
 /**
  * Converts the label game object position to a Defold-like data.
+ * The position is the label's pivot point, so that the text box is placed correctly according to the text alignment.
  * @param layer - The Figma layer to convert.
- * @param size - The size of the game object.
- * @param parentSize - The parent size.
- * @param parentShift - The parent shift.
- * @param arrangeDepth - Whether to arrange depth.
- * @param depthAxis - The depth axis.
+ * @param pivot - The pivot point of the label.
+ * @param options - The export options.
  * @param data - The plugin data.
  * @returns The converted label game object position.
  */
-function convertLabelComponentPosition(layer: ExportableLayer, size: Vector4, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
+function convertLabelComponentPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
   const { atRoot } = options;
   const { parent } = layer;
   if (atRoot && (!parent || (isFigmaPage(parent) || isFigmaSection(parent)))) {
     return vector4(0);
   }
-  const { x, y } = layer;
-  const centeredPosition = calculateCenteredPosition(layer, size, options);
-  const pivotedPosition = convertCenteredPositionToPivotedPosition(centeredPosition, options);
-  const resolvedZ = resolveGameObjectZCoordinate(data);
-  const resolvedDepthLayer = resolveGameObjectDepthLayer(data);
-  const resolvedIndex = resolveFigmaLayerIndex(layer);
-  const depth = calculateGameObjectDepth(x, y, resolvedZ, resolvedDepthLayer, resolvedIndex, options);
-  pivotedPosition.z = resolvedZ + depth;
-  const readablePosition = readableVector(pivotedPosition);
-  return readablePosition;
+  return convertGameObjectPosition(layer, pivot, options, data);
 }
 
 /**

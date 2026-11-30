@@ -6,10 +6,10 @@
 import config from "config/config.json";
 import { findAtlases, reduceAtlasIdsFromResources } from "utilities/atlas";
 import { canProcessChildLayer, isLayerSkippable } from "utilities/data";
-import { hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, isLayerSprite, isVisible } from "utilities/figma";
+import { hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, isLayerSprite, isVisible, resolveExportChildren } from "utilities/figma";
 import { resolveDepthAxisParameters, resolveGameCollectionFilePath, resolveGameComponentTypeId, resolveGameObjectForcedName, resolveGameObjectNamePrefix, resolveGameObjectPluginData } from "utilities/gameCollection";
 import { convertEmptyComponentData, convertGameCollectionData, convertLabelComponentData, convertSpriteComponentData } from "utilities/gameCollectionConversion";
-import { inferGameCollectionParentTransformations } from "utilities/inference";
+import { inferGameCollectionParentTransformations, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { copyVector, vector4 } from "utilities/math";
 import { isSlice9ServiceLayer, isUsedSlice9Layer } from "utilities/slice9";
 import { extractTextureData } from "utilities/texture";
@@ -196,10 +196,10 @@ async function canProcessComponentChildren(layer: BoxLayer) {
  */
 async function processComponentChildren(layer: BoxLayer, gameObjectData: GameObjectData, options: GameObjectDataExportOptions, shouldSkip: boolean) {
   const gameObjectChildrenData: GameObjectData[] = [];
-  const { children } = layer;
+  const children = resolveExportChildren(layer);
   for (const child of children) {
     if (canProcessChildLayer(child)) {
-      const parentOptions = await generateParentOptions(child, shouldSkip, shouldSkip && options.atRoot, options, gameObjectData);
+      const parentOptions = await generateParentOptions(child, shouldSkip, shouldSkip && options.atRoot, options, gameObjectData, layer);
       const gameObjectChild = await generateGameObjectData(parentOptions);
       gameObjectChildrenData.push(...gameObjectChild);
     }
@@ -214,13 +214,14 @@ async function processComponentChildren(layer: BoxLayer, gameObjectData: GameObj
  * @param atRoot - Whether the layer is at the root level.
  * @param parentOptions - The parent game object data export options.
  * @param parentGameObjectData - The parent game object data.
+ * @param parentLayer - The Figma layer of the parent game object.
  * @returns The generated parent game object data export options.
  */
-async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean, atRoot: boolean, parentOptions: GameObjectDataExportOptions, parentGameObjectData: GameObjectData): Promise<GameObjectDataExportOptions> {
+async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean, atRoot: boolean, parentOptions: GameObjectDataExportOptions, parentGameObjectData: GameObjectData, parentLayer: SceneNode): Promise<GameObjectDataExportOptions> {
   const namePrefix = resolveGameObjectNamePrefix(shouldSkip, parentOptions);
   const forcedName = await resolveGameObjectForcedName(layer, parentOptions, parentGameObjectData);
   const depthAxisParameters = resolveDepthAxisParameters(parentGameObjectData);
-  const parentParameters = resolveGameObjectLayerOptions(shouldSkip, parentOptions, parentGameObjectData);
+  const parentParameters = resolveGameObjectLayerOptions(shouldSkip, parentOptions, parentGameObjectData, parentLayer);
   return {
     layer,
     atRoot,
@@ -236,16 +237,17 @@ async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean
  * @param shouldSkip - Whether the game object should be skipped.
  * @param parentOptions - The parent game object data export options.
  * @param gameObjectData - The game object data.
+ * @param layer - The Figma layer of the game object.
  * @returns The resolved game object layer export options.
  */
-function resolveGameObjectLayerOptions(shouldSkip: boolean, parentOptions: GameObjectDataExportOptions, gameObjectData: GameObjectData): Pick<GameObjectDataExportOptions, "parentId" | "parentSize" | "parentShift" | "parentPivot" | "parentScaleFactor" | "arrangeDepth" | "depthAxis" | "depthLayer"> {
+function resolveGameObjectLayerOptions(shouldSkip: boolean, parentOptions: GameObjectDataExportOptions, gameObjectData: GameObjectData, layer: SceneNode): ExportParentData & GameObjectDepthOptions {
   const { parentScaleFactor } = parentOptions;
   if (shouldSkip) {
-    const { parentId, parentSize, parentPivot, parentShift, arrangeDepth, depthAxis, depthLayer } = parentOptions;
+    const { parentId, parentSize, parentPivot, parentTransform, arrangeDepth, depthAxis, depthLayer } = parentOptions;
     return {
       parentId,
       parentSize,
-      parentShift,
+      parentTransform,
       parentPivot,
       parentScaleFactor,
       arrangeDepth,
@@ -257,7 +259,7 @@ function resolveGameObjectLayerOptions(shouldSkip: boolean, parentOptions: GameO
   return {
     parentId: gameObjectData.id,
     parentSize: gameObjectData.figma_size,
-    parentShift: vector4(0),
+    parentTransform: resolveLayerAbsoluteTransform(layer),
     parentPivot: gameObjectData.pivot || config.gameObjectDefaultValues.pivot,
     parentScaleFactor: resolvedParentScaleFactor,
     arrangeDepth: gameObjectData.arrange_depth,

@@ -1,6 +1,7 @@
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
+  import InfoProperty from "components/InfoProperty";
   import OptionsProperty from "components/OptionsProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
@@ -14,10 +15,11 @@
   import { isFigmaComponentInstanceType, isFigmaComponentType, isFigmaFrameType } from "utilities/figma";
   import { isGUIBoxType, isGUITemplateType, isGUITextType } from "utilities/gui";
   import { isZeroVector } from "utilities/math";
-  import { postMessageToPlugin } from "utilities/ui";
+  import { formatScale, postMessageToPlugin } from "utilities/ui";
 
   let { gui: [ guiNode ] } = $selectionState;
   let originalValues = $selectionState.meta?.originalValues;
+  let textScale = $selectionState.meta?.textScale;
   let fontFamilies: Record<string, string>;
   let layers: Record<string, string>;
   let materials: Record<string, string>;
@@ -32,15 +34,16 @@
     return false;
   }
 
-  function updatePlugin(updatedProperties: PluginGUINodeData) {
+  function updatePlugin(_updatedProperties: PluginGUINodeData) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateGUINode", { guiNode });
     }
   }
 
-  function updateData(selection: SelectionUIData) {
+  function updateData(_selection: SelectionUIData) {
     ({ gui: [ guiNode ] } = $selectionState);
     originalValues = $selectionState.meta?.originalValues;
+    textScale = $selectionState.meta?.textScale;
     fontFamilies = $selectionState.project.fontFamilies.reduce((fonts, font) => ({ ...fonts, [font.name]: font.id }), {});
     layers = $selectionState.context ? $selectionState.context.layers.reduce((layerOptions, layer) => ({ ...layerOptions, [layer.name]: layer.id }), {}) : {};
     materials = $selectionState.context ? $selectionState.context.materials.reduce((materialOptions, material) => ({ ...materialOptions, [material.name]: material.id }), {}) : {};
@@ -60,6 +63,9 @@
       <ToggleProperty label="Visible" bind:value={guiNode.visible} originalValue={originalValues?.visible} />
       {#if isGUITextType(guiNode.type)}
         <OptionsProperty label="Font" bind:value={guiNode.font} originalValue={originalValues?.font} options={fontFamilies} />
+        {#if textScale}
+          <InfoProperty label="Text Scale" value={formatScale(textScale)} />
+        {/if}
       {/if}
       <OptionsProperty label="Material" bind:value={guiNode.material} originalValue={originalValues?.material} options={materials} disabled={true} />
       {#if isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)}
@@ -114,6 +120,8 @@
       {#if guiNode.replace_spine && !guiNode.exclude && !guiNode.replace_template}
         <TextProperty label="Spine Name" bind:value={guiNode.replace_spine_name} originalValue={originalValues?.replace_spine_name} />  
         <TextProperty label="Spine Path" bind:value={guiNode.replace_spine_path} originalValue={originalValues?.replace_spine_path} />
+        <TextProperty label="Default Animation" bind:value={guiNode.replace_spine_default_animation} originalValue={originalValues?.replace_spine_default_animation} />
+        <TextProperty label="Skin" bind:value={guiNode.replace_spine_skin} originalValue={originalValues?.replace_spine_skin} />
       {/if}
     </Properties>
     <Actions title="Tools" collapseKey="guiNodeToolsCollapsed">

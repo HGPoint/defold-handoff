@@ -5,137 +5,159 @@
 
 import { PROJECT_CONFIG } from "handoff/project";
 import { isFigmaPage, isFigmaSection } from "utilities/figma";
-import { inferFigmaPosition, inferRotation, inferScale, inferSize } from "utilities/inference";
-import { addVectors, calculateCenter, detectSign, divideVectorByValue, isZeroVector, shiftAlongAxis, vector4 } from "utilities/math";
+import { inferLayerRelativeTransform, inferSize } from "utilities/inference";
+import { addVectors, divideVectorByValue, flipVector, isZeroVector, vector4 } from "utilities/math";
+import { applyRotationAndScale, calculatePivotOffset, calculateTransformedCenter, convertFigmaPointToCenteredPosition, decomposeTransform } from "utilities/transform";
+
+export { isPivotEast, isPivotHorizontalCenter, isPivotNorth, isPivotSouth, isPivotVerticalCenter, isPivotWest } from "utilities/pivotDirection";
+
+type PositionExportOptions = Omit<ExportParentData, "parentId"> & { asTemplate?: boolean };
+
+type PositionPluginData = WithNull<PluginGUINodeData | PluginGameObjectData>;
 
 /**
- * Determines whether the pivot point is located to the north.
- * @param pivot - The pivot point to check.
- * @returns True if the pivot point is located to the north, otherwise false.
+ * Determines whether the layer is exported as a reference to a template (always pivoted at the center).
+ * @param options - The export options.
+ * @param data - The plugin data of the layer.
+ * @returns True if the layer is a template reference, otherwise false.
  */
-export function isPivotNorth(pivot: Pivot) {
-  return pivot === "PIVOT_N" || pivot === "PIVOT_NE" || pivot === "PIVOT_NW";
-}
-
-/**
- * Determines whether the pivot point is located to the east.
- * @param pivot - The pivot point to check.
- * @returns True if the pivot point is located to the east, otherwise false.
- */
-export function isPivotEast(pivot: Pivot) {
-  return pivot === "PIVOT_NE" || pivot === "PIVOT_E" || pivot === "PIVOT_SE";
-}
-
-/**
- * Determines whether the pivot point is located to the south.
- * @param pivot - The pivot point to check.
- * @returns True if the pivot point is located to the south, otherwise false.
- */
-export function isPivotSouth(pivot: Pivot) {
-  return pivot === "PIVOT_S" || pivot === "PIVOT_SE" || pivot === "PIVOT_SW";
+function isTemplateReference(options: PositionExportOptions, data?: PositionPluginData) {
+  const isTemplate = !!data && "template" in data && !!data.template;
+  const isExportedAsTemplate = !!options.asTemplate;
+  return isTemplate && !isExportedAsTemplate;
 }
 
 /**
- * Determines whether the pivot point is located to the west.
- * @param pivot - The pivot point to check.
- * @returns True if the pivot point is located to the west, otherwise false.
+ * Determines whether the layer is positioned relative to the screen.
+ * @param options - The export options.
+ * @param data - The plugin data of the layer.
+ * @returns True if the layer is positioned relative to the screen, otherwise false.
  */
-export function isPivotWest(pivot: Pivot) {
-  return pivot === "PIVOT_NW" || pivot === "PIVOT_W" || pivot === "PIVOT_SW";
-}
-
-export function isPivotHorizontalCenter(pivot: Pivot) {
-  return !isPivotEast(pivot) && !isPivotWest(pivot);
-}
-
-export function isPivotVerticalCenter(pivot: Pivot) {
-  return !isPivotNorth(pivot) && !isPivotSouth(pivot);
+function isScreenPositioned(options: PositionExportOptions, data?: PositionPluginData) {
+  const isScreen = !!data && "screen" in data && !!data.screen;
+  const isExportedAsTemplate = !!options.asTemplate;
+  return isScreen && !isExportedAsTemplate;
 }
 
 /**
  * Calculates the centered position of the layer relative to its parent.
+ * The position is the center of the layer relative to the center of the parent, in Defold space (y-up) and Figma units.
  * @param layer - The layer to calculate the centered position for.
  * @param size - The size of the layer.
- * @param parentSize - The size of the parent.
+ * @param options - The export options with the parent transform and size.
  * @returns The centered position of the layer.
  */
-export function calculateCenteredPosition(layer: SceneNode, size: Vector4, options: GUINodeDataExportOptions | GameObjectDataExportOptions) {
-  const { parentSize, parentShift } = options;
-  const rotation = inferRotation(layer);
-  const figmaPosition = inferFigmaPosition(layer);
-  const { x: width, y: height } = size;
-  const { x, y } = figmaPosition;
-  const center = calculateCenter(x, y, width, height, rotation.z);
-  const centeredX = center.x - (parentSize.x / 2) + parentShift.x;
-  const centeredY = (parentSize.y / 2) - center.y - parentShift.y;
-  return vector4(centeredX, centeredY, 0, 0);
+export function calculateCenteredPosition(layer: SceneNode, size: Vector4, options: PositionExportOptions) {
+  const { parentSize, parentTransform } = options;
+  const relativeTransform = inferLayerRelativeTransform(layer, parentTransform);
+  const center = calculateTransformedCenter(relativeTransform, size);
+  return convertFigmaPointToCenteredPosition(center, parentSize);
+}
+
+/**
+ * Infers the rotation and flip-scale of the layer relative to its export parent.
+ * @param layer - The layer to infer transformation for.
+ * @param options - The export options with the parent transform.
+ * @returns The rotation in degrees and the flip-scale of the layer.
+ */
+export function inferLayerLocalTransformation(layer: SceneNode, options: Pick<PositionExportOptions, "parentTransform">): TransformDecomposition {
+  const relativeTransform = inferLayerRelativeTransform(layer, options.parentTransform);
+  return decomposeTransform(relativeTransform);
+}
+
+/**
+ * Converts the centered position of the layer into the position relative to the parent's pivot point.
+ * @param centeredPosition - The centered position of the layer.
+ * @param options - The export options with the parent pivot and size.
+ * @returns The position relative to the parent's pivot point.
+ */
+export function convertCenteredPositionToPivotedPosition(centeredPosition: Vector4, options: Pick<PositionExportOptions, "parentPivot" | "parentSize">) {
+  const { parentPivot, parentSize } = options;
+  const parentPivotOffset = calculatePivotOffset(parentPivot, parentSize);
+  const { x, y } = addVectors(centeredPosition, flipVector(parentPivotOffset));
+  return vector4(x, y, centeredPosition.z, centeredPosition.w);
+}
+
+/**
+ * Calculates the shift of the layer's pivot point from its center, expressed in the parent's space.
+ * @param pivot - The pivot point of the layer.
+ * @param size - The size of the layer.
+ * @param rotation - The rotation of the layer in degrees.
+ * @param scale - The flip-scale of the layer.
+ * @returns The shift of the layer's pivot point.
+ */
+export function calculatePivotedShift(pivot: Pivot, size: Vector4, rotation: number, scale: Vector4) {
+  const pivotOffset = calculatePivotOffset(pivot, size);
+  return applyRotationAndScale(pivotOffset, rotation, scale);
 }
 
 /** 
- * Calculates the pivoted position of the layer relative to its parent.
+ * Calculates the position of the layer's pivot point relative to the parent's pivot point.
  * @param centeredPosition - The centered position of the layer.
  * @param pivot - The pivot point of the layer.
  * @param size - The size of the layer.
- * @param options
+ * @param rotation - The rotation of the layer in degrees.
+ * @param scale - The flip-scale of the layer.
+ * @param options - The export options with the parent pivot and size.
  * @returns The pivoted position of the layer.
  */
-export function calculatePivotedPosition(centeredPosition: Vector4, pivot: Pivot, size: Vector4, rotation: number, scale: Vector4, options: GUINodeDataExportOptions | GameObjectDataExportOptions) {
-  const position = convertCenteredPositionToPivotedPosition(centeredPosition, scale, options);
-  const pivotShift = calculatePivotedShift(pivot, size, rotation, scale, options);
-  const pivotedPosition = addVectors(position, pivotShift);
-  return pivotedPosition;
+export function calculatePivotedPosition(centeredPosition: Vector4, pivot: Pivot, size: Vector4, rotation: number, scale: Vector4, options: Pick<PositionExportOptions, "parentPivot" | "parentSize">) {
+  const position = convertCenteredPositionToPivotedPosition(centeredPosition, options);
+  const pivotShift = calculatePivotedShift(pivot, size, rotation, scale);
+  const { x, y } = addVectors(position, pivotShift);
+  return vector4(x, y, 0, 0);
+}
+
+/**
+ * Calculates the pivoted position of the layer relative to its export parent.
+ * @param layer - The layer to calculate the position for.
+ * @param centeredPosition - The centered position of the layer.
+ * @param pivot - The pivot point of the layer.
+ * @param size - The size of the layer.
+ * @param options - The export options.
+ * @returns The pivoted position of the layer.
+ */
+function calculateLayerPivotedPosition(layer: SceneNode, centeredPosition: Vector4, pivot: Pivot, size: Vector4, options: PositionExportOptions) {
+  const { rotation, scale } = inferLayerLocalTransformation(layer, options);
+  return calculatePivotedPosition(centeredPosition, pivot, size, rotation, scale, options);
 }
 
 /**
  * Calculates the position of the layer in the root container.
  * @param layer - The layer to calculate the position for.
  * @param pivot - The pivot point of the layer.
- * @param parentPivot - The pivot point of the parent.
- * @param size - The size of the layer.
- * @param parentSize - The size of the parent.
- * @param parentShift - The shift of the parent.
- * @param asTemplate - Whether the layer is being exported as a template.
- * @param data - GUI node data of the layer.
+ * @param options - The export options.
+ * @param data - The plugin data of the layer.
  * @returns The root position of the layer.
  */
-export function calculateRootPosition(layer: SceneNode, pivot: Pivot, options: GUINodeDataExportOptions | GameObjectDataExportOptions, data?: WithNull<PluginGUINodeData | PluginGameObjectData>) {
+export function calculateRootPosition(layer: SceneNode, pivot: Pivot, options: PositionExportOptions, data?: PositionPluginData) {
   const size = inferSize(layer);
   const centeredPosition = calculateCenteredRootPosition(layer, size, options, data);
-  if (data?.template && !options.asTemplate) {
+  if (isTemplateReference(options, data)) {
     return centeredPosition;
   }
-  const rotation = inferRotation(layer);
-  const scale = inferScale(layer);
-  const pivotedPosition = calculatePivotedPosition(centeredPosition, pivot, size, rotation.z, scale, options);
-  return pivotedPosition;
+  return calculateLayerPivotedPosition(layer, centeredPosition, pivot, size, options);
 }
 
 /**
  * Calculates the centered position of the layer in the root container.
  * @param layer - The layer to calculate the position for.
- * @param pivot - The pivot point of the layer.
- * @param parentPivot - The pivot point of the parent.
  * @param size - The size of the layer.
- * @param parentSize - The size of the parent.
- * @param parentShift - The shift of the parent.
- * @param asTemplate - Whether the layer is being exported as a template.
- * @param data - GUI node data of the layer.
+ * @param options - The export options.
+ * @param data - The plugin data of the layer.
  * @returns The centered root position of the layer.
  */
-export function calculateCenteredRootPosition(layer: SceneNode, size: Vector4, options: GUINodeDataExportOptions | GameObjectDataExportOptions, data?: WithNull<PluginGUINodeData | PluginGameObjectData>) {
+export function calculateCenteredRootPosition(layer: SceneNode, size: Vector4, options: PositionExportOptions, data?: PositionPluginData) {
   const { parentSize } = options;
-  if (data?.screen && !options.asTemplate) {
+  if (isScreenPositioned(options, data)) {
     const halfScreenWidth = PROJECT_CONFIG.screenSize.x / 2;
     const halfScreenHeight = PROJECT_CONFIG.screenSize.y / 2;
     const { parent } = layer;
     if (parent && (isFigmaPage(parent) || isFigmaSection(parent))) {
       return vector4(halfScreenWidth, halfScreenHeight, 0, 0);
-    } else {
-      const { x, y } = calculateCenteredPosition(layer, size, options);
-      const rootX = x + halfScreenWidth;
-      const rootY = y + halfScreenHeight;
-      return vector4(rootX, rootY, 0, 0);
     }
+    const { x, y } = calculateCenteredPosition(layer, size, options);
+    return vector4(x + halfScreenWidth, y + halfScreenHeight, 0, 0);
   }
   if (isZeroVector(parentSize)) {
     return vector4(0);
@@ -144,142 +166,18 @@ export function calculateCenteredRootPosition(layer: SceneNode, size: Vector4, o
 }
 
 /**
- * Calculates the position of the child layer relative to its parent.
- * @param layer - The child layer to convert the position for.
+ * Calculates the position of the child layer relative to its export parent, in the parent's local units.
+ * @param layer - The child layer to calculate the position for.
  * @param pivot - The pivot point of the child layer.
- * @param parentPivot - The pivot point of the parent layer.
- * @param size - The size of the child layer.
- * @param parentSize - The size of the parent layer.
- * @param parentShift - The shift vector of the parent layer.
- * @param asTemplate - Whether the child layer is being exported as a template.
- * @param data - GUI node data of the child layer.
+ * @param options - The export options.
+ * @param data - The plugin data of the child layer.
  * @returns The position of the child layer.
  */
-export function calculateChildPosition(layer: SceneNode, pivot: Pivot, options: GUINodeDataExportOptions | GameObjectDataExportOptions, data?: WithNull<PluginGUINodeData | PluginGameObjectData>) {
+export function calculateChildPosition(layer: SceneNode, pivot: Pivot, options: PositionExportOptions, data?: PositionPluginData) {
   const { parentScaleFactor } = options;
-  const rotation = inferRotation(layer);
-  const scale = inferScale(layer);
   const size = inferSize(layer);
   const centeredPosition = calculateCenteredPosition(layer, size, options);
-  if (data?.template && !options.asTemplate) {
-    const pivotedPosition = calculatePivotedPosition(centeredPosition, "PIVOT_CENTER", size, rotation.z, scale, options);
-    const shiftedPosition = divideVectorByValue(pivotedPosition, parentScaleFactor);
-    return shiftedPosition;
-  }
-  const pivotedPosition = calculatePivotedPosition(centeredPosition, pivot, size, rotation.z, scale, options);
-  const shiftedPosition = divideVectorByValue(pivotedPosition, parentScaleFactor);
-  return shiftedPosition;
-}
-
-/**
- * Converts the centered position of the layer to the pivoted position relative to its parent.
- * @param centeredPosition - The centered position of the layer.
- * @param options
- * @returns The pivoted position of the layer.
- */
-export function convertCenteredPositionToPivotedPosition(centeredPosition: Vector4, scale: Vector4, options: GUINodeDataExportOptions | GameObjectDataExportOptions) {
-  const { parentSize, parentPivot } = options;
-  const { x, y } = centeredPosition;
-  const { x: width, y: height } = parentSize;
-  const position = centeredPosition;
-  if (isPivotNorth(parentPivot)) {
-    position.y = y + height / 2;
-  } else if (isPivotSouth(parentPivot)) {
-    position.y = y - height / 2;
-  }
-  if (isPivotEast(parentPivot)) {
-    position.x = x - width / 2;
-  } else if (isPivotWest(parentPivot)) {
-    position.x = x + width / 2;
-  }
-  return position;
-}
-
-/**
- * Calculates the shift of the layer for the pivot point relative to the parent.
- * @param pivot - The pivot point of the layer.
- * @param size - The size of the layer.
- * @param rotation
- * @param options
- * @returns The shift of the layer.
- */
-export function calculatePivotedShift(pivot: Pivot, size: Vector4, rotation: number, scale: Vector4, options: GUINodeDataExportOptions | GameObjectDataExportOptions) {
-  const { x: width, y: height } = size;
-  const x = calculatePivotedHorizontalShift(pivot, width, scale, options);
-  const y = calculatePivotedVerticalShift(pivot, height, scale, options);
-  const straightShift = vector4(x, y, 0, 0);
-  const shift = shiftAlongAxis(straightShift, rotation);
-  return shift;
-}
-
-/**
- * Calculates the horizontal shift of the layer for the pivot point relative to the parent.
- * @param pivot - The pivot point of the layer.
- * @param width - The width of the layer.
- * @param options
- * @returns The horizontal shift of the layer.
- */
-function calculatePivotedHorizontalShift(pivot: Pivot, width: number, scale: Vector4, options: GUINodeDataExportOptions | GameObjectDataExportOptions) {
-  const { parentPivot } = options;
-  const halfWidth = width / 2 * detectSign(scale.x);
-  if (isPivotEast(parentPivot)) {
-    if (isPivotEast(pivot)) {
-      return halfWidth;
-    } else if (isPivotWest(pivot)) {
-      return -halfWidth;
-    } else {
-      return 0;
-    }
-  } else if (isPivotWest(parentPivot)) {
-    if (isPivotEast(pivot)) {
-      return halfWidth;
-    } else if (isPivotWest(pivot)) {
-      return -halfWidth;
-    } else {
-      return 0;
-    }
-  } else {
-    if (isPivotEast(pivot)) {
-      return halfWidth;
-    } else if (isPivotWest(pivot)) {
-      return -halfWidth;
-    } else {
-      return 0;
-    }
-  }
-}
-
-/**
- * Calculates the vertical shift of the layer for the pivot point relative to the parent.
- * @param pivot - The pivot point of the layer.
- * @param height - The height of the layer.
- * @param options
- * @returns The vertical shift of the layer.
- */
-function calculatePivotedVerticalShift(pivot: Pivot, height: number, scale: Vector4, options: GUINodeDataExportOptions | GameObjectDataExportOptions) {
-  const { parentSize, parentPivot } = options;
-  const { y: parentHeight } = parentSize;
-  const halfHeight = height / 2 * detectSign(scale.y);
-  if (isPivotNorth(parentPivot)) {
-    if (isPivotNorth(pivot)) {
-      return halfHeight - parentHeight;
-    } else if (isPivotSouth(pivot)) {
-      return -parentHeight - halfHeight;
-    }
-    return -parentHeight;
-  } else if (isPivotSouth(parentPivot)) {
-    if (isPivotNorth(pivot)) {
-      return halfHeight + parentHeight;
-    } else if (isPivotSouth(pivot)) {
-      return parentHeight - halfHeight;
-    }
-    return parentHeight;
-  } else {
-    if (isPivotNorth(pivot)) {
-      return halfHeight;
-    } else if (isPivotSouth(pivot)) {
-      return -halfHeight;
-    }
-    return 0;
-  }
+  const resolvedPivot = isTemplateReference(options, data) ? "PIVOT_CENTER" : pivot;
+  const pivotedPosition = calculateLayerPivotedPosition(layer, centeredPosition, resolvedPivot, size, options);
+  return divideVectorByValue(pivotedPosition, parentScaleFactor);
 }

@@ -22,13 +22,13 @@
     return false;
   }
   
-  function updatePlugin(updateProperties: WithNull<PluginSectionData>) {
+  function updatePlugin(_updateProperties: WithNull<PluginSectionData>) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateSection", { section });
     }
   }
 
-  function updateData(selection: SelectionUIData) {
+  function updateData(_selection: SelectionUIData) {
     ({ sections: [ section ] } = $selectionState);
   }
 

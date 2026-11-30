@@ -63,24 +63,32 @@ const DATA_PROPERTIES = [
   "material",
 ];
 
-const EXCLUDED_PROPERTY_KEYS = [
-  "exclude",
-  "skip",
-  "path",
-  "inferred",
-  "implied_game_object",
-  "exportable_layer",
-  "exportable_layer_id",
-  "exportable_layer_name",
-  "figma_position",
-  "figma_size",
-  "figma_node_type",
-  "figma_node_id",
-  "figma_children",
-  "components",
-  "scale_factor",
+const GAME_OBJECT_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GameObjectTechnicalData> = {
+  exclude: true,
+  skip: true,
+  inferred: true,
+  scale_factor: true,
+  implied_game_object: true,
+  arrange_depth: true,
+  depth_axis: true,
+  depth_layer: true,
+  path: true,
+  text_case: true,
+  components: true,
+  exportable_layer: true,
+  exportable_layer_id: true,
+  exportable_layer_name: true,
+  figma_size: true,
+  figma_position: true,
+  figma_node_id: true,
+  figma_node_type: true,
+  figma_children: true,
+};
+
+const EXCLUDED_PROPERTY_KEYS: string[] = Object.keys(GAME_OBJECT_TECHNICAL_PROPERTIES);
+
+const EXCLUDED_GAME_COLLECTION_PROPERTY_KEYS: (keyof GameCollectionDefoldData)[] = [
   "scale_along_z",
-  "text_case",
 ];
 
 /**
@@ -114,7 +122,7 @@ function serializeGameCollectionDefoldData(gameCollectionData: GameCollectionDef
 
 function shouldOmitGameCollectionProperty(property: [keyof GameCollectionDefoldData, GameCollectionDefoldData[keyof GameCollectionDefoldData]]) {
   const [key] = property;
-  if (EXCLUDED_PROPERTY_KEYS.includes(key)) {
+  if (EXCLUDED_GAME_COLLECTION_PROPERTY_KEYS.includes(key)) {
     return true;
   }
   return false;
@@ -251,7 +259,7 @@ function serializeBaseProperties(baseProperties: Partial<Record<keyof GameObject
 }
 
 function shouldOmitGameObjectProperty(property: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
-  const [ key ] = property; 
+  const [key] = property;
   if (isPropertyKeyType(key)) {
     return true;
   }
@@ -262,7 +270,7 @@ function shouldOmitGameObjectProperty(property: [keyof GameObjectData, GameObjec
 }
 
 function isGameObjectPropertyDefaultValue(property: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
-  const [ key, value ] = property;
+  const [key, value] = property;
   if (isPropertyScale(key, value)) {
     return value.x === 1 && value.y === 1 && value.z === 1;
   }
@@ -341,7 +349,7 @@ function shouldOmitComponentProperty(property: [keyof GameObjectData, GameObject
 }
 
 function isComponentPropertyDefaultValue(property: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
-  const [ key, value ] = property;
+  const [key, value] = property;
   if (isPropertyScale(key, value)) {
     return value.x === 1 && value.y === 1 && value.z === 1;
   }

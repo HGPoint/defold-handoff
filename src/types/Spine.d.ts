@@ -11,7 +11,7 @@ type SpineSkeletonData = {
   name: string,
   spine: string,
   x?: number,
-  y?:  number,
+  y?: number,
   width?: number,
   height?: number,
 }
@@ -58,8 +58,6 @@ type SpineAttachmentData = {
 
 type SpineAttachmentType = 'region' | 'boundingbox' | 'mesh' | 'linkedmesh' | 'path' | 'point' | 'clipping'
 
-type SerializedSpineData = {
-  name: string,
-  data: string,
+type SerializedSpineData = SerializedData & {
   filePath: string,
 }

@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import { getPluginData, setPluginData } from "utilities/figma";
-import { purgeUnusedGUIOverridesPluginData } from "utilities/gui";
+import { purgeUnusedGUIOverridesPluginData } from "utilities/guiOverrides";
 
 /**
  * The project configuration data.
@@ -15,7 +15,7 @@ export const PROJECT_CONFIG: ProjectData = {
   paths: { ...config.paths },
   fontSize: config.defaultFontSize,
   fontStrokeRatio: config.defaultFontStrokeRatio,
-  fontFamilies: [ ...config.defaultFontFamilies ],
+  fontFamilies: [...config.defaultFontFamilies],
   autoskip: config.autoskip,
   omitDefaultValues: config.omitDefaultValues,
 };
@@ -80,7 +80,7 @@ function updatePaths(paths?: Partial<ProjectPathData>): void {
  * @param key - The path property key to update.
  * @param updateValue - The new path property value update to apply.
  */
-function updatePath([ key, updateValue ]: [ keyof ProjectPathData, ProjectPathData[keyof ProjectPathData] ]): void {
+function updatePath([key, updateValue]: [keyof ProjectPathData, ProjectPathData[keyof ProjectPathData]]): void {
   const value = updateValue || updateValue == "" ? updateValue : config.paths[key];
   PROJECT_CONFIG.paths[key] = value;
 }

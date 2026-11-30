@@ -17,7 +17,7 @@
   }
 
   function refreshEditedValue(updatedValue: Vector4) {
-    editedValue = { ...updatedValue }
+    editedValue = { ...updatedValue };
   }
 
   $: refreshEditedValue(value);

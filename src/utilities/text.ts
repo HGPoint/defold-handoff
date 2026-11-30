@@ -4,7 +4,7 @@
  */
 
 import { PROJECT_CONFIG } from "handoff/project";
-import { vector4 } from "utilities/math";
+import { divideVectorByValue, readableNumber, vector4 } from "utilities/math";
 
 /**
  * Calculates the text scale based on the font size and the default font size in the project configuration.
@@ -99,4 +99,16 @@ export function capitalizeWord(text: string): string {
     return text[0].toUpperCase() + text.slice(1);
   }
   return text;
+}
+
+/**
+ * Calculates the scale of the GUI text node. The font size in Figma already includes all scale factors,
+ * so the scale factor inherited from the parent GUI nodes is compensated.
+ * @param textScale - The text scale resolved from the font size.
+ * @param parentScaleFactor - The scale factor inherited from the parent GUI nodes.
+ * @returns The GUI text node scale.
+ */
+export function calculateGUITextNodeScale(textScale: Vector4, parentScaleFactor: number): Vector4 {
+  const scale = divideVectorByValue(textScale, parentScaleFactor);
+  return vector4(readableNumber(scale.x), readableNumber(scale.y), 1, 1);
 }
