@@ -12,8 +12,17 @@
   let image: string;
   let size: Vector4 = vector4(0);
   let borderTransforms: Vector4 = vector4(0);
+  let maxLeft = 0;
+  let maxTop = 0;
+  let maxRight = 0;
+  let maxBottom = 0;
 
   const id = generateRandomId();
+
+  function calculateRemainingSpace(total: number, oppositeBorder: number): number {
+    const remainingSpace = total - oppositeBorder;
+    return Math.max(0, remainingSpace);
+  }
 
   function onApplyClick() {
     value = { ...editedValue };
@@ -75,6 +84,10 @@
   $: refreshEditedValue(value);
   $: updateImage($imageState);
   $: updateBorderTransforms(editedValue, size);
+  $: maxLeft = calculateRemainingSpace(size.x, editedValue.z);
+  $: maxTop = calculateRemainingSpace(size.y, editedValue.w);
+  $: maxRight = calculateRemainingSpace(size.x, editedValue.x);
+  $: maxBottom = calculateRemainingSpace(size.y, editedValue.y);
 </script>
 
 <div class="slice9Editor">
@@ -87,22 +100,22 @@
     <NumberInput
       {id}
       min={0}
-      max={size.x}
+      max={maxLeft}
       bind:value={editedValue.x}
       {disabled} />
     <NumberInput
       min={0}
-      max={size.x}
+      max={maxTop}
       bind:value={editedValue.y}
       {disabled} />
     <NumberInput
       min={0}
-      max={size.x}
+      max={maxRight}
       bind:value={editedValue.z}
       {disabled} />
     <NumberInput
       min={0}
-      max={size.x}
+      max={maxBottom}
       bind:value={editedValue.w}
       {disabled} />
     <div class="slice9ImageHolder">
