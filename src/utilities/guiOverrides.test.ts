@@ -1,5 +1,5 @@
 import config from "config/config.json";
-import { hasGUINodeDataOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, resolveGUINodeOverriddenKeys, resolveGUINodeOverridesDataKey } from "utilities/guiOverrides";
+import { applyComponentGUINodeSettings, hasGUINodeDataOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, resolveGUINodeOverriddenKeys, resolveGUINodeOverridesDataKey } from "utilities/guiOverrides";
 import { vector4 } from "utilities/math";
 import { copyOverrideValue, formatOverrideValue } from "utilities/ui";
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,29 @@ function createGUINodeData(overrides: Partial<PluginGUINodeData> = {}): PluginGU
 }
 
 describe("GUI node overrides", () => {
+  it("should not count component-level settings as overrides", () => {
+    const instanceData = createGUINodeData({ type: "TYPE_TEMPLATE", template: true, template_name: "other", script: true, cloneable: true });
+    const mainData = createGUINodeData();
+    expect(resolveGUINodeOverriddenKeys(instanceData, mainData)).toEqual([]);
+  });
+
+  it("should take component-level settings from the main component", () => {
+    const instanceData = createGUINodeData({ template_name: "instance_name", script_path: "/x", visible: false });
+    const mainData = createGUINodeData({ template: true, template_name: "card" });
+    const appliedData = applyComponentGUINodeSettings(instanceData, mainData);
+    expect(appliedData.template).toBe(true);
+    expect(appliedData.template_name).toBe("card");
+    expect(appliedData.script_path).toBe(mainData.script_path);
+    expect(appliedData.visible).toBe(false);
+  });
+
+  it("should not count the inferred flag as an override", () => {
+    const instanceData = createGUINodeData({ inferred: true });
+    const mainData = createGUINodeData({ inferred: false });
+    expect(resolveGUINodeOverriddenKeys(instanceData, mainData)).toEqual([]);
+    expect(hasGUINodeDataOverrides(instanceData, mainData)).toBe(false);
+  });
+
   it("should round-trip the overrides data key", () => {
     const key = resolveGUINodeOverridesDataKey("I12:34;56:78");
     expect(isGUINodeOverridesDataKey(key)).toBe(true);

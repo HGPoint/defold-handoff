@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
+import { resolveProjectDesignScreenSize } from "handoff/project";
 import { calculateTextSpriteAdjustment, isFigmaText } from "utilities/figma";
 import { addVectors, flipVector, flipVectorY, isZeroVector, subVectors, vector4 } from "utilities/math";
 import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivot";
@@ -26,8 +26,9 @@ export function convertSpineBoneTransformations(node: GUINodeData) {
 function calculateSpineBonePositionOnScreenShift(node: GUINodeData) {
   if (node.screen) {
     const { position } = node;
-    const padding = subVectors(PROJECT_CONFIG.screenSize, position);
-    const adjustment = flipVector(PROJECT_CONFIG.screenSize);
+    const screenSize = resolveProjectDesignScreenSize();
+    const padding = subVectors(screenSize, position);
+    const adjustment = flipVector(screenSize);
     const shift = addVectors(adjustment, padding);
     return shift;
   }

@@ -5,6 +5,7 @@
 
 import { findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, isLayerExportable, isVisible, resolveExportChildren } from "utilities/figma";
 import { generateAtlasPath } from "utilities/path";
+import { isTextExportedAsSprite, TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
 const TEXTURE_VARIANT_PIPELINE: VariantPipeline<TextureVariantPipelineData, TextureResourceData> = {
@@ -19,7 +20,7 @@ const TEXTURE_VARIANT_PIPELINE: VariantPipeline<TextureVariantPipelineData, Text
  * @returns The generated texture data.
  */
 export async function extractTextureData(data: TextureVariantPipelineData, textureData: TextureResourceData = {}): Promise<TextureResourceData> {
-  const { layer, skipVariants, textAsSprites } = data;
+  const { layer, skipVariants, textAsSprites, textSpriteDataKey } = data;
   if (isLayerExportable(layer)) {
     if (isFigmaComponentInstance(layer)) {
       const staticData = await processStaticTextureData(layer, textAsSprites);
@@ -32,8 +33,8 @@ export async function extractTextureData(data: TextureVariantPipelineData, textu
         const dynamicData = processDynamicTextureData(layer, atlasName);
         textureData = { ...textureData, ...dynamicData };
       }
-    } else if (isFigmaText(layer) && shouldProcessText(layer, textAsSprites)) {
-      const atlasName = "text_layers";
+    } else if (isFigmaText(layer) && shouldProcessText(layer, textAsSprites, textSpriteDataKey)) {
+      const atlasName = TEXT_SPRITES_ATLAS_NAME;
       if (shouldAppendDynamicTextureData(textureData[atlasName], layer.id)) {
         textureData[atlasName].sprites.ids.push(layer.id);
       } else {
@@ -44,13 +45,13 @@ export async function extractTextureData(data: TextureVariantPipelineData, textu
     if (isFigmaBox(layer)) {
       if (hasChildren(layer)) {
         for (const child of resolveExportChildren(layer)) {
-          const parameters = { layer: child, skipVariants, textAsSprites };
+          const parameters = { layer: child, skipVariants, textAsSprites, textSpriteDataKey };
           const childData = await extractTextureData(parameters, textureData);
           textureData = { ...textureData, ...childData };
         }
       }
       if (!skipVariants && isFigmaComponentInstance(layer)) {
-        const parameters = { layer, skipVariants: true, textAsSprites };
+        const parameters = { layer, skipVariants: true, textAsSprites, textSpriteDataKey };
         const variantData = await runVariantPipeline(TEXTURE_VARIANT_PIPELINE, parameters, textureData);
         textureData = { ...textureData, ...variantData };
       }
@@ -63,8 +64,9 @@ function shouldProcessSlice(layer: SliceNode) {
   return isVisible(layer);
 }
 
-function shouldProcessText(layer: TextNode, textAsSprites: boolean) {
-  return textAsSprites && isVisible(layer);
+function shouldProcessText(layer: TextNode, textAsSprites: boolean, textSpriteDataKey: "defoldGUINode" | "defoldGameObject") {
+  const exportedAsSprite = isTextExportedAsSprite(layer, textSpriteDataKey, textAsSprites);
+  return exportedAsSprite && isVisible(layer);
 }
 
 function shouldAppendDynamicTextureData(textureAtlasData: TextureAtlasData, id: string): textureAtlasData is TextureDynamicAtlasData {

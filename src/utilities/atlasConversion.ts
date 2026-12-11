@@ -4,7 +4,8 @@
  */
 
 import { injectAtlasDefaults, injectSpriteDefaults } from "utilities/defaults";
-import { isFigmaText } from "utilities/figma";
+import { getPluginData, isFigmaComponent, isFigmaText } from "utilities/figma";
+import { resolveSpriteExportName } from "utilities/spriteSettings";
 
 /**
  * Converts the atlas to a Defold-like data.
@@ -28,11 +29,28 @@ export function convertSpriteData(): SpriteDefoldData {
   };
 }
 
+/**
+ * Converts the layer name to the name the sprite is exported and referenced by.
+ * Sprite components use their alias when it is set.
+ * @param layer - The sprite layer.
+ * @returns The sprite export name.
+ */
 export function convertSpriteName(layer: SceneNode): string {
+  let spriteName = "";
   if (isFigmaText(layer)) {
-    return convertTextSpriteName(layer);
+    spriteName = convertTextSpriteName(layer);
+  } else if (isFigmaComponent(layer)) {
+    spriteName = convertComponentSpriteName(layer);
+  } else {
+    spriteName = convertRegularSpriteName(layer);
   }
-  return convertRegularSpriteName(layer);
+  return spriteName;
+}
+
+function convertComponentSpriteName(layer: ComponentNode) {
+  const spriteName = convertRegularSpriteName(layer);
+  const settings = getPluginData(layer, "defoldSprite");
+  return resolveSpriteExportName(spriteName, settings);
 }
 
 function convertTextSpriteName(layer: TextNode) {

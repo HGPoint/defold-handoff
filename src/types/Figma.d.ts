@@ -29,3 +29,30 @@ type ExportableLayerData = {
   exportable_layer_name: string,
   exportable_layer_id: string,
 }
+
+type PixelImage = {
+  width: number,
+  height: number,
+  data: Uint8ClampedArray,
+}
+
+type Slice9TrimSourceData = {
+  layerId: string,
+  layerName: string,
+  image: Uint8Array,
+  scale: number,
+  size: Vector4,
+  borders: Vector4,
+}
+
+type Slice9TrimResultData = {
+  layerId: string,
+  image: Uint8Array,
+  scale: number,
+  size: Vector4,
+  borders: Vector4,
+}
+
+type Slice9TrimData = {
+  borders: Vector4,
+}

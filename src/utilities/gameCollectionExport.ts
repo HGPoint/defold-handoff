@@ -8,11 +8,12 @@ import { findAtlases, reduceAtlasIdsFromResources } from "utilities/atlas";
 import { canProcessChildLayer, isLayerSkippable } from "utilities/data";
 import { hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, isLayerSprite, isVisible, resolveExportChildren } from "utilities/figma";
 import { resolveDepthAxisParameters, resolveGameCollectionFilePath, resolveGameComponentTypeId, resolveGameObjectForcedName, resolveGameObjectNamePrefix, resolveGameObjectPluginData } from "utilities/gameCollection";
-import { convertEmptyComponentData, convertGameCollectionData, convertLabelComponentData, convertSpriteComponentData } from "utilities/gameCollectionConversion";
+import { convertEmptyComponentData, convertGameCollectionData, convertLabelComponentData, convertSpriteComponentData, convertTextSpriteComponentData } from "utilities/gameCollectionConversion";
 import { inferGameCollectionParentTransformations, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { copyVector, vector4 } from "utilities/math";
 import { isSlice9ServiceLayer, isUsedSlice9Layer } from "utilities/slice9";
 import { extractTextureData } from "utilities/texture";
+import { isTextExportedAsSprite } from "utilities/textSprite";
 
 /**
  * Exports game collection data.
@@ -70,6 +71,8 @@ async function generateGameObjectData(options: GameObjectDataExportOptions) {
   const { layer } = options;
   if (await canProcessSpriteComponent(layer)) {
     return await generateSpriteComponentData(layer, options);
+  } else if (canProcessTextSpriteComponent(layer)) {
+    return await generateTextSpriteComponentData(layer, options);
   } else if (canProcessLabelComponent(layer)) {
     return await generateLabelComponentData(layer, options);
   } else if (canProcessEmptyComponent(layer)) {
@@ -107,6 +110,34 @@ async function generateSpriteComponentData(layer: ExportableLayer, options: Game
           gameObjectsData.push(componentData);
         }
       }
+    }
+  }
+  return gameObjectsData;
+}
+
+/**
+ * Determines whether the Figma layer is a text exported as a sprite (its "Export as Sprite" setting is on).
+ * @param layer - The Figma layer to check.
+ * @returns True if the layer is a visible text exported as a sprite, otherwise false.
+ */
+function canProcessTextSpriteComponent(layer: ExportableLayer): layer is TextNode {
+  return isVisible(layer) && isFigmaText(layer) && isTextExportedAsSprite(layer, "defoldGameObject");
+}
+
+/**
+ * Generates a sprite game object showing an image of the text, from the shared text atlas.
+ * @param layer - The text layer.
+ * @param options - The game object data export options.
+ * @returns The generated sprite game object data.
+ */
+async function generateTextSpriteComponentData(layer: TextNode, options: GameObjectDataExportOptions) {
+  const componentData = convertTextSpriteComponentData(layer, options);
+  const gameObjectsData: GameObjectData[] = [];
+  if (!componentData.exclude) {
+    const shouldSkip = await isLayerSkippable(layer, componentData);
+    if (!shouldSkip) {
+      const gameObjectData = componentData.implied_game_object ? wrapInImpliedGameObject(componentData) : componentData;
+      gameObjectsData.push(gameObjectData);
     }
   }
   return gameObjectsData;
@@ -288,6 +319,7 @@ function wrapInImpliedGameObject(componentData: GameObjectData): GameObjectData 
     implied_game_object: false,
     arrange_depth: false,
     inferred: true,
+    text_as_sprite: false,
     exclude,
     path,
     exportable_layer,
@@ -325,7 +357,7 @@ export async function extractGameCollectionAtlasData(data: ExportableLayer, reso
  * @returns The exported bundled game collection resources.
  */
 export async function exportGameCollectionResources(layer: ExportableLayer): Promise<PipelineResources> {
-  const parameters = { layer, skipVariants: false, textAsSprites: false };
+  const parameters = { layer, skipVariants: false, textAsSprites: false, textSpriteDataKey: "defoldGameObject" as const };
   const textures = await extractTextureData(parameters);
   return { textures };
 }

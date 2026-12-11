@@ -4,6 +4,7 @@
  */
 
 import config from "config/config.json";
+import { resolveProjectTargetScaleRatio } from "handoff/project";
 import { findAtlases, reduceAtlasIdsFromResources } from "utilities/atlas";
 import { canProcessChildLayer, isLayerSkippable } from "utilities/data";
 import delay from "utilities/delay";
@@ -12,7 +13,7 @@ import { extractFontData } from "utilities/font";
 import { isGUITemplate, resolveGUIFilePath, resolveGUINodeForcedName, resolveGUINodeNamePrefix, resolveGUINodePluginData } from "utilities/gui";
 import { convertBoxGUINodeData, convertGUIData, convertImpliedBoxGUINodeData, convertTextGUINodeData, convertTextSpriteGUINodeData } from "utilities/guiConversion";
 import { captureGUINodeDataSnapshot, restoreGUINodeDataSnapshot } from "utilities/guiOverrides";
-import { inferGUIBox, inferGUIText, resolveLayerAbsoluteTransform } from "utilities/inference";
+import { inferGUIBox, inferGUIText, resolveGUIInferenceTarget, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { extractLayerData } from "utilities/layer";
 import { vector4 } from "utilities/math";
 import { resolvePSDFilePath, resolvePSDFileSize } from "utilities/psd";
@@ -22,6 +23,7 @@ import { resolveSpineFilePath, resolveSpineSkeletonData } from "utilities/spine"
 import { generateSpineBoneData, generateSpineSkinData, generateSpineSlotData } from "utilities/spineExport";
 import { extractSpineData } from "utilities/spineResource";
 import { extractTextureData } from "utilities/texture";
+import { isTextExportedAsSprite } from "utilities/textSprite";
 import { extractExportVariants, resolveInitialVariantValues } from "utilities/variantPipeline";
 
 export const DEFAULT_PACK_OPTIONS: GUIPackOptions = {
@@ -38,7 +40,8 @@ export const DEFAULT_PACK_OPTIONS: GUIPackOptions = {
  */
 export async function exportGUIData({ layer, parameters }: GUIExportPipelineData, resources?: PipelineResources): Promise<GUIData> {
   const { name } = layer;
-  const { asTemplate } = parameters;
+  const { asTemplate, skipTargetScale } = parameters;
+  const targetScaleRatio = skipTargetScale ? 1 : resolveProjectTargetScaleRatio();
   const rootData = resolveGUINodePluginData(layer);
   const size = resolveGUISize(layer);
   const exportOptions = resolveGUIExportOptions(layer, parameters);
@@ -51,6 +54,7 @@ export async function exportGUIData({ layer, parameters }: GUIExportPipelineData
     nodes,
     filePath,
     asTemplate,
+    targetScaleRatio,
     size,
   };
   if (resources) {
@@ -108,7 +112,7 @@ async function generateGUINodeData(options: GUINodeDataExportOptions): Promise<G
   } else if (canProcessGUIImpliedBoxNode(layer)) {
     return generateGUIImpliedBoxNodeData(layer, options);
   } else if (canProcessGUITextNode(layer)) {
-    if (textAsSprites) {
+    if (isTextExportedAsSprite(layer, "defoldGUINode", textAsSprites)) {
       return await generateGUITextSpriteNodeData(layer, options);
     }
     return await generateGUITextNodeData(layer, options);
@@ -233,13 +237,14 @@ async function generateGUITextSpriteNodeData(layer: TextNode, options: GUINodeDa
  * @param layer - The Figma layer to try to infer GUI node data for.
  */
 async function tryInferGUINode(layer: ExportableLayer) {
-  if (isLayerData(layer)) {
-    const pluginData = getPluginData(layer, "defoldGUINode");
+  const target = await resolveGUIInferenceTarget(layer);
+  if (isLayerData(target)) {
+    const pluginData = getPluginData(target, "defoldGUINode");
     if (!pluginData?.exclude && !pluginData?.inferred) {
-      if (isFigmaBox(layer)) {
-        await inferGUIBox(layer);
-      } else if (isFigmaText(layer)) {
-        inferGUIText(layer);
+      if (isFigmaBox(target)) {
+        await inferGUIBox(target);
+      } else if (isFigmaText(target)) {
+        inferGUIText(target);
       }
     }
   }
@@ -472,7 +477,7 @@ export async function exportGUIPSDData(guiData: GUIData): Promise<PSDData> {
 export async function exportGUIResources({ layer, parameters: { textAsSprites, collapseTemplates } }: GUIExportPipelineData): Promise<PipelineResources> {
   textAsSprites = textAsSprites || false;
   const skipVariants = collapseTemplates || false;
-  const textures = await extractTextureData({ layer, skipVariants, textAsSprites });
+  const textures = await extractTextureData({ layer, skipVariants, textAsSprites, textSpriteDataKey: "defoldGUINode" });
   const fonts = await extractFontData({ layer, skipVariants });
   const spines = await extractSpineData({ layer, skipVariants });
   const layers = extractLayerData(layer);
@@ -490,9 +495,9 @@ export async function exportGUIResources({ layer, parameters: { textAsSprites, c
  * @returns The packed GUI.
  */
 export function packGUI(layers: ExportableLayer[], packOptions: GUIPackOptions) {
-  const { collapseTemplates } = packOptions;
+  const { collapseTemplates, skipTemplateFiles } = packOptions;
   const rootGUI = processRootGUI(layers, packOptions);
-  if (!collapseTemplates) {
+  if (!collapseTemplates && !skipTemplateFiles) {
     const childGUITemplates = processChildGUITemplates(layers, packOptions);
     return [ ...rootGUI, ...childGUITemplates ];
   }

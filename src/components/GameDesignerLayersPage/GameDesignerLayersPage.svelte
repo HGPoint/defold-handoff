@@ -5,8 +5,8 @@
 </script>
 
 <Page>
-  <Actions collapseKey="layersActionsCollapsed">
+  <Actions title="Atlas" collapseKey="layersActionsCollapsed">
     <ActionButton label="Create Atlas" action="createAtlas" />
-    <ActionButton label="Restore Atlases" action="restoreAtlases" />
+    <ActionButton label="Mark as Atlases" action="restoreAtlases" />
   </Actions>
 </Page>

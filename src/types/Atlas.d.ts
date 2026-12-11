@@ -82,3 +82,15 @@ type RowState = {
   rowHeight: number,
   placements: PackingPlacement[],
 }
+
+type AtlasExtractionCounts = {
+  spriteCount: number,
+  replacedCount: number,
+  skippedInstanceCount: number,
+  skippedMaskedCount: number,
+  failedCount: number,
+}
+
+type AtlasExtractionReport = AtlasExtractionCounts & {
+  atlas: WithNull<ComponentSetNode>,
+}

@@ -4,6 +4,7 @@
  */
 
 import config from "config/config.json";
+import { convertSpriteName } from "utilities/atlasConversion";
 import { generateContextData } from "utilities/context";
 import { isLayerSkippable } from "utilities/data";
 import { injectEmptyComponentDefaults, injectGameCollectionDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
@@ -13,6 +14,7 @@ import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, in
 import { readableVector, vector4 } from "utilities/math";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
+import { TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 
 /**
  * Converts the game collection to a Defold-like data. 
@@ -92,6 +94,39 @@ export async function convertSpriteComponentData(layer: BoxLayer | SliceLayer, o
     ...spriteImage,
     slice9,
     size_mode: sizeMode,
+  };
+}
+
+/**
+ * Converts a text layer exported as a sprite to a Defold-like sprite game object, showing the text's image from the shared text atlas.
+ * @param layer - The text layer.
+ * @param options - The export options.
+ * @returns The converted sprite component data.
+ */
+export function convertTextSpriteComponentData(layer: TextLayer, options: GameObjectDataExportOptions): GameObjectData {
+  const context = generateContextData(layer);
+  const defaults = injectSpriteComponentDefaults();
+  const data = getPluginData(layer, "defoldGameObject");
+  const id = convertGameObjectId(layer, context, options);
+  const type = "TYPE_SPRITE";
+  const spriteName = convertSpriteName(layer);
+  const transformations = convertSpriteComponentTransformations(layer, options, data);
+  const parent = convertGameObjectParent(options);
+  const specialProperties = convertGameObjectSpecialProperties(layer, type, options, data);
+  return {
+    ...defaults,
+    ...data,
+    id,
+    type,
+    figma_node_id: layer.id,
+    figma_node_type: layer.type,
+    ...specialProperties,
+    ...parent,
+    ...transformations,
+    image: TEXT_SPRITES_ATLAS_NAME,
+    default_animation: spriteName,
+    slice9: vector4(0),
+    size_mode: "SIZE_MODE_MANUAL",
   };
 }
 

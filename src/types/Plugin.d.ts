@@ -2,6 +2,7 @@ type SelectionData = {
   gui: Exclude<ExportableLayer, SliceLayer>[],
   gameObjects: Exclude<ExportableLayer, SliceLayer>[],
   atlases: ComponentSetNode[],
+  sprites: ComponentNode[],
   layers: SceneNode[],
   sections: SectionNode[],
 }
@@ -10,6 +11,7 @@ type SelectionUIData = {
   gui: PluginGUINodeData[],
   gameObjects: PluginGameObjectData[],
   atlases: PluginAtlasData[],
+  sprites: PluginSpriteData[],
   layers: SceneNode[],
   sections: PluginSectionData[],
   project: ProjectData,
@@ -22,6 +24,10 @@ type SelectionUIMetaData = {
   originalValues?: WithNull<PluginGUINodeData>,
   atlasSpriteCount?: number,
   textScale?: Vector4,
+  canPullSpriteNames?: boolean,
+  templateLastExportedAt?: WithNull<string>,
+  trimmedSlice9?: WithNull<Vector4>,
+  inspection?: WithNull<LayerInspectionUIData>,
 }
 
 type SectionSettingsData = {
@@ -44,6 +50,25 @@ type AtlasSettingsData = {
 }
 
 type PluginAtlasData = { id: string } & AtlasSettingsData
+
+type PluginAtlasesData = NullableProperties<Pick<AtlasSettingsData, "ignore">>
+
+type SpriteSettingsData = {
+  alias: string,
+  exclude: boolean,
+  theme: string,
+}
+
+type SpriteIdentityData = {
+  id: string,
+  name: string,
+  atlas: string,
+  size: Vector4,
+}
+
+type PluginSpriteData = SpriteIdentityData & SpriteSettingsData
+
+type PluginSpritesData = NullableProperties<Pick<SpriteSettingsData, "exclude" | "theme">>
 
 type PluginGUINodeDefoldData =
   Required<Pick<GUINodeDefoldData, "layer" | "material">> &
@@ -83,6 +108,9 @@ type PluginData = {
   defoldGUINode?: WithNull<PluginGUINodeData>,
   defoldGameObject?: WithNull<PluginGameObjectData>,
   defoldAtlas?: WithNull<PluginAtlasData>,
+  defoldSprite?: WithNull<SpriteSettingsData>,
+  defoldTemplateExport?: WithNull<TemplateExportData>,
+  defoldSlice9Trim?: WithNull<Slice9TrimData>,
   defoldSlice9?: WithNull<boolean>,
 } & {
   [key in PluginGUINodeDataOverrideKey]?: WithNull<PluginGUINodeData>
@@ -110,6 +138,14 @@ type PluginMessagePayload = {
   guiNode?: PluginGUINodeData,
   gameObject?: PluginGameObjectData,
   atlas?: PluginAtlasData,
+  bundleExportOptions?: BundleExportOptions,
+  slice9TrimSource?: Slice9TrimSourceData,
+  slice9TrimResult?: Slice9TrimResultData,
+  maintenanceTarget?: MaintenanceTargetData,
+  maintenanceReport?: WithNull<MaintenanceReportUIData>,
+  atlasesSettings?: PluginAtlasesData,
+  sprite?: PluginSpriteData,
+  spritesSettings?: PluginSpritesData,
   section?: PluginSectionData,
   scheme?: string,
   image?: Uint8Array,
@@ -140,7 +176,16 @@ type PluginMessageStateAction =
 
 type PluginMessageProjectAction =
   "updateProject" |
-  "purgeUnusedData"
+  "purgeUnusedData" |
+  "scanFile" |
+  "fileScanned" |
+  "cleanUpLeftovers" |
+  "selectLayerById" |
+  "removeLayerPluginData" |
+  "resetGUINodeOverride" |
+  "keepNodeData" |
+  "keepNodeDataEverywhere" |
+  "unmarkAtlasById"
 
 type PluginMessageGUIAction =
   "logGUI" |
@@ -154,6 +199,7 @@ type PluginMessageGUIAction =
   "updateGUINode" |
   "removeGUI" |
   "removeGUIOverrides" |
+  "switchTemplatesToReplacement" |
   "fixGUI" |
   "fixGUIText" |
   "matchGUINodeToGUIParent" |
@@ -183,13 +229,18 @@ type PluginMessagesAtlasAction =
   "restoreAtlases" |
   "addSprites" |
   "updateAtlas" |
+  "updateAtlases" |
   "removeAtlases" |
   "fixAtlases" |
   "sortAtlasesAlphabet" |
   "sortAtlasesSize" |
   "fitAtlases" |
   "validateAtlases" |
-  "copyAtlases"
+  "copyAtlases" |
+  "pullAtlasOutOfGUI" |
+  "updateSprite" |
+  "updateSprites" |
+  "fixSprites"
 
 type PluginMessageSpineAction =
   "exportGUISpine" |
@@ -202,14 +253,23 @@ type PluginMessagePSDAction =
 
 type PluginMessageSectionAction =
   "updateSection" |
-  "removeSections"
+  "removeSections" |
+  "sortSectionAtlasesName" |
+  "packSectionAtlases"
 
 type PluginMessageBundleAction =
   "exportBundle" |
   "exportBareBundle" |
+  "exportBundleWithoutTemplates" |
+  "exportCustomBundle" |
+  "exportGeneratedAtlasBundle" |
   "bundleExported"
 
 type PluginMessagesLayerAction =
+  "requestSlice9TrimSource" |
+  "slice9TrimSourceExtracted" |
+  "createSlice9TrimmedCopy" |
   "restoreSlice9" |
+  "pullSpriteNames" |
   "requestImage" |
   "imageExtracted"

@@ -73,6 +73,8 @@ export function isPluginMessagePayload(data?: PluginMessagePayload): data is Plu
       "section" in data ||
       "scheme" in data ||
       "image" in data ||
+      "slice9TrimSource" in data ||
+      "maintenanceReport" in data ||
       "option" in data
     );
 }
@@ -102,7 +104,8 @@ export function isSelectionUIData(selection?: SelectionUIData): selection is Sel
 export function isUIMode(mode: string): mode is UIMode {
   return isUIModeDeveloper(mode) ||
     isUIModeDesigner(mode) ||
-    isUIModeGameDesigner(mode);
+    isUIModeGameDesigner(mode) ||
+    isUIModeMaintenance(mode);
 }
 
 /**
@@ -130,6 +133,15 @@ export function isUIModeDesigner(mode: string): mode is "designer" {
  */
 export function isUIModeGameDesigner(mode: string): mode is "game-designer" {
   return mode === "game-designer";
+}
+
+/**
+ * Checks if the UI mode is "maintenance".
+ * @param mode - The UI mode to check.
+ * @returns True if the UI mode is "maintenance", otherwise false.
+ */
+export function isUIModeMaintenance(mode: string): mode is "maintenance" {
+  return mode === "maintenance";
 }
 
 /**
@@ -165,6 +177,15 @@ export function isCurrentUIModeDesigner(): boolean {
 export function isCurrentUIModeGameDesigner(): boolean {
   const mode = getCurrentUIMode();
   return isUIModeGameDesigner(mode);
+}
+
+/**
+ * Determines whether the current UI mode is "maintenance".
+ * @returns True if the current UI mode is "maintenance", otherwise false.
+ */
+export function isCurrentUIModeMaintenance(): boolean {
+  const mode = getCurrentUIMode();
+  return isUIModeMaintenance(mode);
 }
 
 /**
@@ -329,4 +350,29 @@ function onPSDExported(data: PluginMessagePayload): void {
 
 function onBundleExported(data: PluginMessagePayload): void {
   exportBundle(data);
+}
+
+/**
+ * Resolves the Figma id of the single selected GUI node or game object.
+ * @param selection - The selection.
+ * @returns The id of the first selected GUI node or game object, or null.
+ */
+function resolveSelectedNodeId(selection?: WithNull<SelectionUIData>): WithNull<string> {
+  const [ guiNode ] = selection?.gui ?? [];
+  const [ gameObject ] = selection?.gameObjects ?? [];
+  const node = guiNode ?? gameObject;
+  return node?.figma_node_id ?? null;
+}
+
+/**
+ * Determines whether the extracted sprite image should be dropped: only when another node is selected.
+ * The plugin extracts an image once per selected layer, so it is kept while that layer's data changes.
+ * @param selection - The new selection.
+ * @param currentSelection - The current selection.
+ * @returns True if the image should be reset, otherwise false.
+ */
+export function shouldResetImage(selection: SelectionUIData, currentSelection?: WithNull<SelectionUIData>): boolean {
+  const selectedNodeId = resolveSelectedNodeId(selection);
+  const currentNodeId = resolveSelectedNodeId(currentSelection);
+  return !selectedNodeId || selectedNodeId !== currentNodeId;
 }

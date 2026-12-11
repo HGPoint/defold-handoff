@@ -2,6 +2,7 @@
   import DesignerPages from "components/DesignerPages";
   import DeveloperPages from "components/DeveloperPages";
   import GameDesignerPages from "components/GameDesignerPages";
+  import MaintenancePages from "components/MaintenancePages";
   import uiState from "state/ui";
 </script>
 
@@ -11,4 +12,6 @@
   <DesignerPages />
 {:else if $uiState.mode === "game-designer"}
   <GameDesignerPages />
+{:else if $uiState.mode === "maintenance"}
+  <MaintenancePages />
 {/if}

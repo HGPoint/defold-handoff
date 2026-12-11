@@ -2,6 +2,21 @@ type GUIPackOptions = {
   textAsSprites: boolean,
   collapseEmpty: boolean,
   collapseTemplates: boolean,
+  skipTargetScale?: boolean,
+  skipTemplateFiles?: boolean,
+}
+
+type BundleExportOptions = {
+  includeAtlases: boolean,
+  usedSpritesOnly: boolean,
+  vectorsAsSprites: boolean,
+  writeTemplateFiles: boolean,
+  textAsSprites: boolean,
+  collapseTemplates: boolean,
+}
+
+type TemplateExportData = {
+  exportedAt: string,
 }
 
 type GUINodeExportParameters = GUIPackOptions & {
@@ -36,6 +51,7 @@ type GUIData = {
   size: Vector4
   filePath: string,
   asTemplate: boolean,
+  targetScaleRatio: number,
   textures?: TextureResourceData,
   fonts?: FontData,
   layers?: LayerData,
@@ -68,6 +84,7 @@ type GUINodeSettingsData = {
   replace_spine_path: string,
   replace_spine_default_animation: string,
   replace_spine_skin: string,
+  text_as_sprite: boolean,
 }
 
 type GUINodeExportMetaData = Partial<ExportableLayerData> & Partial<FigmaLayerGeometryData> & Partial<FigmaNodeIdentityData> & {

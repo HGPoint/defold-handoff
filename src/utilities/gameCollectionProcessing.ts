@@ -3,9 +3,11 @@
  * @packageDocumentation
  */
 
+import { resolveProjectTargetScaleRatio } from "handoff/project";
 import { isGameObjectEmptyType, isGameObjectLabelType, isGameObjectSpriteType } from "utilities/gameCollection";
 import { inferGameObject } from "utilities/inference";
 import { tryRestoreSlice9LayerData } from "utilities/slice9";
+import { scaleGameObjects } from "utilities/targetScale";
 
 const EMPTY_COMPONENT_PROPERTIES = [
   "type",
@@ -66,7 +68,8 @@ export async function preprocessGameCollectionData(layer: ExportableLayer): Prom
  * @returns The postprocessed game collection data.
  */
 export function postprocessGameCollectionData(gameCollection: GameCollectionData): Promise<GameCollectionData> {
-  const { gameObjects } = gameCollection;
+  const ratio = resolveProjectTargetScaleRatio();
+  const gameObjects = scaleGameObjects(gameCollection.gameObjects, ratio);
   sanitizeGameObjectIDs(gameObjects);
   const restructuredGameObjects = restructureGameObjects(gameObjects);
   restructuredGameObjects.forEach(cleanupGameObjectProperties);

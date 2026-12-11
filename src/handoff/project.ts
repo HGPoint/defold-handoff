@@ -6,12 +6,15 @@
 import config from "config/config.json";
 import { getPluginData, setPluginData } from "utilities/figma";
 import { purgeUnusedGUIOverridesPluginData } from "utilities/guiOverrides";
+import { resolveDesignScreenSize, resolveTargetScaleRatio } from "utilities/targetScale";
 
 /**
  * The project configuration data.
  */
 export const PROJECT_CONFIG: ProjectData = {
   screenSize: { ...config.screenSize },
+  designScale: config.defaultDesignScale,
+  targetScale: config.defaultTargetScale,
   paths: { ...config.paths },
   fontSize: config.defaultFontSize,
   fontStrokeRatio: config.defaultFontStrokeRatio,
@@ -46,6 +49,8 @@ export function updateProject(update: Partial<ProjectData>): void {
  */
 function updateProjectProperties(update: Partial<ProjectData>): void {
   updateScreenSize(update.screenSize);
+  updateDesignScale(update.designScale);
+  updateTargetScale(update.targetScale);
   updatePaths(update.paths);
   updateFontSize(update.fontSize);
   updateFontStrokeRatio(update.fontStrokeRatio);
@@ -62,6 +67,44 @@ function updateScreenSize(screenSize?: Vector4): void {
   if (screenSize) {
     PROJECT_CONFIG.screenSize = screenSize ? { ...screenSize } : config.screenSize;
   }
+}
+
+/**
+ * Updates the design scale property: the scale the design is drawn at. Only positive numbers are accepted.
+ * @param designScale - The design scale update to apply.
+ */
+function updateDesignScale(designScale?: number): void {
+  if (designScale !== undefined && designScale > 0) {
+    PROJECT_CONFIG.designScale = designScale;
+  }
+}
+
+/**
+ * Updates the target scale property: the scale the game runs at. Only positive numbers are accepted.
+ * @param targetScale - The target scale update to apply.
+ */
+function updateTargetScale(targetScale?: number): void {
+  if (targetScale !== undefined && targetScale > 0) {
+    PROJECT_CONFIG.targetScale = targetScale;
+  }
+}
+
+/**
+ * Resolves the ratio every exported measure is multiplied by: target scale / design scale.
+ * @returns The target scale ratio.
+ */
+export function resolveProjectTargetScaleRatio(): number {
+  const { designScale, targetScale } = PROJECT_CONFIG;
+  return resolveTargetScaleRatio(designScale, targetScale);
+}
+
+/**
+ * Resolves the project screen size (set in target units) in design units, the units of the Figma layout.
+ * @returns The screen size in design units.
+ */
+export function resolveProjectDesignScreenSize(): Vector4 {
+  const ratio = resolveProjectTargetScaleRatio();
+  return resolveDesignScreenSize(PROJECT_CONFIG.screenSize, ratio);
 }
 
 /**
@@ -142,6 +185,8 @@ function updateProjectData(): void {
   const { root: document } = figma;
   const projectData: ProjectData = {
     screenSize: { ...PROJECT_CONFIG.screenSize },
+    designScale: PROJECT_CONFIG.designScale,
+    targetScale: PROJECT_CONFIG.targetScale,
     paths: { ...PROJECT_CONFIG.paths },
     fontSize: PROJECT_CONFIG.fontSize,
     fontStrokeRatio: PROJECT_CONFIG.fontStrokeRatio,

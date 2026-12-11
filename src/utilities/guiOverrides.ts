@@ -14,13 +14,32 @@ import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigm
 const GUI_NODE_OVERRIDES_DATA_KEY_PREFIX = "defoldGUINodeOverride-";
 
 /**
- * Properties that identify the Figma layer rather than describe the GUI node, so they never count as overrides.
+ * Properties that never count as overrides: those that identify the Figma layer rather than describe the GUI node,
+ * and the inferred flag, which records the plugin's own bookkeeping per component rather than a choice made on the instance.
  */
 const GUI_NODE_IDENTITY_PROPERTY_KEYS: (keyof PluginGUINodeData)[] = [
   "id",
   "figma_node_id",
   "figma_node_type",
+  "inferred",
 ];
+
+/**
+ * Properties that belong to the component, not to an instance: its type, the template file and script it exports, and whether repeats of it
+ * are exported once. Instances always take them from the main component, so they never count as overrides either.
+ */
+export const GUI_NODE_COMPONENT_PROPERTY_KEYS: (keyof PluginGUINodeData)[] = [
+  "type",
+  "template",
+  "template_name",
+  "template_path",
+  "script",
+  "script_name",
+  "script_path",
+  "cloneable",
+];
+
+const GUI_NODE_NON_OVERRIDABLE_PROPERTY_KEYS: (keyof PluginGUINodeData)[] = [ ...GUI_NODE_IDENTITY_PROPERTY_KEYS, ...GUI_NODE_COMPONENT_PROPERTY_KEYS ];
 
 /**
  * Raw GUI node plugin data of an instance, captured to be restored exactly.
@@ -81,7 +100,7 @@ function completeGUINodeData(data: Partial<PluginGUINodeData>): Partial<PluginGU
  * @returns True if the property is overridden, otherwise false.
  */
 function isGUINodePropertyOverridden(key: keyof PluginGUINodeData, data: Partial<PluginGUINodeData>, originalData: Partial<PluginGUINodeData>): boolean {
-  return !GUI_NODE_IDENTITY_PROPERTY_KEYS.includes(key) && JSON.stringify(data[key]) !== JSON.stringify(originalData[key]);
+  return !GUI_NODE_NON_OVERRIDABLE_PROPERTY_KEYS.includes(key) && JSON.stringify(data[key]) !== JSON.stringify(originalData[key]);
 }
 
 /**
@@ -105,6 +124,19 @@ export function resolveGUINodeOverriddenKeys(data: Partial<PluginGUINodeData>, o
  */
 export function hasGUINodeDataOverrides(data: Partial<PluginGUINodeData>, originalData: Partial<PluginGUINodeData>): boolean {
   return resolveGUINodeOverriddenKeys(data, originalData).length > 0;
+}
+
+/**
+ * Takes the component-level settings (type, template, script, export once) of the instance from its main component.
+ * @param data - The instance GUI node data.
+ * @param originalData - The main component GUI node data.
+ * @returns The instance data with the main component's component-level settings.
+ */
+export function applyComponentGUINodeSettings(data: PluginGUINodeData, originalData: Partial<PluginGUINodeData>): PluginGUINodeData {
+  const completeOriginalData = completeGUINodeData(originalData);
+  const componentEntries = GUI_NODE_COMPONENT_PROPERTY_KEYS.map(key => [ key, completeOriginalData[key] ]);
+  const componentSettings: Partial<PluginGUINodeData> = Object.fromEntries(componentEntries);
+  return { ...data, ...componentSettings };
 }
 
 /* Imperative shell */
@@ -159,11 +191,47 @@ export function clearGUINodeOverrides(instance: SceneNode) {
 export async function trySyncGUINodeOverrides(layer: BaseNode) {
   if (isFigmaComponentInstance(layer) && await canChangeGUINodeOverridesPluginData(layer)) {
     const originalData = await findMainComponentGUINodeData(layer);
-    const data = getPluginData(layer, "defoldGUINode");
+    const ownData = getPluginData(layer, "defoldGUINode");
+    const data = ownData && originalData ? tryApplyComponentGUINodeSettings(layer, ownData, originalData) : ownData;
     if (!data || (originalData && !hasGUINodeDataOverrides(data, originalData))) {
       clearGUINodeOverrides(layer);
     } else {
       figma.root.setPluginData(resolveGUINodeOverridesDataKey(layer.id), JSON.stringify(data));
+    }
+  }
+}
+
+/**
+ * Makes the instance's component-level settings match its main component's, writing the instance data only when they differ.
+ * The raw write does not trigger another synchronization.
+ * @param instance - The component instance.
+ * @param data - The instance GUI node data.
+ * @param originalData - The main component GUI node data.
+ * @returns The instance data with the main component's component-level settings.
+ */
+function tryApplyComponentGUINodeSettings(instance: InstanceNode, data: PluginGUINodeData, originalData: PluginGUINodeData): PluginGUINodeData {
+  const appliedData = applyComponentGUINodeSettings(data, originalData);
+  if (JSON.stringify(appliedData) !== JSON.stringify(data)) {
+    instance.setPluginData("defoldGUINode", JSON.stringify(appliedData));
+  }
+  return appliedData;
+}
+
+/**
+ * Brings the component-level settings of the component's instances that have their own settings in line with the component, after the component's settings changed.
+ * Only instances with a document override copy are visited (the others inherit everything already).
+ * @param component - The main component whose GUI node data changed.
+ */
+export async function syncComponentGUINodeSettingsToInstances(component: ComponentNode) {
+  const keys = figma.root.getPluginDataKeys().filter(isGUINodeOverridesDataKey);
+  for (const key of keys) {
+    const id = parseLayerIDFromGUINodeOverridesDataKey(key);
+    const layer = await figma.getNodeByIdAsync(id);
+    if (layer && isFigmaComponentInstance(layer)) {
+      const mainComponent = await findMainFigmaComponent(layer);
+      if (mainComponent?.id === component.id) {
+        await trySyncGUINodeOverrides(layer);
+      }
     }
   }
 }
@@ -237,4 +305,14 @@ async function tryPurgeUnusedGUINodeOverridesPluginData(key: PluginGUINodeDataOv
  */
 function shouldPurgeGUINodeOverridesPluginData(layer: WithNull<BaseNode>) {
   return !layer || (isFigmaSceneNode(layer) && isFigmaRemoved(layer)) || !isFigmaComponentInstance(layer);
+}
+
+/**
+ * Determines whether the instance holds its own GUI settings (an override mirrored to the document) instead of inheriting its main component's.
+ * @param instance - The component instance.
+ * @returns True if the instance has its own settings, otherwise false.
+ */
+export function hasOwnGUINodeSettings(instance: InstanceNode): boolean {
+  const overridesKey = resolveGUINodeOverridesDataKey(instance.id);
+  return !!figma.root.getPluginData(overridesKey);
 }

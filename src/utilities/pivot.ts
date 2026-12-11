@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
+import { resolveProjectDesignScreenSize } from "handoff/project";
 import { isFigmaPage, isFigmaSection } from "utilities/figma";
 import { inferLayerRelativeTransform, inferSize } from "utilities/inference";
 import { addVectors, divideVectorByValue, flipVector, isZeroVector, vector4 } from "utilities/math";
@@ -150,8 +150,9 @@ export function calculateRootPosition(layer: SceneNode, pivot: Pivot, options: P
 export function calculateCenteredRootPosition(layer: SceneNode, size: Vector4, options: PositionExportOptions, data?: PositionPluginData) {
   const { parentSize } = options;
   if (isScreenPositioned(options, data)) {
-    const halfScreenWidth = PROJECT_CONFIG.screenSize.x / 2;
-    const halfScreenHeight = PROJECT_CONFIG.screenSize.y / 2;
+    const screenSize = resolveProjectDesignScreenSize();
+    const halfScreenWidth = screenSize.x / 2;
+    const halfScreenHeight = screenSize.y / 2;
     const { parent } = layer;
     if (parent && (isFigmaPage(parent) || isFigmaSection(parent))) {
       return vector4(halfScreenWidth, halfScreenHeight, 0, 0);

@@ -9,6 +9,7 @@ export async function exportGUISpines(layers: Exclude<ExportableLayer, SliceLaye
     textAsSprites: true,
     collapseEmpty: false,
     collapseTemplates: true,
+    skipTargetScale: true,
   };
   const data = packGUI(layers, options);
   const exportGUIData = await runTransformPipelines(GUI_EXPORT_PIPELINE, data);
@@ -27,6 +28,7 @@ export async function exportGUISpineAttachments(layers: Exclude<ExportableLayer,
     textAsSprites: true,
     collapseEmpty: false,
     collapseTemplates: true,
+    skipTargetScale: true,
   };
   const data = packGUI(layers, options);
   const exportGUIData = await runTransformPipelines(GUI_EXPORT_PIPELINE, data);

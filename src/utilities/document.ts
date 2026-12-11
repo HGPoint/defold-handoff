@@ -5,7 +5,9 @@
 
 import { hasNamePropertyChanged, hasScalePropertyChanged, hasSizePropertyChanged, hasVariantPropertyChanged, isDocumentCreateChange, isDocumentDeleteChange, isDocumentPropertyChange, isFigmaComponent, isFigmaComponentInstance, isFigmaRemoved } from "utilities/figma";
 import { removeGUINodeOverridesPluginData, tryRestoreGUINodeOverrides, trySyncGUINodeOverrides } from "utilities/guiOverrides";
+import delay from "utilities/delay";
 import { isSlice9Layer, isSlice9PlaceholderLayer, tryRefreshSlice9, tryRefreshSlice9SizeMode, tryUpdateSlice9LayerName, tryUpdateSlice9PlaceholderLayerName, tryWrapSlice9PlaceholderComponentRoot } from "utilities/slice9";
+import { tryRenameCreatedSpriteInstances } from "utilities/spriteRename";
 
 /**
  * Processes changes to the Figma document.
@@ -16,6 +18,7 @@ export function processDocumentChanges(event: DocumentChangeEvent) {
   processNodeChanges(documentChanges);
   processPropertyChanges(documentChanges);
   tryProcessComponentInstanceChanges(documentChanges);
+  tryProcessCreatedLayers(documentChanges);
 }
 
 /**
@@ -106,7 +109,7 @@ function onScalePropertyChange(node: SceneNode) {
   if (isSlice9Layer(node) || isSlice9PlaceholderLayer(node)) {
     tryRefreshSlice9SizeMode(node);
   }
-  figma.notify(`${node.name} was scaled. To apply scaling correctly, use the DefoldHandoff UI.`);
+  figma.notify(`${node.name} was scaled. Use Scale in the Defold Handoff panel to resize this layer.`);
 }
 
 function onSizePropertyChange(node: SceneNode) {
@@ -160,3 +163,48 @@ function processComponentInstanceChanges(instances: InstanceNode[]) {
   instances.forEach(tryRestoreGUINodeOverrides);
 }
 
+
+/**
+ * Attempts to process layers created locally (pasted, dropped from assets or duplicated).
+ * @param changes - The document changes.
+ */
+function tryProcessCreatedLayers(changes: DocumentChange[]) {
+  const createdLayers = findLocallyCreatedLayers(changes);
+  if (createdLayers.length) {
+    onLayersCreated(createdLayers);
+  }
+}
+
+/**
+ * Finds the layers created by local changes.
+ * @param changes - The document changes.
+ * @returns The created layers that still exist.
+ */
+function findLocallyCreatedLayers(changes: DocumentChange[]) {
+  return changes.reduce(locallyCreatedLayerReducer, [] as SceneNode[]);
+}
+
+/**
+ * Reducer function for collecting the layers created by local changes. Changes from collaborators are left to their own plugin sessions.
+ * @param layers - The reduced layers.
+ * @param change - The document change.
+ * @returns The reduced layers.
+ */
+function locallyCreatedLayerReducer(layers: SceneNode[], change: DocumentChange) {
+  if (isDocumentCreateChange(change) && change.origin === "LOCAL") {
+    const { node } = change;
+    if (!isFigmaRemoved(node)) {
+      layers.push(node);
+    }
+  }
+  return layers;
+}
+
+/**
+ * Handler function for locally created layers. Waits a tick so the selection holds the pasted layers.
+ * @param layers - The created layers.
+ */
+async function onLayersCreated(layers: SceneNode[]) {
+  await delay(0);
+  await tryRenameCreatedSpriteInstances(layers);
+}

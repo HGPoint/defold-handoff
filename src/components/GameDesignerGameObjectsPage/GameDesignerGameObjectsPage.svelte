@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CustomExport from "components/CustomExport";
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
   import Page from "components/Page";
@@ -7,15 +8,21 @@
 
 <Page>
   <Actions title="Tools" collapseKey="gameObjectsToolsCollapsed">
-    <ActionButton label="Infer Properties" action="fixGameObjects" />
-    <ActionButton label="Reset Collection" action="removeGameObjects" />
+    <ActionButton label="Re-read from Figma" action="fixGameObjects" />
+    {#if $selectionState.meta?.canPullSpriteNames}
+      <ActionButton label="Pull Sprite Names from Atlases" action="pullSpriteNames" />
+    {/if}
+    <ActionButton label="Clear Game Object Settings" action="removeGameObjects" />
   </Actions>
-  <Actions collapseKey="gameObjectsActionsCollapsed">
+  <Actions title="Export" collapseKey="gameObjectsActionsCollapsed">
     <ActionButton label="Export Collections" action="exportGameCollections" />
     <ActionButton label="Export Bundle" action="exportBundle" />
+    <ActionButton label="Export Bundle (Used Sprites Only)" action="exportBareBundle" />
+    <ActionButton label="Export Bundle (Vectors as Sprites)" action="exportGeneratedAtlasBundle" />
   </Actions>
+  <CustomExport showGUIOptions={false} />
   {#if $selectionState.layers.length > 1}
-    <Actions title="Atlas Actions" collapseKey="layersActionsCollapsed">
+    <Actions title="Atlas" collapseKey="layersActionsCollapsed">
       <ActionButton label="Create Atlas" action="createAtlas" />
     </Actions>
   {/if}

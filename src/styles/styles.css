@@ -155,8 +155,8 @@ select:hover:disabled {
 }
 
 .widgetLabel {
+  align-content: center;
   font-size: 0.9rem;
-  padding: 0.75em 0 0;
   line-height: 1.5;
 }
 
@@ -243,8 +243,8 @@ select:hover:disabled {
 .properties {
   display: grid;
   box-sizing: border-box;
-  grid-template-columns: 90px auto;
-  align-items: flex-start;
+  grid-template-columns: 120px auto;
+  align-items: stretch;
   width: 100%;
   padding: 0 10px 10px;
   gap: 7px;
@@ -563,4 +563,85 @@ select:hover:disabled {
   bottom: 20px;
   left: 20px;
   right: 20px;
+}
+
+.propertiesButtonRow {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 7px;
+}
+
+.properties > .slice9Empty {
+  grid-column: 1 / -1;
+}
+
+.maintenanceNote {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.maintenanceList {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.maintenanceItem {
+  display: grid;
+  gap: 4px;
+}
+
+.maintenanceItemLink {
+  display: grid;
+  min-width: 0;
+  height: auto;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.maintenanceItemName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.maintenanceItemDetail {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.maintenanceEntry {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+}
+
+.maintenanceEntryHeader {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-weight: 600;
+}
+
+.maintenanceTag {
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.maintenanceValue {
+  max-height: 200px;
+  overflow: auto;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 0.75rem;
+  background: rgba(0, 0, 0, 0.2);
+  white-space: pre-wrap;
+  word-break: break-all;
 }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AtlasSpritePage from "components/AtlasSpritePage";
+  import AtlasSpritesPage from "components/AtlasSpritesPage";
   import DeveloperAtlasPage from "components/DeveloperAtlasPage";
   import DeveloperAtlasesPage from "components/DeveloperAtlasesPage";
   import DeveloperGUINodePage from "components/DeveloperGUINodePage";
@@ -9,7 +11,7 @@
   import DeveloperSectionPage from "components/DeveloperSectionPage";
   import DeveloperSectionsPage from "components/DeveloperSectionsPage";
   import selectionState from "state/selection";
-  import { areMultipleAtlasesSelected, areMultipleGUINodesSelected, areMultipleLayersSelected, areMultipleSectionsSelected, isAtlasSelected, isGUINodeSelected, isLayerSelected, isSectionSelected } from "utilities/selection";
+  import { areMultipleAtlasesSelected, areMultipleSpritesSelected, areMultipleGUINodesSelected, areMultipleLayersSelected, areMultipleSectionsSelected, isAtlasSelected, isGUINodeSelected, isLayerSelected, isSectionSelected, isSpriteSelected } from "utilities/selection";
 </script>
 
 {#if $selectionState}
@@ -21,6 +23,10 @@
     <DeveloperAtlasesPage />
   {:else if isAtlasSelected($selectionState)}
     <DeveloperAtlasPage />
+  {:else if areMultipleSpritesSelected($selectionState)}
+    <AtlasSpritesPage />
+  {:else if isSpriteSelected($selectionState)}
+    <AtlasSpritePage />
   {:else if areMultipleGUINodesSelected($selectionState)}
     <DeveloperGUINodesPage />
   {:else if isGUINodeSelected($selectionState)}

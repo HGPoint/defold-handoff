@@ -306,7 +306,11 @@ export function createSpriteLayers(layers: SceneNode[]) {
  * @returns The created sprite component.
  */
 export function createSpriteLayer(layer: SceneNode) {
+  const trimData = layer.getPluginData("defoldSlice9Trim");
   const sprite = figma.createComponentFromNode(layer);
+  if (trimData) {
+    sprite.setPluginData("defoldSlice9Trim", trimData);
+  }
   sprite.name = `Sprite=${sprite.name}`;
   sprite.fills = [];
   lockSprite(sprite);
@@ -450,7 +454,7 @@ function tryFixSprite(layer: SceneNode) {
  * Fixes the sprite.
  * @param sprite - The sprite to fix.
  */
-function fixSprite(sprite: ComponentNode) {
+export function fixSprite(sprite: ComponentNode) {
   fixSpriteName(sprite);
   lockSprite(sprite);
   fitSprite(sprite);

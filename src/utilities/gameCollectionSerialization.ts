@@ -73,6 +73,7 @@ const GAME_OBJECT_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GameObjectTechnicalD
   depth_axis: true,
   depth_layer: true,
   path: true,
+  text_as_sprite: true,
   text_case: true,
   components: true,
   exportable_layer: true,

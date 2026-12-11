@@ -4,15 +4,16 @@
 
 Defold Handoff turns Figma designs into files the Defold game engine can open: GUI scenes, game collections and sprite atlases. You keep designing in Figma as usual; the plugin reads your frames and layers and exports them with Defold's own properties already set.
 
-The plugin has three modes. Each one shows only the settings and buttons that person needs.
+The plugin has four modes. Each one shows only the settings and buttons that person needs.
 
 | Mode | Who it's for | What you do there |
 | --- | --- | --- |
 | GUI Developer Mode | Whoever prepares GUI for the game (usually a developer or technical artist) | Set every Defold GUI property, configure the project, export GUI files, atlases and bundles, copy GUI into Defold |
 | GUI Designer Mode | UI designers | Adjust scale, edit Slice 9 visually, build atlases, export GUI as Spine or PSD |
 | Game Designer Mode | Level and game designers | Turn layouts into Defold game objects and collections, control depth, export collections and atlases |
+| Maintenance Mode | Whoever looks after the file | See the plugin data on any layer, review overrides, and clean up leftover or conflicting data |
 
-All three modes share the same atlas tools. Settings you make in one mode are saved in the Figma file and stay there when someone else opens it in another mode.
+The first three modes share the same atlas tools. Settings you make in one mode are saved in the Figma file and stay there when someone else opens it in another mode.
 
 ## Getting started
 
@@ -47,14 +48,26 @@ Set these once per Figma file, before the first export. Open GUI Developer Mode 
 
 | Setting | What it controls | Default |
 | --- | --- | --- |
-| Screen Size | The game's screen in pixels. Used by **Resize to Screen** and to place on-screen elements | 1136 × 640 |
+| Screen Size | The game's screen in pixels at the target scale. Used by **Resize to Screen** and to place on-screen elements | 1136 × 640 |
+| Design Scale | The scale the Figma design is drawn at, for example 1 for @1x or 3 for @3x | 1 |
+| Target Scale | The scale the game runs at. Exports multiply positions and sizes by Target Scale ÷ Design Scale (shown as **Export Ratio**) | 1 |
 | Assets Path | The top folder exported files go into, matching your Defold project | assets |
 | Atlases / Images / Fonts / Spines Path | Sub-folders for each kind of file inside the assets folder | atlases, images, fonts, spines |
 | Font Size | The size your Defold fonts are made at. Text in Figma is scaled relative to it, so a 48 px Figma text with a 24 px project font exports at 2× scale | — |
 | Outline Ratio | How thick a text outline is compared with the font size | — |
 | Font Families | The fonts the game uses. Click **Add Font** for each one; they appear in the Font dropdown of text nodes | — |
-| Skip Layers | A name prefix. Any layer whose name starts with it is left out of the export, but its children are kept | skip\_ |
-| Omit Default Values | Leaves out settings that equal Defold's defaults, so exported files are shorter | Off |
+| Skip Prefix | A name prefix. Any layer whose name starts with it is left out of the export, but its children are kept | skip\_ |
+| Shorter Files (Omit Defaults) | Leaves out settings that equal Defold's defaults, so exported files are shorter | Off |
+
+When the two scales differ, GUI, collection and clipboard exports are scaled by the ratio:
+
+- Positions and sizes are multiplied. Depth (z) is not.
+- Text and labels grow through their scale, so font sizes keep working.
+- Atlas images keep their design size. Nodes and sprites that would take their size from the image switch to a manual size, so they still come out at the right size.
+- Slice 9 borders are not changed, because they count pixels of the image.
+- Exports to Spine and PSD stay in design units.
+
+Screen Size is in target units, so for a 1136 × 640 design drawn at 1x and a 2x target, set it to 2272 × 1280. **Resize to Screen** sizes frames in design units.
 
 **Purge Unused Plugin Data** cleans up leftover settings from component instances that have since been deleted. Run it occasionally on large, long-lived files; it does not touch anything you can see.
 
@@ -69,21 +82,62 @@ An atlas is a sheet of images (sprites) the game loads together. In Figma, an at
 3. Rename the atlas layer; its name becomes the atlas file name in Defold.
 4. Drag instances of the sprites into your screens.
 
+A sprite instance you paste, drop from the assets panel or duplicate is named after its sprite (for example `button_bg`) instead of after the atlas, while the plugin is running. Instances you renamed yourself keep their names.
+
 To add more sprites later, select the atlas together with the new layers and click **Add Sprites to Atlas**.
+
+### Trim a layer for Slice 9
+
+A Slice 9 image only needs its corners, its edges and a sliver of its middle: Defold stretches the rest. **Slice 9 Trim** cuts any layer (a vector shape, group, image or frame) down to that, so it takes less space in the atlas. It doesn't need an atlas and doesn't change the original.
+
+1. Select the layer and open the **Slice 9 Trim** section (closed by default; it's on layer, GUI node and game object pages).
+2. The borders are filled in from the layer's Slice 9, or detected automatically: the plugin finds the longest run of identical columns and rows and keeps everything around it. Adjust them, or change **Tolerance** (how much neighbouring columns and rows may differ and still count as identical) and click **Detect Borders** again.
+3. **Middle Size** is how many pixels of the stretchy middle are kept (2 by default). The preview and **Size** (e.g. `300×80 → 50×50`) update as you type.
+4. Click **Create Trimmed Copy**. An image layer named `<name>_9s` appears next to the original, rendered at 2× so it stays sharp.
+
+The trimmed copy remembers its borders. Turn it into a sprite with **Create Atlas** as usual; when you then select an instance of that sprite whose Slice 9 is still empty, **Use Trimmed Slice 9** fills in the same borders.
+
+### Turn a GUI component's graphics into an atlas
+
+If a screen or component was drawn with plain Figma vectors and images, select it (a frame or a main component) and click **Turn Graphics into Atlas** in the GUI tools. The plugin:
+
+1. Finds every graphic inside it: vectors and shapes, groups made only of shapes (one sprite per group), rectangles with an image or gradient fill, a stroke or an effect, and frame backgrounds that aren't a plain color (image, gradient, stroke or shadow).
+2. Makes one sprite per distinct graphic. Identical graphics, such as an icon used three times, share one sprite.
+3. Creates a new atlas next to the component, named after it, and packs it by size.
+4. Replaces each graphic with an instance of its sprite in the same place and layer order. A frame background becomes a sprite stretched over the frame as its bottom layer, and its fills, strokes and effects are removed from the frame.
+
+Text, plain color rectangles and frames, existing sprites and slices stay as they are. Content inside other component instances is skipped (pull out from their main components instead), and so are the children of containers that use a mask. The notification says how many sprites were made and what was skipped. One **Ctrl+Z** undoes the whole pull-out.
+
+Things to check afterwards: a frame's drop shadow is clipped if the frame clips its content, and in auto layout a graphic with an outside stroke or shadow can nudge its neighbors by a few pixels, because the sprite includes the stroke or shadow.
 
 ### Keep atlases tidy
 
 | Button | What it does |
 | --- | --- |
-| Fix Atlas | Repairs sprite names, locks sprite contents so they aren't moved by accident, and trims each sprite to its visible area |
-| Sort Atlas By Size | Packs sprites as tightly as possible, biggest first, and shrinks the atlas to fit |
-| Sort Atlas Alphabetically | Lays sprites out in rows in name order, keeping the atlas width |
+| Tidy Up Atlas | Repairs sprite names, locks sprite contents so they aren't moved by accident, and trims each sprite to its visible area |
+| Sort Sprites by Size | Packs sprites as tightly as possible, biggest first, and shrinks the atlas to fit |
+| Sort Sprites by Name | Lays sprites out in rows in name order, keeping the atlas width |
 | Fit Atlas | Resizes the atlas to fit its sprites, without moving them |
 | Copy Atlas | Makes a duplicate atlas next to the original |
-| Restore Atlas | Turns a selected component set back into an atlas, for example after its atlas settings were removed |
-| Destroy Atlas | Removes the atlas settings. The layers stay; the component set is just no longer treated as an atlas |
+| Mark as Atlas | Turns a selected component set back into an atlas, for example after its atlas settings were removed |
+| Unmark as Atlas | Removes the atlas settings. The layers stay; the component set is just no longer treated as an atlas |
 
 With one atlas selected, the panel also shows how many sprites it holds.
+
+### Edit a single sprite
+
+Select a sprite inside an atlas to open the sprite page.
+
+| Setting | What it does |
+| --- | --- |
+| Name | Renames the sprite. A name another sprite of the same atlas already uses is ignored, and commas and `=` are removed |
+| Size | Resizes the sprite. With **Keep Proportions** on, changing one side changes the other; the atlas grows to fit (use **Sort Atlas** to repack) |
+| Alias | Exports the sprite under this name instead. GUI textures and game object animations that use the sprite refer to the alias too |
+| Don't Export | Leaves the sprite out of exported atlases. Nodes using it are still exported as they are |
+| Theme | A free text label (for example `dark`) to help manage themed sprites. It is kept in Figma and not exported yet |
+| Tidy Up Sprite | What **Tidy Up Atlas** does, for the selected sprites only |
+
+With several sprites selected you can set **Don't Export** and **Theme** for all of them at once, and fix them together.
 
 ### Export atlases
 
@@ -93,18 +147,25 @@ In GUI Developer and Game Designer modes, select one or more atlases (or a secti
 
 Atlas settings in GUI Developer Mode:
 
-- **Extension**: the file type written instead of `.atlas`, if your project needs another.
-- **Ignore in Bundles**: the atlas is not packed into bundle exports. Use it for shared atlases that already exist in the game.
+- **Atlas File Extension**: the file type written instead of `.atlas`, if your project needs another.
+- **Leave Out of Bundles**: the atlas is not packed into bundle exports or **Export Used Atlases**. Use it for shared atlases that already exist in the game. This setting is available in every mode, and you can set it for several selected atlases at once, or for a whole section from the section page.
 
 ### Group atlases with sections
 
 Put atlases inside a Figma section, select the section, and set how they export together (GUI Developer Mode):
 
-- **Bundled Atlases**: whenever one atlas from the section is exported, all of them are.
-- **Combine As**: merges every atlas in the section into a single atlas with the name you type.
-- **Extension** and **Ignore in Bundles**: as above, for every atlas in the section.
+- **Always Export Together**: whenever one atlas from the section is exported, all of them are.
+- **Combine into One Atlas Named**: merges every atlas in the section into a single atlas with the name you type.
+- **Atlas File Extension** and **Leave Out of Bundles**: as above, for every atlas in the section.
 
-**Reset Section** clears these settings. Section settings for GUI (layers and name prefixes) are covered in the next part.
+**Clear Section Settings** clears these settings. Section settings for GUI (layers and name prefixes) are covered in the next part.
+
+To tidy the atlases inside a section (any mode, one or several sections selected):
+
+- **Sort Atlases by Name** packs the atlases as tightly as possible while keeping name order: each atlas goes to the highest free spot, so smaller atlases fill the gaps beside bigger ones. Numbers sort by value, so `icons2` comes before `icons10`.
+- **Pack Atlases Tightly** packs them as tightly as possible, biggest first, regardless of their names. Use it when the section should take up the least space.
+
+Both leave 100 px around and between atlases, and resize the section to fit. Other layers in the section aren't moved, but the section never shrinks over them.
 
 Tip: a Figma **slice** placed inside a GUI frame is exported as a plain image, in an atlas named after the slice's parent. It is a quick way to export a piece of a design without building a sprite.
 
@@ -122,8 +183,10 @@ Select one element to see its Defold properties. Most are filled in automaticall
 | Scale | Shrinks or enlarges the node without changing its size in Figma |
 | Size Mode | Automatic: the node takes the sprite's own size. Manual: it keeps the size from Figma |
 | Enabled / Visible | Whether the node starts switched on, and whether it is drawn |
-| Font | Which of the project's fonts a text node uses. **Text Scale** below it shows how much the text is scaled |
+| Export as Sprite | For text: exports an image of the text, exactly as drawn in Figma, instead of live text. The image goes into the shared `text_layers` atlas and the node becomes a box showing it. Use it for decorative text that never changes. Also available in GUI Designer Mode |
+| Font | Which of the project's fonts a text node uses (not used when the text is exported as a sprite). **Text Scale** below it shows how much the text is scaled |
 | Slice 9 | Border widths that stay unstretched when the node is resized (left, top, right, bottom) |
+| Slice 9 Editor | Shows the visual Slice 9 editor from GUI Designer Mode under the Slice 9 fields. Off by default; it stays on for the rest of the session once turned on |
 | Inherit Alpha | Whether the node fades together with its parent |
 | Layer | The draw layer, from the list set on the section (see below) |
 | Blend Mode | How the node mixes with what's behind it: alpha, add, multiply or screen |
@@ -136,37 +199,36 @@ Select one element to see its Defold properties. Most are filled in automaticall
 
 ### Export settings
 
-Under **Special Properties** you decide how an element is exported, not how it looks. Several of these can be set for many selected elements at once.
+Under **Export Settings** you decide how an element is exported, not how it looks. Several of these can be set for many selected elements at once.
 
 | Setting | Effect |
 | --- | --- |
 | Don't Export | The element and everything inside it are left out |
-| Skip | The element itself is left out, but its children are kept and moved up to its parent. Same as starting the layer name with the skip prefix |
+| Skip Node, Keep Children | The element itself is left out, but its children are kept and moved up to its parent. Same as starting the layer name with the skip prefix |
 | On Screen | The element is placed where it sits on the game screen, rather than relative to its frame's centre |
-| Don't Collapse | Keeps the element as its own node. Normally, a node that exactly overlaps its parent and adds nothing is merged into it to keep the scene lean |
-| Extract | For component instances: when the same component appears many times with the same settings, only the first is exported. Use it for list items or icons the game duplicates in code |
-| Bundle Variants | For component instances: also exports other variants of the component inside this node. Type pairs separated by commas, e.g. `Status=Multiple,Status=Disabled` |
-| Template | Exports this component as its own reusable `.gui` template file, with the **Template Name** and **Template Path** you set, and places a reference to it |
-| Script | Attaches a GUI script with the given **Script Name** and **Script Path** |
-| Path | The folder the exported file is saved in |
-| Wrapper | Puts the node inside an extra invisible container, with the **Wrapper Padding** you set around it |
-| Replace with Template | Exports a reference to an existing template file instead of the element's contents |
-| Replace with Spine | Exports a Spine animation in its place, with the Spine scene, default animation and skin you name |
+| Keep as Separate Node | Keeps the element as its own node. Normally, a node that exactly overlaps its parent and adds nothing is merged into it to keep the scene lean: a sprite into a frame without its own image, or a text into an invisible frame of the same size when the text is the frame's bottom layer (the frame takes the text's alignment) |
+| Export Once (Duplicated in Code) | For component instances: when the same component appears many times with the same settings, only the first is exported. Use it for list items or icons the game duplicates in code |
+| Also Export Variants | For component instances: also exports other variants of the component inside this node. Type pairs separated by commas, e.g. `Status=Multiple,Status=Disabled` |
+| Export as Template | Exports this component as its own reusable `.gui` template file, with the **Template Name** and **Template Path** you set, and places a reference to it |
+| Attach Script | Attaches a GUI script with the given **Script Name** and **Script Path** |
+| Save to Folder | The folder the exported file is saved in |
+| Add Wrapper Node | Puts the node inside an extra invisible container, with the **Wrapper Padding** you set around it |
+| Replace with Template | Exports a reference to an existing template file (**Replacement Name** and **Replacement Path**) instead of the element's contents. While **Export as Template** is on, the replacement name and path follow the template's own, so switching later needs no typing |
+| Replace with Spine | Exports a Spine animation in its place, with the **Spine Scene Name**, **Spine Scene Path**, default animation and skin you set |
 
 ### Tools
 
 | Button | What it does |
 | --- | --- |
-| Infer Properties | Re-reads the selected elements from Figma and fills in their Defold properties. Run it after big design changes |
-| Fix Text | Re-reads a text layer's font, size, color, outline and shadow |
+| Re-read from Figma | Re-reads the selected elements from Figma and fills in their Defold properties. Run it after big design changes |
+| Re-read Text Style | Re-reads a text layer's font, size, color, outline and shadow |
 | Resize to Screen | Resizes a frame or component to the project's screen size |
 | Force Children on Screen | Turns on **On Screen** for every direct child |
-| Match GUI Node to Parent / Match Parent to GUI Node | Makes the element and its parent the same size, in either direction. Shown only when it applies |
+| Fit to Parent / Fit Parent to This | Makes the element and its parent the same size, in either direction. Shown only when it applies |
 | Refresh Slice 9 | Rebuilds the Slice 9 preview after you've edited the sprite |
-| Pull GUI Data from Main Component | Throws away this instance's own settings so it follows the main component again |
-| Reset GUI Node | Removes all plugin settings from the element |
-
-**Validate GUI** is shown but not available yet.
+| Pull Sprite Name from Atlas | Renames the selected sprite instance (or its Slice 9 placeholder) after its sprite in the atlas. Shown only when the names differ; works on several selected nodes too |
+| Reset to Main Component | Throws away this instance's own settings so it follows the main component again |
+| Clear GUI Settings | Removes all plugin settings from the element |
 
 ### Export and copy
 
@@ -175,9 +237,23 @@ Under **Special Properties** you decide how an element is exported, not how it l
 | Export GUI | A `.gui` file, or a zip when several scenes are selected |
 | Export Used Atlases | Only the atlases this GUI uses |
 | Export Bundle | A zip with the GUI plus every atlas and image it uses, in project folders, ready to drop into the Defold project |
-| Export Bundle With Used Sprites Only | The same, but each atlas holds only the sprites this GUI actually uses |
+| Export Bundle (Used Sprites Only) | The same, but each atlas holds only the sprites this GUI actually uses |
+| Export Bundle (Vectors as Sprites) | Like Export Bundle, but vectors, shapes, image rectangles and frame backgrounds are exported as sprites of an extra atlas, `<name>_generated`, made just for this export. It works like **Turn Graphics into Atlas** on a temporary copy, so the Figma file is not changed |
 | Copy GUI | The selected node and its children on the clipboard, to paste into an open Defold GUI (see "Pasting into Defold") |
-| Copy GUI Scheme | A short Lua table listing the node ids, for developers to paste into a script |
+| Export Bundle (Skip Templates) | Like Export Bundle, but no template files are written; template nodes reference the files the game already has |
+| Copy Node Ids (Lua) | A short Lua table listing the node ids, for developers to paste into a script |
+
+**Custom Export**, below the export buttons, lets you pick the options yourself: include atlases or not, used sprites only, vectors as sprites, inline templates (templates become part of each GUI), write template files or not, and all text as sprites. Click **Export Bundle with These Options**. The choices are remembered until the plugin is closed. Game Designer Mode has the same section without the template and text options.
+
+#### After a template is exported
+
+Once a template file is in the game, you usually don't need to export it again. The plugin helps with that, but never switches anything by itself:
+
+- **Last Exported**, under the template settings, shows when an export last wrote the template file.
+- When an export writes template files, its notification offers **Switch to Replace with Template**. One click turns those templates into references to their files.
+- **Switch to Replace with Template** is also in the Tools of a selected template.
+
+To export the template again later, turn **Replace with Template** off and **Export as Template** on.
 
 If Figma blocks the clipboard, a text box opens with the copied content. Click **Copy** there, then **Close**.
 
@@ -186,7 +262,7 @@ If Figma blocks the clipboard, a text box opens with the copied content. Click *
 Select the Figma section your screens sit in to set:
 
 - **Layers**: the draw layers the game uses. Click **Add Layer** for each; they then appear in every node's Layer dropdown.
-- **Ignore Prefixes**: by default, nodes inside a component instance get the instance name in front of their id, e.g. `play_button_label`, so ids never clash. Turn this on to keep plain layer names.
+- **Plain Ids (No Instance Prefix)**: by default, nodes inside a component instance get the instance name in front of their id, e.g. `play_button_label`, so ids never clash. Turn this on to keep plain layer names.
 
 ## GUI Designer Mode
 
@@ -212,8 +288,9 @@ Slice 9 adds a helper layer named `…-slice9Placeholder` around the element on 
 
 | Button | What it does |
 | --- | --- |
-| Fix Text | Re-reads a text layer's font, size, color, outline and shadow |
+| Re-read Text Style | Re-reads a text layer's font, size, color, outline and shadow |
 | Refresh Slice 9 | Rebuilds the Slice 9 preview |
+| Pull Sprite Name from Atlas | Renames the selected sprite instance after its sprite in the atlas |
 | Export GUI as Spine | A Spine project plus its images, keeping the layout's nesting as bones. Use it to animate the screen in Spine |
 | Export GUI as Spine Attachments | The same images, all attached to a single root bone, for adding to an existing Spine rig |
 | Export GUI as PSD | A layered Photoshop file of the selected screen |
@@ -235,6 +312,8 @@ Game Designer Mode turns a Figma layout, such as a level, a map or a board, into
 | Blend Mode | How a sprite or label mixes with what's behind it |
 | Size Mode | Automatic (sprite's own size) or manual (size from Figma), for sprites |
 | Slice 9 | Unstretched border widths, for sprites |
+| Slice 9 Editor | Shows the visual Slice 9 editor under the Slice 9 fields. Off by default |
+| Export as Sprite | For text: exports a sprite with an image of the text from the shared `text_layers` atlas, instead of a label |
 | Text Scale | How much a label's text is scaled, shown for reference |
 
 ### Export settings
@@ -242,25 +321,28 @@ Game Designer Mode turns a Figma layout, such as a level, a map or a board, into
 | Setting | Effect |
 | --- | --- |
 | Don't Export | The object and everything inside it are left out |
-| Skip | The object itself is left out; its children are kept |
-| Implied Game Object | Wraps a sprite or label in its own game object, so it can be moved and scripted on its own |
+| Skip Node, Keep Children | The object itself is left out; its children are kept |
+| Wrap in Own Game Object | Wraps a sprite or label in its own game object, so it can be moved and scripted on its own |
 | Depth Layer | A whole number that puts objects in front of or behind each other. Higher numbers are drawn on top |
-| Arrange Depth | Works out each object's depth from a formula you type in **Depth Axis** |
-| Path | The folder the exported collection is saved in |
+| Auto Depth | Works out each object's depth from a formula you type in **Depth Formula** |
+| Save to Folder | The folder the exported collection is saved in |
 
-**Depth Axis** formulas can use `x`, `y` and `z` (the object's position), `layer` (its Depth Layer) and `index` (its order among its siblings in Figma). For example, `layer*10+y*0.001` keeps layers apart and, within a layer, orders objects by their height on screen.
+**Depth Formula** can use `x`, `y` and `z` (the object's position), `layer` (its Depth Layer) and `index` (its order among its siblings in Figma). For example, `layer*10+y*0.001` keeps layers apart and, within a layer, orders objects by their height on screen.
 
 ### Tools and exports
 
 | Button | What it does |
 | --- | --- |
-| Infer Properties | Re-reads the selected objects from Figma |
-| Fix Text | Re-reads a label's text styling |
+| Re-read from Figma | Re-reads the selected objects from Figma |
+| Re-read Text Style | Re-reads a label's text styling |
 | Refresh Slice 9 | Rebuilds the Slice 9 preview |
-| Reset Collection | Removes all plugin settings from the selected objects |
+| Pull Sprite Name from Atlas | Renames the selected sprite instances after their sprites in the atlas |
+| Clear Game Object Settings | Removes all plugin settings from the selected objects |
 | Export Collection | A `.collection` file, or a zip for several |
 | Export Used Atlases | Only the atlases the collection uses |
 | Export Bundle | A zip with the collection and every atlas and image it uses |
+| Export Bundle (Used Sprites Only) | The same, but each atlas holds only the sprites the collection actually uses |
+| Export Bundle (Vectors as Sprites) | The same, plus an atlas generated for this export from the collection's vectors, shapes, image rectangles and frame backgrounds. The Figma file is not changed |
 | Copy Collection | The selected object on the clipboard, as Defold collection text |
 
 Atlases are created and exported here the same way as in the other modes.
@@ -292,6 +374,29 @@ A message then reports how many nodes were pasted and anything it had to adjust:
 
 The extension pastes GUI only. Collections copied with **Copy Collection** aren't handled by it.
 
+## Maintenance Mode
+
+Plugin settings are invisible in Figma. Maintenance Mode shows them and helps keep the file tidy. Open it from the plugin menu like the other modes.
+
+### Inspect a layer
+
+Select a layer to see every piece of plugin data on it, in readable form: GUI node and game object settings, atlas and sprite settings, Slice 9 flags, template export records, trim borders and so on. Data an instance takes from its main component is marked **From main component**.
+
+- **Remove** deletes that one kind of data. With several layers selected, it removes it from all of them. Removing an instance's GUI settings makes it follow its main component again.
+- For an instance, **Overrides** lists the GUI settings it changes, next to the main component's value, each with **Reset to Main Component**.
+- If the layer has both GUI and game object settings, **Keep GUI** / **Keep Game Object** removes the other.
+
+### Check the current page
+
+Deselect everything and click **Scan Current Page**. The scan covers only the page you're on, as scanning a whole large file would take too long; switch pages and scan again to check another one (switching clears the old report). Scanning only reads; nothing changes until you click a button. Every item in the lists can be clicked to select that layer.
+
+| Section | What it lists | What you can do |
+| --- | --- | --- |
+| Leftovers | Data nothing uses any more on the page: sprite settings on layers that are no longer sprites, Slice 9 flags without a helper layer, atlas or section settings on the wrong kind of layer, data from older plugin versions, and override copies of deleted instances (these are checked file-wide, as they belong to the file, not to a page) | **Clean Up Leftovers** removes all of them in one undo step |
+| GUI and Game Object Settings | Layers that have both | **Keep GUI** / **Keep Game Object** per layer, or for all on the page |
+| Unused Atlases | Atlases on the page that no sprite instance anywhere in the file uses (the game may still use them directly) | **Unmark as Atlas** per atlas |
+| Instances with Overrides | Instances on the page with their own GUI settings | Click one to review it |
+
 ## Tips and troubleshooting
 
 ### Habits that make handoff smooth
@@ -300,7 +405,7 @@ The extension pastes GUI only. Collections copied with **Copy Collection** aren'
 - **Use sprite instances, not pasted images.** Only instances of atlas sprites are linked to an atlas; a loose image has no sprite to point to.
 - **Use the skip prefix for helper layers.** Start a layer name with `skip_` (or the project's prefix) to drop a wrapper frame from the export while keeping what's inside it.
 - **Keep screens in sections.** Section settings (draw layers, atlas grouping) apply to everything inside, so you set them once.
-- **Run Infer Properties after big changes.** It brings the Defold settings back in line with the design.
+- **Run Re-read from Figma after big changes.** It brings the Defold settings back in line with the design.
 
 ### Common problems
 
@@ -308,13 +413,14 @@ The extension pastes GUI only. Collections copied with **Copy Collection** aren'
 | --- | --- |
 | The panel is empty | Nothing it understands is selected. Select a frame, text, instance, atlas or section. In GUI Developer Mode, deselect everything to see project settings |
 | A setting won't change on one instance | It's controlled by the main component. Change it there, or change it on this instance to override it |
-| An instance ignores changes on its main component | It has its own settings. Click **Pull GUI Data from Main Component** |
+| An instance ignores changes on its main component | It has its own settings. Click **Reset to Main Component** |
 | An element is missing from the export | Check **Don't Export**, and check whether its name starts with the skip prefix |
-| Two nodes became one | The plugin merged a child that exactly covered its parent. Turn on **Don't Collapse** on the child |
-| Text is the wrong size in the game | Check **Font Size** in project settings matches the font in Defold, then click **Fix Text** |
-| Slice 9 shows "No texture" | The element doesn't use an atlas sprite. Swap in a sprite instance |
+| Two nodes became one | The plugin merged a child that exactly covered its parent. Turn on **Keep as Separate Node** on the child |
+| Text is the wrong size in the game | Check **Font Size** in project settings matches the font in Defold, then click **Re-read Text Style** |
+| A sprite is named after its atlas | It was placed while the plugin wasn't running. Click **Pull Sprite Name from Atlas** |
+| Slice 9 shows "No sprite to preview" | The element doesn't use an atlas sprite. Swap in a sprite instance |
 | The Layer dropdown is empty | No draw layers are defined. Add them in the section's **Layers** setting |
-| Ids get a long prefix | Nodes inside component instances are prefixed with the instance name. Turn on **Ignore Prefixes** on the section if you don't want that |
+| Ids get a long prefix | Nodes inside component instances are prefixed with the instance name. Turn on **Plain Ids (No Instance Prefix)** on the section if you don't want that |
 | Copy did nothing | Figma blocked the clipboard. Use the **Copy** button in the text box that opens |
 
-Buttons shown greyed out, such as **Validate GUI** and **Material**, aren't available yet.
+**Material** is shown greyed out because it isn't available yet.

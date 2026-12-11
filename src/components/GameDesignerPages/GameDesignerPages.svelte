@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AtlasSpritePage from "components/AtlasSpritePage";
+  import AtlasSpritesPage from "components/AtlasSpritesPage";
   import GameDesignerAtlasPage from "components/GameDesignerAtlasPage";
   import GameDesignerAtlasesPage from "components/GameDesignerAtlasesPage";
   import GameDesignerGameObjectPage from "components/GameDesignerGameObjectPage";
@@ -8,7 +10,7 @@
   import GameDesignerSectionPage from "components/GameDesignerSectionPage";
   import GameDesignerSectionsPage from "components/GameDesignerSectionsPage";
   import selectionState from "state/selection";
-  import { areMultipleAtlasesSelected, areMultipleGameObjectsSelected, areMultipleLayersSelected, areMultipleSectionsSelected, isAtlasSelected, isGameObjectSelected, isLayerSelected, isSectionSelected } from "utilities/selection";
+  import { areMultipleAtlasesSelected, areMultipleSpritesSelected, areMultipleGameObjectsSelected, areMultipleLayersSelected, areMultipleSectionsSelected, isAtlasSelected, isGameObjectSelected, isLayerSelected, isSectionSelected, isSpriteSelected } from "utilities/selection";
 </script>
 
 {#if $selectionState}
@@ -20,6 +22,10 @@
     <GameDesignerAtlasesPage />
   {:else if isAtlasSelected($selectionState)}
     <GameDesignerAtlasPage />
+  {:else if areMultipleSpritesSelected($selectionState)}
+    <AtlasSpritesPage />
+  {:else if isSpriteSelected($selectionState)}
+    <AtlasSpritePage />
   {:else if areMultipleGameObjectsSelected($selectionState)}
     <GameDesignerGameObjectsPage />
   {:else if isGameObjectSelected($selectionState)}

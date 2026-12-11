@@ -41,8 +41,8 @@
 
 <Page>
   <Properties collapseKey="atlasPropertiesCollapsed">
-    <TextProperty label="Extension" bind:value={atlas.extension} />
-    <ToggleProperty label="Ignore in Bundles" bind:value={atlas.ignore} />
+    <TextProperty label="Atlas File Extension" bind:value={atlas.extension} />
+    <ToggleProperty label="Leave Out of Bundles" bind:value={atlas.ignore} />
     {#if spriteCount !== undefined}
       <InfoProperty label="Sprites" value={spriteCount} />
     {/if}
@@ -51,16 +51,15 @@
     {#if isLayerSelected($selectionState) || areMultipleLayersSelected($selectionState)}
       <ActionButton label="Add Sprites to Atlas" action="addSprites" />
     {/if}
-    <ActionButton label="Fix Atlas" action="fixAtlases" />
-    <ActionButton label="Sort Atlas Alphabetically" action="sortAtlasesAlphabet" />
-    <ActionButton label="Sort Atlas By Size" action="sortAtlasesSize" />
+    <ActionButton label="Tidy Up Atlas" action="fixAtlases" />
+    <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
+    <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
     <ActionButton label="Fit Atlas" action="fitAtlases" />
     <ActionButton label="Copy Atlas" action="copyAtlases" />
-    <ActionButton label="Validate Atlas" action="validateAtlases" disabled={true} />
+    <ActionButton label="Unmark as Atlas" action="removeAtlases" />
   </Actions>
-  <Actions collapseKey="atlasActionsCollapsed">
+  <Actions title="Export" collapseKey="atlasActionsCollapsed">
     <ActionButton label="Export Atlas" action="exportAtlases" />
     <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
-    <ActionButton label="Destroy Atlas" action="removeAtlases" />
   </Actions>
 </Page>

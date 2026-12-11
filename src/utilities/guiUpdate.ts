@@ -8,6 +8,7 @@ import delay from "utilities/delay";
 import { isFigmaSceneNode, isLayerData, isLayerNode, selectFigmaLayer, setPluginData, tryUpdateFigmaLayerName, tryUpdateFigmaLayerScale } from "utilities/figma";
 import { getGUINodePluginData } from "utilities/gui";
 import { ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
+import { mirrorTemplateReplacement } from "utilities/templateReplacement";
 
 /**
  * Ensures that the layer is a GUI node layer.
@@ -44,7 +45,8 @@ export async function extractGUIOriginalData(layer: DataLayer) {
  */
 export async function completeGUIData(layer: DataLayer, update: PluginGUINodeData, originalData: WithNull<PluginGUINodeData>) {
   const completeData: PluginGUINodeData = { ...originalData, ...update };
-  return completeData;
+  const mirroredData = mirrorTemplateReplacement(completeData);
+  return mirroredData;
 }
 
 /**

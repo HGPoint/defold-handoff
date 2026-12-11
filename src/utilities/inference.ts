@@ -7,9 +7,11 @@ import config from "config/config.json";
 import { PROJECT_CONFIG } from "handoff/project";
 import { resolveAtlasName } from "utilities/atlas";
 import { convertSpriteName } from "utilities/atlasConversion";
+import { TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 import { resolveBaseBackgroundColor, resolveBaseColor, resolveBaseTextOutline, resolveBaseTextShadowColor } from "utilities/color";
 import { generateContextData } from "utilities/context";
 import { isLayerInferred } from "utilities/data";
+import { hasOwnGUINodeSettings } from "utilities/guiOverrides";
 import { injectEmptyComponentDefaults, injectGUINodeDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
 import { findMainFigmaComponent, getPluginData, hasAbsoluteRenderBounds, hasChildren, hasFont, hasParent, hasSolidNonWhiteFills, hasSolidStrokes, hasSolidVisibleFills, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerExportable, isLayerNode, isLayerSprite, isShadowEffect, resolveExportChildren, resolveFillColor, resolveTextOutlineColor, resolveTextShadowColor, setPluginData } from "utilities/figma";
 import { tryFindFont } from "utilities/font";
@@ -37,17 +39,34 @@ export function inferGUI(layers: readonly SceneNode[], inferChildren = true, for
  * @param forceInfer - Whether to force inference even if the layer is already inferred.
  */
 export async function inferGUINode(layer: SceneNode, inferChildren = true, forceInfer = false) {
-  const shouldInfer = !isLayerInferred(layer, "defoldGUINode") || forceInfer;
-  if (isFigmaBox(layer)) {
+  const target = forceInfer ? layer : await resolveGUIInferenceTarget(layer);
+  const shouldInfer = !isLayerInferred(target, "defoldGUINode") || forceInfer;
+  if (isFigmaBox(target)) {
     if (shouldInfer) {
-      inferGUIBox(layer);
+      inferGUIBox(target);
     }
-    if (inferChildren && layer.children) {
-      inferGUI(resolveExportChildren(layer), inferChildren, forceInfer);
+    if (inferChildren && target.children) {
+      inferGUI(resolveExportChildren(target), inferChildren, forceInfer);
     }
-  } else if (isFigmaText(layer) && shouldInfer) {
-    inferGUIText(layer);
+  } else if (isFigmaText(target) && shouldInfer) {
+    inferGUIText(target);
   }
+}
+
+/**
+ * Resolves which layer automatic inference writes to. An instance that inherits its settings is inferred through its main component,
+ * so inference happens once per component and the instance keeps following it. Instances with their own settings, sprite instances
+ * (which always hold their own data) and instances of library components (which can't be changed) are inferred themselves.
+ * @param layer - The layer to infer.
+ * @returns The layer to write the inferred settings to.
+ */
+export async function resolveGUIInferenceTarget(layer: SceneNode): Promise<SceneNode> {
+  let target: SceneNode = layer;
+  if (isFigmaComponentInstance(layer) && !hasOwnGUINodeSettings(layer) && !await isLayerSprite(layer)) {
+    const mainComponent = await findMainFigmaComponent(layer);
+    target = mainComponent && !mainComponent.remote ? mainComponent : layer;
+  }
+  return target;
 }
 
 /**
@@ -546,7 +565,7 @@ export async function resolveGUITextSpriteNodeImpliedSprite(layer: TextNode) {
 
 function resolveGUITextSpriteNodeImpliedTextureName(layer: TextNode) {
   const spriteName = convertSpriteName(layer);
-  const textureName = `text_layers/${spriteName}`;
+  const textureName = `${TEXT_SPRITES_ATLAS_NAME}/${spriteName}`;
   return textureName;
 }
 
@@ -941,7 +960,7 @@ export async function inferSpriteComponentSprite(layer: ExportableLayer) {
     if (mainComponent) {
       const { parent } = mainComponent;
       if (!!parent && isLayerAtlas(parent)) {
-        return resolveGameObjectSprite(parent, layer);
+        return resolveGameObjectSprite(parent, mainComponent);
       }
     }
   }
@@ -953,16 +972,16 @@ export async function inferSpriteComponentSprite(layer: ExportableLayer) {
 
 /**
  * Resolves the sprite for the sprite game object.
- * @param atlas - The atlas containing the sprite layer.
- * @param layer - The sprite layer to resolve sprite from.
- * @returns The resolved sprite for the sprite game object.
+ * @param atlas - The atlas containing the sprite component.
+ * @param sprite - The sprite component the layer is an instance of.
+ * @returns The resolved sprite for the sprite game object (the animation uses the sprite alias when set).
  */
-function resolveGameObjectSprite(atlas: ComponentSetNode, layer: InstanceNode) {
+function resolveGameObjectSprite(atlas: ComponentSetNode, sprite: ComponentNode) {
   const atlasName = resolveAtlasName(atlas);
-  const sprite = layer.variantProperties?.Sprite;
+  const spriteName = convertSpriteName(sprite);
   return {
-    image: sprite ? atlasName : "",
-    default_animation: sprite ?? ""
+    image: spriteName ? atlasName : "",
+    default_animation: spriteName
   };
 }
 

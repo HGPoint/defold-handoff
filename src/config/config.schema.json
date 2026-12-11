@@ -396,6 +396,9 @@
     "guiNodeDefaultSpecialValues": {
       "type": "object",
       "properties": {
+        "text_as_sprite": {
+          "type": "boolean"
+        },
         "screen": {
           "type": "boolean"
         },
@@ -625,6 +628,9 @@
     "gameObjectDefaultSpecialValues": {
       "type": "object",
       "properties": {
+        "text_as_sprite": {
+          "type": "boolean"
+        },
         "skip": {
           "type": "boolean"
         },
@@ -670,6 +676,12 @@
     "atlasPadding": {
       "type": "integer"
     },
+    "sectionPadding": {
+      "type": "integer"
+    },
+    "sectionAtlasSpacing": {
+      "type": "integer"
+    },
     "atlasSpritePadding": {
       "type": "integer"
     },
@@ -713,6 +725,25 @@
       "required": [
         "extension",
         "ignore"
+      ]
+    },
+    "spriteDefaultSpecialValues": {
+      "type": "object",
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "exclude": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "exclude",
+        "theme"
       ]
     },
     "atlasImageDefaultValues": {
@@ -778,6 +809,15 @@
         "materials",
         "ignorePrefixes"
       ]
+    },
+    "defaultBundleExportOptions": {
+      "type": "object"
+    },
+    "defaultDesignScale": {
+      "type": "number"
+    },
+    "defaultTargetScale": {
+      "type": "number"
     },
     "defaultFontSize": {
       "type": "integer"
@@ -966,12 +1006,17 @@
     "gameObjectDefaultSpecialValues",
     "atlasMaxSize",
     "atlasPadding",
+    "sectionPadding",
+    "sectionAtlasSpacing",
     "atlasSpritePadding",
     "atlasDefaultValues",
     "atlasDefaultSpecialValues",
+    "spriteDefaultSpecialValues",
     "atlasImageDefaultValues",
     "sectionDefaultValues",
     "defaultFontSize",
+    "defaultDesignScale",
+    "defaultTargetScale",
     "defaultFontStrokeRatio",
     "defaultFontFamilies",
     "autoskip",

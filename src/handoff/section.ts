@@ -4,6 +4,7 @@
  */
 
 import { getPluginData, removePluginData, setPluginData } from "utilities/figma";
+import { arrangeSectionAtlasesByName, packSectionAtlasesTightly } from "utilities/sectionArrangement";
 
 /**
  * Updates the data bound to a section.
@@ -31,4 +32,20 @@ export function removeSections(layers: SectionNode[]): void {
  */
 export function removeSection(layer: SectionNode): void {
   removePluginData(layer, "defoldSection");
+}
+
+/**
+ * Packs the atlases of each section tightly in name order.
+ * @param layers - The sections to arrange.
+ */
+export function sortSectionAtlasesByName(layers: SectionNode[]): void {
+  layers.forEach(arrangeSectionAtlasesByName);
+}
+
+/**
+ * Packs the atlases of each section as tightly as possible.
+ * @param layers - The sections to arrange.
+ */
+export function packSectionAtlases(layers: SectionNode[]): void {
+  layers.forEach(packSectionAtlasesTightly);
 }

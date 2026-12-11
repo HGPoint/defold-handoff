@@ -37,6 +37,7 @@ async function serializeNode(node: GUINodeData) {
     size: vector4(100, 100, 0, 0),
     filePath: "",
     asTemplate: false,
+    targetScaleRatio: 1,
     spines: { hero: "/assets/spines/hero.spinescene" },
   };
   const { data } = await serializeGUIData(guiData);

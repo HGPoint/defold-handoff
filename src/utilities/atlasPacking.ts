@@ -222,3 +222,19 @@ export function packItemsInRows(items: PackingItem[], options: PackingOptions): 
   }, initialState);
   return measureLayout(placements, items);
 }
+
+/**
+ * Packs the items as tightly as possible while placing them in the given order: each item goes to the highest, then leftmost,
+ * free spot, so the order still reads left to right and top to bottom, but smaller items fill the gaps next to larger ones.
+ * @param items - The items to pack, in the order to place them.
+ * @param options - The spacing between items and the maximum layout width.
+ * @returns The tightest ordered layout found.
+ */
+export function packItemsInOrder(items: PackingItem[], options: PackingOptions): PackingLayout {
+  const { spacing, maxWidth } = options;
+  const emptyLayout: PackingLayout = { placements: [], width: 0, height: 0 };
+  const widths = items.length ? resolveCandidateWidths(items, spacing, maxWidth) : [];
+  const layouts = widths.map(width => packIntoWidth(items, width, spacing));
+  const [ firstLayout = emptyLayout ] = layouts;
+  return layouts.reduce((best, layout) => isLayoutBetter(layout, best) ? layout : best, firstLayout);
+}

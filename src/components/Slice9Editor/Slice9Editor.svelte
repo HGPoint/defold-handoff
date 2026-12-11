@@ -170,6 +170,6 @@
         Apply
     </button>
   {:else}
-    <div class="slice9Empty">No texture...</div>
+    <div class="slice9Empty">No sprite to preview. Slice 9 works on atlas sprite instances.</div>
   {/if}
 </div>

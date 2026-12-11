@@ -5,6 +5,7 @@
 
 import { isAtlasStatic, resolveAtlasName } from "utilities/atlas";
 import { convertAtlasData, convertSpriteData, convertSpriteName } from "utilities/atlasConversion";
+import { isSpriteExcluded } from "utilities/atlasSprite";
 import { resolveExportFormat } from "utilities/figma";
 import { checkMeaningfulSpriteSize } from "utilities/sprite";
 
@@ -51,7 +52,8 @@ async function exportSpriteData(images: readonly (SceneNode | SliceNode)[], dire
 }
 
 function shouldExportSprite(layer: SceneNode, usedSprites: string[]) {
-  return !usedSprites.length || usedSprites.includes(layer.id);
+  const isUsed = !usedSprites.length || usedSprites.includes(layer.id);
+  return isUsed && !isSpriteExcluded(layer);
 }
 
 /**

@@ -38,26 +38,27 @@
 
 {#if section}
   <Page>
-    <Properties title="GUI Section Properties" collapseKey="sectionGUIPropertiesCollapsed">
-      <ToggleProperty label="Ignore Prefixes" bind:value={section.ignorePrefixes} />
+    <Properties title="GUI" collapseKey="sectionGUIPropertiesCollapsed">
+      <ToggleProperty label="Plain Ids (No Instance Prefix)" bind:value={section.ignorePrefixes} />
       <TextSetProperty label="Layers" action="Add Layer" bind:value={section.layers} />
       <TextSetProperty label="Materials" action="Add Material" bind:value={section.materials} disabled={true} />
     </Properties>
-    <Properties title="Atlas Section Properties" collapseKey="sectionAtlasPropertiesCollapsed">
-      <ToggleProperty label="Bundled Atlases" bind:value={section.bundled} />
-      <TextProperty label="Combine As" bind:value={section.jumbo} />
-      <TextProperty label="Extension" bind:value={section.extension} />
-      <ToggleProperty label="Ignore in Bundles" bind:value={section.ignore} />
+    <Properties title="Atlases" collapseKey="sectionAtlasPropertiesCollapsed">
+      <ToggleProperty label="Always Export Together" bind:value={section.bundled} />
+      <TextProperty label="Combine into One Atlas Named" bind:value={section.jumbo} />
+      <TextProperty label="Atlas File Extension" bind:value={section.extension} />
+      <ToggleProperty label="Leave Out of Bundles" bind:value={section.ignore} />
     </Properties>
     <Actions title="Tools" collapseKey="sectionToolsCollapsed">
-      <ActionButton label="Fix Atlases" action="fixAtlases" />
-      <ActionButton label="Validate Atlases" action="validateAtlases" disabled={true} />
-      <ActionButton label="Reset Section" action="removeSections" />
+      <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
+      <ActionButton label="Sort Atlases by Name" action="sortSectionAtlasesName" />
+      <ActionButton label="Pack Atlases Tightly" action="packSectionAtlases" />
+      <ActionButton label="Clear Section Settings" action="removeSections" />
+      <ActionButton label="Unmark Atlases" action="removeAtlases" />
     </Actions>
-    <Actions collapseKey="sectionActionsCollapsed">
+    <Actions title="Export" collapseKey="sectionActionsCollapsed">
       <ActionButton label="Export Atlases" action="exportAtlases" />
       <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
-      <ActionButton label="Destroy Atlases" action="removeAtlases" />
     </Actions>
   </Page>
 {/if}

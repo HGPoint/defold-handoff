@@ -7,13 +7,14 @@
 
 <Page>
   <Actions title="Tools" collapseKey="sectionsToolsCollapsed">
-    <ActionButton label="Fix Atlases" action="fixAtlases" />
-    <ActionButton label="Validate Atlases" action="validateAtlases" disabled={true} />
-    <ActionButton label="Reset Sections" action="removeSections" />
+    <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
+    <ActionButton label="Sort Atlases by Name" action="sortSectionAtlasesName" />
+    <ActionButton label="Pack Atlases Tightly" action="packSectionAtlases" />
+    <ActionButton label="Clear Section Settings" action="removeSections" />
+    <ActionButton label="Unmark Atlases" action="removeAtlases" />
   </Actions>
-  <Actions collapseKey="sectionsToolsCollapsed">
+  <Actions title="Export" collapseKey="sectionsActionsCollapsed">
     <ActionButton label="Export Atlases" action="exportAtlases" />
     <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
-    <ActionButton label="Destroy Atlases" action="removeAtlases" />
   </Actions>
 </Page>

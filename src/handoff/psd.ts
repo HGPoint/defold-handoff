@@ -8,6 +8,7 @@ export async function exportGUIPSD(layers: Exclude<ExportableLayer, SliceLayer>[
     textAsSprites: true,
     collapseEmpty: false,
     collapseTemplates: true,
+    skipTargetScale: true,
   };
   const data = packGUI(layers, options);
   const exportGUIData = await runTransformPipelines(GUI_EXPORT_PIPELINE, data);

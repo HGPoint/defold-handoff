@@ -26,6 +26,7 @@ type GameObjectSettingsData = {
   depth_axis: string,
   depth_layer: number,
   path: string,
+  text_as_sprite: boolean,
 }
 
 type GameObjectExportMetaData = ExportableLayerData & FigmaLayerGeometryData & FigmaNodeIdentityData & {

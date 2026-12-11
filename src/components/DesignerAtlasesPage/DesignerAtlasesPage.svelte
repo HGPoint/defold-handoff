@@ -1,14 +1,19 @@
 <script lang="ts">
+  import AtlasesBundleSettings from "components/AtlasesBundleSettings";
+  import Properties from "components/Properties";
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
   import Page from "components/Page";
 </script>
 
 <Page>
+  <Properties collapseKey="atlasPropertiesCollapsed">
+    <AtlasesBundleSettings />
+  </Properties>
   <Actions title="Tools" collapseKey="atlasesActionsCollapsed">
-    <ActionButton label="Fix Atlases" action="fixAtlases" />
-    <ActionButton label="Sort Atlas Alphabetically" action="sortAtlasesAlphabet" />
-    <ActionButton label="Sort Atlas By Size" action="sortAtlasesSize" />
+    <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
+    <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
+    <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
     <ActionButton label="Fit Atlas" action="fitAtlases" />
     <ActionButton label="Copy Atlas" action="copyAtlases" />
   </Actions>

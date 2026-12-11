@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
+import { resolveProjectDesignScreenSize } from "handoff/project";
 import { calculateTextSpriteAdjustment, isFigmaText } from "utilities/figma";
 import { hasExportableLayer, hasGUITexture } from "utilities/gui";
 import { addVectors, flipVectorY, multiplyVectorByValue, vector4 } from "utilities/math";
@@ -88,7 +88,8 @@ function calculatePSDLayerPositionAdjustmentShift(node: GUINodeData & { exportab
 
 function calculatePSDLayerPositionOnScreenShift(node: GUINodeData) {
   if (node.screen) {
-    const { x, y } = multiplyVectorByValue(PROJECT_CONFIG.screenSize, 0.5);
+    const screenSize = resolveProjectDesignScreenSize();
+    const { x, y } = multiplyVectorByValue(screenSize, 0.5);
     return vector4(-x, y, 0, 0);
   }
   return vector4(0);

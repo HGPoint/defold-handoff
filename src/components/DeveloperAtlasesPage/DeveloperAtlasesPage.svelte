@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AtlasesBundleSettings from "components/AtlasesBundleSettings";
+  import Properties from "components/Properties";
   import ActionButton from "components/ActionButton";
   import ActionOptionButton from "components/ActionOptionButton";
   import Actions from "components/Actions";
@@ -6,16 +8,18 @@
 </script>
 
 <Page>
+  <Properties collapseKey="atlasPropertiesCollapsed">
+    <AtlasesBundleSettings />
+  </Properties>
   <Actions title="Tools" collapseKey="atlasesActionsCollapsed">
-    <ActionButton label="Fix Atlases" action="fixAtlases" />
-    <ActionButton label="Sort Atlases Alphabetically" action="sortAtlasesAlphabet" />
-    <ActionButton label="Sort Atlases By Size" action="sortAtlasesSize" />
+    <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
+    <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
+    <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
     <ActionButton label="Fit Atlases" action="fitAtlases" />
-    <ActionButton label="Validate Atlases" action="validateAtlases" disabled={true} />
+    <ActionButton label="Unmark Atlases" action="removeAtlases" />
   </Actions>
-  <Actions collapseKey="atlasesToolsCollapsed">
+  <Actions title="Export" collapseKey="atlasesToolsCollapsed">
     <ActionButton label="Export Atlases" action="exportAtlases" />
     <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
-    <ActionButton label="Destroy Atlases" action="removeAtlases" />
   </Actions>
 </Page>

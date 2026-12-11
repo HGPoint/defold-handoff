@@ -7,12 +7,17 @@ import config from "config/config.json";
 import { PROJECT_CONFIG } from "handoff/project";
 import { copyArray, removeDoubles } from "utilities/array";
 import { countAtlasSprites } from "utilities/atlas";
+import { convertSpriteToPluginSpriteData, isAtlasSpriteComponent } from "utilities/atlasSprite";
 import { findSectionWithContextData, generateContextData } from "utilities/context";
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaSection, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerAtlasSprite, isLayerGUINode, isLayerGameObject, isLayerNode, isLayerSprite } from "utilities/figma";
 import { inferGUITextNodeScale, resolvesGUINodeType } from "utilities/gui";
 import { inferGameObjectType, inferTextScale, resolveGameObjectPosition, resolveLabelComponentPosition } from "utilities/inference";
 import { ensureOriginalLayer, isSlice9ServiceLayer } from "utilities/slice9";
-import { isCurrentUIModeDesigner, isCurrentUIModeDeveloper, isCurrentUIModeGameDesigner } from "utilities/ui";
+import { canPullSpriteNames } from "utilities/spriteRename";
+import { readTemplateLastExport } from "utilities/templateExport";
+import { readTrimmedSlice9 } from "utilities/slice9TrimLayer";
+import { inspectSelectedLayers } from "utilities/maintenanceScan";
+import { isCurrentUIModeDesigner, isCurrentUIModeDeveloper, isCurrentUIModeGameDesigner, isCurrentUIModeMaintenance } from "utilities/ui";
 
 /**
  * Checks if a Figma layer is selectable.
@@ -78,6 +83,24 @@ export function areMultipleAtlasesSelected(selection: SelectionData | SelectionU
 }
 
 /**
+ * Checks if a single atlas sprite is selected.
+ * @param selection - The selection data.
+ * @returns True if a single atlas sprite is selected, false otherwise.
+ */
+export function isSpriteSelected(selection: SelectionData | SelectionUIData) {
+  return selection?.sprites?.length === 1;
+}
+
+/**
+ * Checks if multiple atlas sprites are selected.
+ * @param selection - The selection data.
+ * @returns True if multiple atlas sprites are selected, false otherwise.
+ */
+export function areMultipleSpritesSelected(selection: SelectionData | SelectionUIData) {
+  return selection?.sprites?.length > 1;
+}
+
+/**
  * Checks if a single section is selected.
  * @param selection - The selection data.
  * @returns True if a single section is selected, false otherwise.
@@ -118,7 +141,7 @@ export function areMultipleLayersSelected(selection: SelectionData | SelectionUI
  * @returns The selection data.
  */
 export function reduceSelectionDataFromSelection(): SelectionData {
-  const selection: SelectionData = { gui: [], gameObjects: [], atlases: [], sections: [], layers: [] };
+  const selection: SelectionData = { gui: [], gameObjects: [], atlases: [], sprites: [], sections: [], layers: [] };
   const pluginSelection = figma.currentPage.selection.reduce(selectionDataReducer, selection);
   return pluginSelection;
 }
@@ -133,6 +156,8 @@ function selectionDataReducer(selection: SelectionData, layer: SceneNode): Selec
   if (isSelectable(layer)) {
     if (isLayerAtlas(layer)) {
       selection.atlases.push(layer);
+    } else if (isAtlasSpriteComponent(layer)) {
+      selection.sprites.push(layer);
     } else if (isFigmaSection(layer)) {
       selection.sections.push(layer);
     } else if (isLayerNode(layer) && !(isLayerAtlasSprite(layer))) {
@@ -170,6 +195,7 @@ export async function convertSelectionDataToSelectionUIData(selection: Selection
   const gui = convertGUI(selection);
   const gameObjects = await convertGameObjects(selection);
   const atlases = convertAtlases(selection);
+  const sprites = selection.sprites.map(convertSpriteToPluginSpriteData);
   const sections = convertSections(selection);
   const { layers } = selection;
   const project = PROJECT_CONFIG;
@@ -179,6 +205,7 @@ export async function convertSelectionDataToSelectionUIData(selection: Selection
     gui,
     gameObjects,
     atlases,
+    sprites,
     sections,
     layers,
     project,
@@ -338,7 +365,34 @@ async function generateSelectionMetaData(selection: SelectionData): Promise<Sele
   const originalValues = await tryFindOriginalGUINodeData(selection);
   const atlasSpriteCount = resolveSelectedAtlasSpriteCount(selection);
   const textScale = resolveSelectedTextScale(selection);
-  return { canTryMatch, originalValues, atlasSpriteCount, textScale };
+  const nodes = pickNodesFromSelectionData(selection);
+  const canPullSpriteNamesForSelection = await canPullSpriteNames(nodes);
+  const templateLastExportedAt = await resolveSelectedTemplateLastExport(selection);
+  const trimmedSlice9 = await resolveSelectedTrimmedSlice9(nodes);
+  const inspection = isCurrentUIModeMaintenance() ? await inspectSelectedLayers(figma.currentPage.selection) : null;
+  return { canTryMatch, originalValues, atlasSpriteCount, textScale, canPullSpriteNames: canPullSpriteNamesForSelection, templateLastExportedAt, trimmedSlice9, inspection };
+}
+
+/**
+ * Resolves when the template of the selected GUI node was last written by an export.
+ * @param selection - The selection data.
+ * @returns The export time as an ISO string if a single GUI node is selected and its template was exported, otherwise null.
+ */
+async function resolveSelectedTemplateLastExport(selection: SelectionData): Promise<WithNull<string>> {
+  const [ guiNode ] = selection.gui;
+  const lastExport = selection.gui.length === 1 ? await readTemplateLastExport(guiNode) : null;
+  return lastExport;
+}
+
+/**
+ * Resolves the borders the selected sprite instance's sprite was trimmed with, to offer them as its Slice 9.
+ * @param nodes - The selected GUI nodes and game objects.
+ * @returns The trimmed borders when a single instance of a trimmed sprite is selected, otherwise null.
+ */
+async function resolveSelectedTrimmedSlice9(nodes: SceneNode[]): Promise<WithNull<Vector4>> {
+  const [ node ] = nodes;
+  const borders = nodes.length === 1 ? await readTrimmedSlice9(node) : null;
+  return borders;
 }
 
 /**
@@ -497,6 +551,17 @@ export function pickFirstGameObjectFromSelectionData(selection: SelectionData) {
 }
 
 /**
+ * Picks all the GUI nodes and game objects from the selection data, without duplicates.
+ * @param selection - The selection data.
+ * @returns The array of GUI nodes and game objects.
+ */
+export function pickNodesFromSelectionData(selection: SelectionData) {
+  const { gui, gameObjects } = selection;
+  const nodes = removeDoubles([ ...gui, ...gameObjects ]);
+  return nodes;
+}
+
+/**
  * Picks all the atlases from the selection data.
  * @param selection - The selection data.
  * @returns The array of atlases.
@@ -517,9 +582,29 @@ export function pickFirstAtlasFromSelectionData(selection: SelectionData) {
 }
 
 /**
- * Picks the first atlas from the selection data.
+ * Picks all the atlas sprites from the selection data.
  * @param selection - The selection data.
- * @returns The first atlas.
+ * @returns The array of atlas sprites.
+ */
+export function pickSpritesFromSelectionData(selection: SelectionData) {
+  const { sprites } = selection;
+  return sprites;
+}
+
+/**
+ * Picks the first atlas sprite from the selection data.
+ * @param selection - The selection data.
+ * @returns The first atlas sprite.
+ */
+export function pickFirstSpriteFromSelectionData(selection: SelectionData) {
+  const { sprites: [ sprite ] } = selection;
+  return sprite;
+}
+
+/**
+ * Picks the selected layers from the selection data.
+ * @param selection - The selection data.
+ * @returns The selected layers.
  */
 export function pickLayersFromSelectionData(selection: SelectionData) {
   const { layers } = selection;

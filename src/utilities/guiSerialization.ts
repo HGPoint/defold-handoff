@@ -78,6 +78,7 @@ const GUI_NODE_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GUINodeTechnicalData> =
   replace_spine_path: true,
   replace_spine_default_animation: true,
   replace_spine_skin: true,
+  text_as_sprite: true,
   text_case: true,
   texture_size: true,
   children: true,

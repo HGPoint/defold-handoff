@@ -1,9 +1,13 @@
-type UIMode = "developer" | "designer" | "game-designer";
+type UIMode = "developer" | "designer" | "game-designer" | "maintenance";
 
 type UIData = {
   mode: UIMode,
   collapsed: boolean,
   resetScroll: boolean,
+  slice9EditorShown?: boolean,
+  bundleExportOptions?: BundleExportOptions,
+  customExportCollapsed?: boolean,
+  slice9TrimCollapsed?: boolean,
 
   guiNodePropertiesCollapsed?: boolean,
   guiNodeSpecialPropertiesCollapsed?: boolean,
@@ -38,4 +42,73 @@ type UIData = {
 
   layerActionsCollapsed?: boolean,
   layersActionsCollapsed?: boolean,
+
+  spritePropertiesCollapsed?: boolean,
+  spriteExportPropertiesCollapsed?: boolean,
+  spriteToolsCollapsed?: boolean,
+  spritesExportPropertiesCollapsed?: boolean,
+  spritesToolsCollapsed?: boolean,
 };
+type MaintenanceNodeRecord = {
+  id: string,
+  name: string,
+  pageName: string,
+  keys: string[],
+  isComponentSet: boolean,
+  isAtlasSpriteComponent: boolean,
+  isInSlice9Placeholder: boolean,
+  isSection: boolean,
+  atlasInstanceCount: number,
+}
+
+type MaintenanceItemUIData = {
+  id: string,
+  name: string,
+  pageName: string,
+  detail: string,
+}
+
+type MaintenanceLeftoverUIData = MaintenanceItemUIData & {
+  key: string,
+}
+
+type MaintenanceReportUIData = {
+  pageName: string,
+  scannedCount: number,
+  leftovers: MaintenanceLeftoverUIData[],
+  orphanOverrideCount: number,
+  bothNodeData: MaintenanceItemUIData[],
+  unusedAtlases: MaintenanceItemUIData[],
+  overriddenInstances: MaintenanceItemUIData[],
+}
+
+type PluginDataEntryUIData = {
+  key: string,
+  label: string,
+  value: string,
+  inherited: boolean,
+}
+
+type OverrideEntryUIData = {
+  key: string,
+  label: string,
+  value: string,
+  mainValue: string,
+}
+
+type LayerInspectionUIData = {
+  id: string,
+  name: string,
+  type: string,
+  selectedCount: number,
+  isInstance: boolean,
+  entries: PluginDataEntryUIData[],
+  overrides: OverrideEntryUIData[],
+  hasBothNodeData: boolean,
+}
+
+type MaintenanceTargetData = {
+  layerId?: string,
+  key?: string,
+  keep?: "gui" | "gameObject",
+}

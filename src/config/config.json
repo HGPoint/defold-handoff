@@ -3,6 +3,8 @@
   "ui": {
     "mode": null,
     "collapsed": false,
+    "customExportCollapsed": true,
+    "slice9TrimCollapsed": true,
     "guiNodePropertiesCollapsed": false,
     "guiNodeSpecialPropertiesCollapsed": false,
     "guiNodeToolsCollapsed": false,
@@ -137,7 +139,8 @@
     "replace_spine_name": "",
     "replace_spine_path": "",
     "replace_spine_default_animation": "",
-    "replace_spine_skin": ""
+    "replace_spine_skin": "",
+    "text_as_sprite": false
   },
   "gameCollectionDefaultValues": {
     "name": "game",
@@ -176,11 +179,14 @@
     "arrange_depth": false,
     "depth_axis": "y*0.001",
     "depth_layer": 0,
-    "path": ""
+    "path": "",
+    "text_as_sprite": false
   },
   "atlasMaxSize": 4096,
   "atlasPadding": 20,
   "atlasSpritePadding": 10,
+  "sectionPadding": 100,
+  "sectionAtlasSpacing": 100,
   "atlasDefaultValues": {
     "margin": 0,
     "extrude_borders": 2,
@@ -191,6 +197,11 @@
   "atlasDefaultSpecialValues": {
     "extension": "",
     "ignore": false
+  },
+  "spriteDefaultSpecialValues": {
+    "alias": "",
+    "exclude": false,
+    "theme": ""
   },
   "atlasImageDefaultValues": {
     "sprite_trim_mode": "SPRITE_TRIM_MODE_OFF"
@@ -210,6 +221,16 @@
     "ignorePrefixes": false
   },
   "defaultFontSize": 38,
+  "defaultBundleExportOptions": {
+    "includeAtlases": true,
+    "usedSpritesOnly": false,
+    "vectorsAsSprites": false,
+    "writeTemplateFiles": true,
+    "textAsSprites": false,
+    "collapseTemplates": false
+  },
+  "defaultDesignScale": 1,
+  "defaultTargetScale": 1,
   "defaultFontStrokeRatio": 0.04,
   "defaultFontFamilies": [],
   "autoskip": "skip_",

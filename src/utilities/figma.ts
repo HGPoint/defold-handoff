@@ -4,7 +4,7 @@
  */
 
 import { convertPaintToRGBA, isNonWhiteRGBColor, resolveBaseFill, resolveBaseTextOutline } from "utilities/color";
-import { trySyncGUINodeOverrides } from "utilities/guiOverrides";
+import { syncComponentGUINodeSettingsToInstances, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { absFloor, vector4 } from "utilities/math";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 
@@ -725,6 +725,9 @@ function pluginDataSetter<TKey extends PluginDataKey>(layer: DataLayer, key: TKe
 function trySetOverridesPluginData(layer: DataLayer, data: PluginData) {
   if (hasGUINodePluginData(data)) {
     trySyncGUINodeOverrides(layer);
+    if (isFigmaComponent(layer)) {
+      syncComponentGUINodeSettingsToInstances(layer);
+    }
   }
 }
 
@@ -918,4 +921,17 @@ export function layerSorterByName(layerA: SceneNode, layerB: SceneNode) {
     return 1;
   }
   return 0;
+}
+
+/**
+ * Finds the page the layer is on.
+ * @param layer - The layer.
+ * @returns The page, or null if the layer is not on a page.
+ */
+export function findLayerPage(layer: BaseNode): WithNull<PageNode> {
+  let current: WithNull<BaseNode> = layer;
+  while (current && !isFigmaPage(current)) {
+    current = current.parent;
+  }
+  return current && isFigmaPage(current) ? current : null;
 }

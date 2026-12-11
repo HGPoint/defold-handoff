@@ -6,6 +6,8 @@
 
 <Page>
   <Actions title="Tools" collapseKey="sectionsToolsCollapsed">
-    <ActionButton label="Fix Atlases" action="fixAtlases" />
+    <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
+    <ActionButton label="Sort Atlases by Name" action="sortSectionAtlasesName" />
+    <ActionButton label="Pack Atlases Tightly" action="packSectionAtlases" />
   </Actions>
 </Page>

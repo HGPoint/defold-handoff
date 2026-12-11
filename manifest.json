@@ -21,6 +21,10 @@
     {
       "name": "Game Designer Mode",
       "command": "game-designer"
+    },
+    {
+      "name": "Maintenance Mode",
+      "command": "maintenance"
     }
   ],
   "ui": "dist/ui.html",

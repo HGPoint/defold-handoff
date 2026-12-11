@@ -1,5 +1,7 @@
 type ProjectData = {
   screenSize: Vector4,
+  designScale: number,
+  targetScale: number,
   paths: ProjectPathData,
   fontSize: number,
   fontStrokeRatio: number,

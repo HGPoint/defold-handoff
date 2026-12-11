@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
+import { resolveProjectDesignScreenSize } from "handoff/project";
 import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
 import { getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData } from "utilities/gui";
 import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
@@ -37,8 +37,8 @@ function logGUINode(layer: ExportableLayer): void {
  * @param layers - The GUI nodes to export.
  * @returns An array of serialized GUI data.
  */
-export async function exportGUI(layers: ExportableLayer[]): Promise<SerializedGUIData[]> {
-  const data = packGUI(layers, DEFAULT_PACK_OPTIONS);
+export async function exportGUI(layers: ExportableLayer[], packOptions: GUIPackOptions = DEFAULT_PACK_OPTIONS): Promise<SerializedGUIData[]> {
+  const data = packGUI(layers, packOptions);
   const exportGUIData = await runTransformPipelines(GUI_EXPORT_PIPELINE, data);
   const serializedGUIData = await runTransformPipelines(GUI_SERIALIZATION_PIPELINE, exportGUIData);
   return serializedGUIData;
@@ -228,11 +228,11 @@ function tryResizeGUINodeToScreen(layer: SceneNode): void {
 }
 
 /**
- * Resizes GUI node layer to the dimensions of the screen.
+ * Resizes GUI node layer to the dimensions of the screen, in design units (the screen size is set in target units).
  * @param layer - The GUI node to resize.
  */
 function resizeGUINodeToScreen(layer: FrameNode | ComponentNode): void {
-  const { screenSize: { x, y } } = PROJECT_CONFIG;
+  const { x, y } = resolveProjectDesignScreenSize();
   layer.resize(x, y);
 }
 

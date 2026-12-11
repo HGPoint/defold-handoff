@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CustomExport from "components/CustomExport";
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
   import Page from "components/Page";
@@ -56,25 +57,31 @@
 </script>
 
 <Page>
-  <Properties title="Special Properties" collapseKey="guiNodeSpecialPropertiesCollapsed">
+  <Properties title="Export Settings" collapseKey="guiNodeSpecialPropertiesCollapsed">
     <ToggleProperty label="Don't Export" bind:value={massProperties.exclude} />
     <ToggleProperty label="On Screen" bind:value={massProperties.screen} disabled={massProperties.exclude} />
-    <ToggleProperty label="Skip" bind:value={massProperties.skip} disabled={massProperties.exclude} />
-    <ToggleProperty label="Don't Collapse" bind:value={massProperties.fixed} disabled={massProperties.exclude} />
-    <ToggleProperty label="Extract" bind:value={massProperties.cloneable} disabled={massProperties.exclude} />
+    <ToggleProperty label="Skip Node, Keep Children" bind:value={massProperties.skip} disabled={massProperties.exclude} />
+    <ToggleProperty label="Keep as Separate Node" bind:value={massProperties.fixed} disabled={massProperties.exclude} />
+    <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={massProperties.cloneable} disabled={massProperties.exclude} />
   </Properties>
   <Actions title="Tools" collapseKey="guiNodesToolsCollapsed">
-    <ActionButton label="Infer Properties" action="fixGUI" />
-    <ActionButton label="Validate GUI" action="validateGUI" disabled={true} />
-    <ActionButton label="Reset GUI Nodes" action="removeGUI" />
+    <ActionButton label="Re-read from Figma" action="fixGUI" />
+    {#if $selectionState.meta?.canPullSpriteNames}
+      <ActionButton label="Pull Sprite Names from Atlases" action="pullSpriteNames" />
+    {/if}
+    <ActionButton label="Turn Graphics into Atlas" action="pullAtlasOutOfGUI" />
+    <ActionButton label="Clear GUI Settings" action="removeGUI" />
   </Actions>
-  <Actions collapseKey="guiNodesActionsCollapsed">
+  <Actions title="Export" collapseKey="guiNodesActionsCollapsed">
     <ActionButton label="Export GUI" action="exportGUI" />
     <ActionButton label="Export Bundle" action="exportBundle" />
-    <ActionButton label="Export Bundle With Used Sprites Only" action="exportBareBundle" />
+    <ActionButton label="Export Bundle (Vectors as Sprites)" action="exportGeneratedAtlasBundle" />
+    <ActionButton label="Export Bundle (Used Sprites Only)" action="exportBareBundle" />
+    <ActionButton label="Export Bundle (Skip Templates)" action="exportBundleWithoutTemplates" />
   </Actions>
+  <CustomExport />
   {#if $selectionState.layers.length > 1}
-    <Actions title="Atlas Actions" collapseKey="layersActionsCollapsed">
+    <Actions title="Atlas" collapseKey="layersActionsCollapsed">
       <ActionButton label="Create Atlas" action="createAtlas" />
     </Actions>
   {/if}

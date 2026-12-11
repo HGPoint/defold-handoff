@@ -1,8 +1,10 @@
 <script lang="ts">
   import imageState from "state/image";
+  import maintenanceReportState from "state/maintenance";
   import selectionState from "state/selection";
+  import slice9TrimSourceState from "state/slice9Trim";
   import uiState from "state/ui";
-  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, isUIMode, onPluginMessage, shouldResetScroll } from "utilities/ui";
+  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, isUIMode, onPluginMessage, shouldResetImage, shouldResetScroll } from "utilities/ui";
 
   function onMessage(event: MessageEvent) {
     if (isPluginMessage(event)) {
@@ -14,6 +16,10 @@
           onModeChanged(data);
         } else if (type === "imageExtracted") {
           onImageExtracted(data);
+        } else if (type === "slice9TrimSourceExtracted") {
+          onSlice9TrimSourceExtracted(data);
+        } else if (type === "fileScanned") {
+          onFileScanned(data);
         } else {
           onPluginMessage(type, data);
         }
@@ -25,8 +31,10 @@
     const { selection } = data;
     if (isSelectionUIData(selection) && isSelectionUpdated(selection, $selectionState)) {
       $uiState.resetScroll = shouldResetScroll(selection, $selectionState);
+      if (shouldResetImage(selection, $selectionState)) {
+        $imageState = null;
+      }
       $selectionState = selection;
-      $imageState = null;
     }
   }
 
@@ -34,6 +42,18 @@
     const { mode } = data;
     if (mode && isUIMode(mode)) {
       $uiState.mode = mode;
+    }
+  }
+
+  function onFileScanned(data: PluginMessagePayload) {
+    const { maintenanceReport } = data;
+    $maintenanceReportState = maintenanceReport ?? null;
+  }
+
+  function onSlice9TrimSourceExtracted(data: PluginMessagePayload) {
+    const { slice9TrimSource } = data;
+    if (slice9TrimSource) {
+      $slice9TrimSourceState = slice9TrimSource;
     }
   }
 

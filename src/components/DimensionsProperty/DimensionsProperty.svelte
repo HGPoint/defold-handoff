@@ -27,3 +27,4 @@
     bind:value={value.y}
     {disabled} />
 </div>
+<slot />

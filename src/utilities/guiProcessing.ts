@@ -5,10 +5,12 @@
 
 import config from "config/config.json";
 import { isGUIBoxType, isGUIReplacedBySpine, isGUIReplacedByTemplate, SPINE_GUI_NODE_CUSTOM_TYPE } from "utilities/gui";
+import { collapseGUINodes } from "utilities/guiCollapse";
 import { inferGUINode } from "utilities/inference";
-import { addVectors, areVectorsEqual, copyVector, flipVector, vector4 } from "utilities/math";
+import { addVectors, flipVector, vector4 } from "utilities/math";
 import { applyRotationAndScale, calculatePivotOffset } from "utilities/transform";
 import { tryRestoreSlice9LayerData } from "utilities/slice9";
+import { scaleGUINodes } from "utilities/targetScale";
 import { resolveDefaultRootSpineBone } from "utilities/spine";
 
 /**
@@ -35,7 +37,8 @@ export async function postprocessGUIData(gui: GUIData): Promise<GUIData> {
   adjustGUINodeTypes(collapsedNodes);
   const flatNodes = flattenGUINodes(collapsedNodes);
   const impliedNodes = tryGenerateImpliedNodes(flatNodes);
-  gui.nodes = [...flatNodes, ...impliedNodes ];
+  const exportedNodes = [...flatNodes, ...impliedNodes ];
+  gui.nodes = scaleGUINodes(exportedNodes, gui.targetScaleRatio);
   return gui;
 }
 
@@ -119,139 +122,6 @@ function resolveWrapperSize(node: GUINodeData) {
   const width = size.x + padding.x + padding.z;
   const height = size.y + padding.y + padding.w;
   return vector4(width, height, 0, 0);
-}
-
-/**
- * Recursively collapses GUI nodes by merging collapsible child nodes into their parent nodes.
- * @param nodes - The GUI nodes to collapse.
- * @returns The collapsed GUI nodes.
- */
-function collapseGUINodes(nodes: GUINodeData[]): GUINodeData[] {
-  return nodes.map(collapseGUINode);
-}
-
-/**
- * Recursively collapses GUI node by merging collapsible child nodes into their parent nodes.
- * @param nodes - The GUI node to collapse.
- * @returns The collapsed GUI node.
- */
-function collapseGUINode(node: GUINodeData) {
-  if (node.children && node.children.length) {
-    node.children = node.children.map(collapseGUINode);
-    let collapsed = false;
-    let index = 0;
-    while (!collapsed && index < node.children.length) {
-      const child = node.children[index];
-      if (canCollapseWithParent(node, child)) {
-        node.children.splice(index, 1);
-        collapseWithParent(node, child, index);
-        collapsed = true;
-      }
-      index += 1;
-    }
-  }
-  return node;
-}
-
-/**
- * Determines whether the child node can be collapsed into the parent node.
- * @param parent - The parent GUI node.
- * @param child - The child GUI node.
- * @returns True if the child node can be collapsed into the parent, otherwise false.
- */
-function canCollapseWithParent(parent: GUINodeData, child: GUINodeData): boolean {
-  return (
-    !child.fixed &&
-    !isGUINodeReplaced(parent) &&
-    !isGUINodeReplaced(child) &&
-    hasIdentityLocalTransformation(child) &&
-    areVectorsEqual(parent.size, child.size) &&
-    isAlignedWithParent(parent, child) &&
-    parent.type === child.type &&
-    !parent.texture &&
-    (
-      (child.visible && !!child.texture) ||
-      !child.visible
-    )
-  );
-}
-
-/**
- * Determines whether the GUI node is replaced by a template or a Spine scene on export.
- * Such nodes keep their own identity, so they can neither absorb nor be absorbed by another node.
- * @param node - The GUI node to check.
- * @returns True if the node is replaced, otherwise false.
- */
-function isGUINodeReplaced(node: GUINodeData): boolean {
-  return isGUIReplacedByTemplate(node) || isGUIReplacedBySpine(node);
-}
-
-/**
- * Determines whether the GUI node is neither rotated nor scaled relative to its parent.
- * @param node - The GUI node to check.
- * @returns True if the node has identity rotation and scale, otherwise false.
- */
-function hasIdentityLocalTransformation(node: GUINodeData): boolean {
-  const { rotation, scale } = node;
-  return rotation.z === 0 && scale.x === 1 && scale.y === 1;
-}
-
-/**
- * Determines whether the center of the child GUI node matches the center of the parent GUI node.
- * @param parent - The parent GUI node.
- * @param child - The child GUI node, which position is relative to the parent's pivot point.
- * @returns True if the centers match, otherwise false.
- */
-function isAlignedWithParent(parent: GUINodeData, child: GUINodeData): boolean {
-  const parentPivotOffset = calculatePivotOffset(parent.pivot, parent.size);
-  const childPivotOffset = calculatePivotOffset(child.pivot, child.size);
-  const centerOffset = addVectors(child.position, parentPivotOffset, flipVector(childPivotOffset));
-  const tolerance = 0.01;
-  return Math.abs(centerOffset.x) < tolerance && Math.abs(centerOffset.y) < tolerance;
-}
-
-/**
- * Moves the grandchild GUI node from the collapsed child's space into the parent's space.
- * As the collapsed child has identity rotation and scale, only its position has to be applied.
- * @param collapsedChild - The child GUI node being collapsed.
- * @param grandchild - The grandchild GUI node to move.
- * @returns The position of the grandchild relative to the parent's pivot point.
- */
-function calculateCollapsedGrandchildPosition(collapsedChild: GUINodeData, grandchild: GUINodeData): Vector4 {
-  const { x, y } = addVectors(collapsedChild.position, grandchild.position);
-  return vector4(x, y, grandchild.position.z, grandchild.position.w);
-}
-
-/**
- * Collapses a child GUI node into the parent GUI node.
- * @param parent - The parent GUI node.
- * @param child - The child GUI node.
- * @param childIndex - The index of the child node.
- */
-function collapseWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
-  parent.texture = child.texture;
-  parent.visible = parent.texture ? true : child.visible;
-  parent.texture_size = child.texture_size && copyVector(child.texture_size);
-  parent.color = child.color;
-  parent.size_mode = child.size_mode;
-  parent.slice9 = copyVector(child.slice9);
-  parent.material = child.material;
-  parent.adjust_mode = child.adjust_mode;
-  parent.blend_mode = child.blend_mode;
-  parent.exportable_layer = child.exportable_layer;
-  parent.exportable_layer_id = child.exportable_layer_id;
-  parent.exportable_layer_name = child.exportable_layer_name;
-  if (child.children) {
-    if (!parent.children) {
-      parent.children = [];
-    }
-    for (let index = 0; index < child.children.length; index++) {
-      const collapsedChild = child.children[index];
-      collapsedChild.position = calculateCollapsedGrandchildPosition(child, collapsedChild);
-      collapsedChild.parent = parent.id;
-      parent.children.splice(childIndex + index, 0, collapsedChild);
-    }
-  }
 }
 
 function sanitizeGUINodeIDs(nodes: GUINodeData[]) {
