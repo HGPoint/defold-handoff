@@ -16,6 +16,7 @@ type LayerVisualsData = {
   strokes: readonly Paint[],
   strokeWeight: number | symbol,
   effects: readonly Effect[],
+  cornerRadius?: number | symbol,
 }
 
 /**
@@ -113,19 +114,21 @@ function isPaintVisible(paint: Paint): boolean {
 
 /**
  * Determines whether the layer's own visuals cannot be exported as a plain GUI box:
- * any visible non-solid fill (image, gradient, ...), a visible stroke or a visible effect.
+ * any visible non-solid fill (image, gradient, ...), a visible stroke, a visible effect, or rounded corners on a visible fill (Defold boxes are square).
  * @param visuals - The layer's fills, strokes, stroke weight and effects.
  * @returns True if the visuals need a sprite, otherwise false.
  */
 export function hasNonPlainVisuals(visuals: LayerVisualsData): boolean {
-  const { fills, strokes, strokeWeight, effects } = visuals;
+  const { fills, strokes, strokeWeight, effects, cornerRadius = 0 } = visuals;
   const visibleFills = Array.isArray(fills) ? fills.filter(isPaintVisible) : [];
   const hasMixedFills = typeof fills === "symbol";
   const hasNonSolidFill = visibleFills.some(fill => fill.type !== "SOLID");
   const hasStrokeWeight = typeof strokeWeight === "symbol" || strokeWeight > 0;
   const hasVisibleStroke = hasStrokeWeight && strokes.some(isPaintVisible);
   const hasVisibleEffect = effects.some(effect => effect.visible);
-  return hasMixedFills || hasNonSolidFill || hasVisibleStroke || hasVisibleEffect;
+  const isRounded = typeof cornerRadius === "symbol" || cornerRadius > 0;
+  const hasRoundedFill = isRounded && visibleFills.length > 0;
+  return hasMixedFills || hasNonSolidFill || hasVisibleStroke || hasVisibleEffect || hasRoundedFill;
 }
 
 /**
@@ -134,22 +137,56 @@ export function hasNonPlainVisuals(visuals: LayerVisualsData): boolean {
  * @returns The notification message.
  */
 export function formatAtlasExtractionMessage(counts: AtlasExtractionCounts): string {
-  const { spriteCount, replacedCount, skippedInstanceCount, skippedMaskedCount, failedCount } = counts;
+  const { spriteCount, replacedCount, movedSpriteCount, movedInstanceCount, skippedInstanceCount, skippedMaskedCount, failedCount } = counts;
+  const details = [
+    `${spriteCount} sprite(s)`,
+    replacedCount ? `${replacedCount} graphic(s) replaced` : "",
+    movedSpriteCount ? `${movedSpriteCount} sprite(s) moved from other atlases (${movedInstanceCount} instance(s))` : "",
+  ].filter(detail => !!detail);
   const notes = [
     skippedInstanceCount ? `${skippedInstanceCount} component instance(s) skipped` : "",
     skippedMaskedCount ? `${skippedMaskedCount} masked layer(s) skipped` : "",
-    failedCount ? `${failedCount} graphic(s) could not be replaced` : "",
+    failedCount ? `${failedCount} layer(s) could not be replaced` : "",
   ].filter(note => !!note);
-  const summary = spriteCount ? `Atlas pulled out: ${spriteCount} sprite(s), ${replacedCount} graphic(s) replaced` : "No graphics to pull out";
+  const summary = spriteCount ? `Atlas pulled out: ${details.join(", ")}` : "No graphics or sprites to pull out";
   return notes.length ? `${summary}. ${notes.join(", ")}` : summary;
 }
 
 /**
- * Resolves the name of the atlas generated on the fly for an export, kept apart from atlases already in the document.
- * @param rootNames - The names of the exported GUI components and game objects.
- * @returns The generated atlas name.
+ * Resolves the name of a sprite instance moved to a sprite of the new atlas: an instance named after its old sprite takes the new sprite name
+ * (keeping the skip prefix), an instance renamed by hand keeps its name.
+ * @param instanceName - The current name of the sprite instance.
+ * @param previousSpriteName - The name of the sprite it used.
+ * @param spriteName - The name of the sprite it uses now.
+ * @param skipPrefix - The prefix that leaves layers out of exports.
+ * @returns The instance name.
  */
-export function resolveGeneratedAtlasName(rootNames: string[]): string {
-  const atlasName = resolvePulledAtlasName(rootNames);
-  return `${atlasName}_generated`;
+export function resolveMovedInstanceName(instanceName: string, previousSpriteName: string, spriteName: string, skipPrefix: string): string {
+  const isSkipped = !!skipPrefix && instanceName.startsWith(skipPrefix);
+  const prefix = isSkipped ? skipPrefix : "";
+  const baseName = instanceName.slice(prefix.length);
+  return baseName === previousSpriteName ? `${prefix}${spriteName}` : instanceName;
+}
+
+/**
+ * Keeps only the texture entries of the given atlases; dynamic atlases (slices, text sprites) are always kept.
+ * Used by the generated-atlas export, so the GUI references no atlas but the generated one.
+ * @param textures - The texture resource data.
+ * @param atlasIds - The ids of the atlases to keep, or undefined to keep every atlas.
+ * @returns The kept texture resource data.
+ */
+export function keepTextureAtlases(textures: TextureResourceData, atlasIds?: string[]): TextureResourceData {
+  const entries = Object.entries(textures);
+  const keptEntries = atlasIds ? entries.filter(([ , texture ]) => !("id" in texture) || atlasIds.includes(texture.id)) : entries;
+  return Object.fromEntries(keptEntries);
+}
+
+/**
+ * Keeps only the given atlas layers; dynamic atlases (slices, text sprites) are always kept.
+ * @param atlases - The atlas layers.
+ * @param atlasIds - The ids of the atlases to keep, or undefined to keep every atlas.
+ * @returns The kept atlas layers.
+ */
+export function keepAtlasLayers(atlases: AtlasLayer[], atlasIds?: string[]): AtlasLayer[] {
+  return atlasIds ? atlases.filter(atlas => !("id" in atlas) || atlasIds.includes(atlas.id)) : atlases;
 }

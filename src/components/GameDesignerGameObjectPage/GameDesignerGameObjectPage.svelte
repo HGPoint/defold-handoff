@@ -116,7 +116,7 @@
     </Properties>
     <Slice9Trim />
     <Actions title="Tools" collapseKey="gameObjectToolsCollapsed">
-      <ActionButton label="Re-read from Figma" action="fixGameObjects" />
+      <ActionButton label="Infer Properties from Figma" action="fixGameObjects" />
       {#if isGameObjectLabelType(gameObject.type)}
         <ActionButton label="Re-read Text Style" action="fixGUIText" />
       {/if}
@@ -126,6 +126,7 @@
       {#if isGameObjectSpriteType(gameObject.type) && !isZeroVector(gameObject.slice9)}
         <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
       {/if}
+      <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
       <ActionButton label="Clear Game Object Settings" action="removeGameObjects" />
     </Actions>
     <Actions title="Export" collapseKey="gameObjectActionsCollapsed">

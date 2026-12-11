@@ -1,4 +1,4 @@
-import { convertLayerNameToSpriteName, createGraphicKey, formatAtlasExtractionMessage, groupByKey, hasNonPlainVisuals, hashBytes, resolveGeneratedAtlasName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
+import { convertLayerNameToSpriteName, createGraphicKey, formatAtlasExtractionMessage, groupByKey, hasNonPlainVisuals, hashBytes, resolveGeneratedAtlasName, resolveMovedInstanceName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
 import { describe, expect, it } from "vitest";
 
 const SOLID: Paint = { type: "SOLID", color: { r: 1, g: 0, b: 0 } };
@@ -58,6 +58,13 @@ describe("hasNonPlainVisuals", () => {
     expect(hasNonPlainVisuals(visuals({ effects: [ SHADOW ] }))).toBe(true);
   });
 
+  it("should treat rounded corners on a visible fill as a graphic", () => {
+    expect(hasNonPlainVisuals(visuals({ cornerRadius: 8 }))).toBe(true);
+    expect(hasNonPlainVisuals(visuals({ cornerRadius: Symbol("mixed") }))).toBe(true);
+    expect(hasNonPlainVisuals(visuals({ fills: [], cornerRadius: 8 }))).toBe(false);
+    expect(hasNonPlainVisuals(visuals({ cornerRadius: 0 }))).toBe(false);
+  });
+
   it("should ignore hidden paints, zero-weight strokes and hidden effects", () => {
     expect(hasNonPlainVisuals(visuals({ fills: [ { ...IMAGE, visible: false } ] }))).toBe(false);
     expect(hasNonPlainVisuals(visuals({ strokes: [ SOLID ], strokeWeight: 0 }))).toBe(false);
@@ -66,10 +73,14 @@ describe("hasNonPlainVisuals", () => {
 });
 
 describe("formatAtlasExtractionMessage", () => {
-  const counts = { spriteCount: 3, replacedCount: 5, skippedInstanceCount: 0, skippedMaskedCount: 0, failedCount: 0 };
+  const counts = { spriteCount: 3, replacedCount: 5, movedSpriteCount: 0, movedInstanceCount: 0, skippedInstanceCount: 0, skippedMaskedCount: 0, failedCount: 0 };
 
   it("should summarize the pull-out", () => {
     expect(formatAtlasExtractionMessage(counts)).toBe("Atlas pulled out: 3 sprite(s), 5 graphic(s) replaced");
+  });
+
+  it("should mention sprites moved from other atlases", () => {
+    expect(formatAtlasExtractionMessage({ ...counts, spriteCount: 5, movedSpriteCount: 2, movedInstanceCount: 4 })).toBe("Atlas pulled out: 5 sprite(s), 5 graphic(s) replaced, 2 sprite(s) moved from other atlases (4 instance(s))");
   });
 
   it("should mention skipped layers", () => {
@@ -77,7 +88,19 @@ describe("formatAtlasExtractionMessage", () => {
   });
 
   it("should say when nothing was found", () => {
-    expect(formatAtlasExtractionMessage({ ...counts, spriteCount: 0, replacedCount: 0 })).toBe("No graphics to pull out");
+    expect(formatAtlasExtractionMessage({ ...counts, spriteCount: 0, replacedCount: 0 })).toBe("No graphics or sprites to pull out");
+  });
+});
+
+describe("resolveMovedInstanceName", () => {
+  it("should follow the sprite name when the instance was named after the old sprite", () => {
+    expect(resolveMovedInstanceName("icon", "icon", "icon_1", "#")).toBe("icon_1");
+    expect(resolveMovedInstanceName("#icon", "icon", "icon_1", "#")).toBe("#icon_1");
+  });
+
+  it("should keep names given by hand", () => {
+    expect(resolveMovedInstanceName("close_button", "icon", "icon_1", "#")).toBe("close_button");
+    expect(resolveMovedInstanceName("icon", "icon", "icon_1", "")).toBe("icon_1");
   });
 });
 

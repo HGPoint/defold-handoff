@@ -161,7 +161,7 @@
     </Properties>
     <Slice9Trim />
     <Actions title="Tools" collapseKey="guiNodeToolsCollapsed">
-      <ActionButton label="Re-read from Figma" action="fixGUI" />
+      <ActionButton label="Infer Properties from Figma" action="fixGUI" />
       <ActionButton label="Force Children on Screen" action="forceGUIChildrenOnScreen" />
       {#if $selectionState.meta?.canTryMatch}
         <ActionButton label="Fit Parent to This" action="matchGUINodeToGUIChild" />
@@ -185,20 +185,18 @@
       {#if guiNode.template && !guiNode.replace_template}
         <ActionButton label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
       {/if}
-      {#if isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
-        <ActionButton label="Turn Graphics into Atlas" action="pullAtlasOutOfGUI" />
-      {/if}
+      <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
       <ActionButton label="Clear GUI Settings" action="removeGUI" />
     </Actions>
     <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
       <ActionButton label="Export GUI" action="exportGUI" />
+      <ActionButton label="Copy GUI" action="copyGUI" />
+      <ActionButton label="Copy Node Ids (Scheme)" action="copyGUIScheme" />
       <ActionButton label="Export Used Atlases" action="exportGUIAtlases" />
       <ActionButton label="Export Bundle" action="exportBundle" />
-      <ActionButton label="Export Bundle (Vectors as Sprites)" action="exportGeneratedAtlasBundle" />
+      <ActionButton label="Export Bundle (On The Fly Atlas)" action="exportGeneratedAtlasBundle" />
       <ActionButton label="Export Bundle (Used Sprites Only)" action="exportBareBundle" />
       <ActionButton label="Export Bundle (Skip Templates)" action="exportBundleWithoutTemplates" />
-      <ActionButton label="Copy GUI" action="copyGUI" />
-      <ActionButton label="Copy Node Ids (Lua)" action="copyGUIScheme" />
     </Actions>
     <CustomExport />
     {#if $selectionState.layers.length}

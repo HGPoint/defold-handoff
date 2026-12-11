@@ -4,6 +4,7 @@
  */
 
 import { findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, isLayerExportable, isVisible, resolveExportChildren } from "utilities/figma";
+import { keepTextureAtlases } from "utilities/atlasExtractionPlan";
 import { generateAtlasPath } from "utilities/path";
 import { isTextExportedAsSprite, TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 import { runVariantPipeline } from "utilities/variantPipeline";
@@ -16,14 +17,17 @@ const TEXTURE_VARIANT_PIPELINE: VariantPipeline<TextureVariantPipelineData, Text
  * Recursively extracts texture data from a tree of Figma layers.
  * @param layer - The Figma layer to generate texture data for.
  * @param skipVariants - Indicates if variants should be skipped.
+ * @param atlasIds - The ids of the only static atlases to reference (dynamic atlases are always referenced), or undefined for every atlas.
+ * Filtering here, before merging, matters: texture data is keyed by atlas name, so an atlas with the same name could otherwise replace a kept one.
  * @param textureData - The texture data to append to.
  * @returns The generated texture data.
  */
 export async function extractTextureData(data: TextureVariantPipelineData, textureData: TextureResourceData = {}): Promise<TextureResourceData> {
-  const { layer, skipVariants, textAsSprites, textSpriteDataKey } = data;
+  const { layer, skipVariants, textAsSprites, textSpriteDataKey, atlasIds } = data;
   if (isLayerExportable(layer)) {
     if (isFigmaComponentInstance(layer)) {
-      const staticData = await processStaticTextureData(layer, textAsSprites);
+      const allStaticData = await processStaticTextureData(layer, textAsSprites);
+      const staticData = keepTextureAtlases(allStaticData, atlasIds);
       textureData = { ...textureData, ...staticData };
     } else if (isFigmaSlice(layer) && shouldProcessSlice(layer)) {
       const { name: atlasName } = layer.parent ? layer.parent : layer;
@@ -45,13 +49,13 @@ export async function extractTextureData(data: TextureVariantPipelineData, textu
     if (isFigmaBox(layer)) {
       if (hasChildren(layer)) {
         for (const child of resolveExportChildren(layer)) {
-          const parameters = { layer: child, skipVariants, textAsSprites, textSpriteDataKey };
+          const parameters = { layer: child, skipVariants, textAsSprites, textSpriteDataKey, atlasIds };
           const childData = await extractTextureData(parameters, textureData);
           textureData = { ...textureData, ...childData };
         }
       }
       if (!skipVariants && isFigmaComponentInstance(layer)) {
-        const parameters = { layer, skipVariants: true, textAsSprites, textSpriteDataKey };
+        const parameters = { layer, skipVariants: true, textAsSprites, textSpriteDataKey, atlasIds };
         const variantData = await runVariantPipeline(TEXTURE_VARIANT_PIPELINE, parameters, textureData);
         textureData = { ...textureData, ...variantData };
       }
@@ -141,6 +145,24 @@ function updateStaticTextureData(atlas: ComponentSetNode, textAsSprites: boolean
     const extension = resolveExtension(atlasData, null);
     const ignore = resolveIgnore(atlasData, null, textAsSprites);
     textureData = { ...textureData, ...generateStaticTextureData(atlas.name, atlas.id, ignore, extension) };
+  }
+  return textureData;
+}
+
+/**
+ * Generates the texture data of the given atlases, looked up by id.
+ * @param atlasIds - The ids of the atlases.
+ * @param textAsSprites - Whether text layers are exported as sprites.
+ * @returns The texture data of the atlases found.
+ */
+export async function generateAtlasesTextureData(atlasIds: string[], textAsSprites: boolean = false): Promise<TextureResourceData> {
+  let textureData: TextureResourceData = {};
+  for (const atlasId of atlasIds) {
+    const atlas = await figma.getNodeByIdAsync(atlasId);
+    if (atlas && isLayerAtlas(atlas)) {
+      const atlasTextureData = updateStaticTextureData(atlas, textAsSprites);
+      textureData = { ...textureData, ...atlasTextureData };
+    }
   }
   return textureData;
 }

@@ -23,7 +23,7 @@ function resolveCopyContainer(layer: SceneNode): WithNull<BaseNode & ChildrenMix
  * @param original - The original layer.
  * @param copy - The copy of the layer.
  */
-function copyMissingPluginData(original: SceneNode, copy: SceneNode) {
+export function copyMissingPluginData(original: SceneNode, copy: SceneNode) {
   const keys = original.getPluginDataKeys();
   keys.forEach(key => {
     if (!copy.getPluginData(key)) {

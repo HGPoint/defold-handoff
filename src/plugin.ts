@@ -582,7 +582,7 @@ function onFixGUI(): void {
 
 function onGUFixed(): void {
   updateSelection();
-  figma.notify("Re-read from Figma");
+  figma.notify("Properties inferred from Figma");
 }
 
 function onFixGUIText(): void {
@@ -667,7 +667,7 @@ function onFixGameObjects(): void {
 
 function onGameObjectsFixed(): void {
   updateSelection();
-  figma.notify("Re-read from Figma");
+  figma.notify("Properties inferred from Figma");
 }
 
 function onExportAtlases(): void {
@@ -786,8 +786,8 @@ function onCopyAtlases(): void {
 }
 
 function onPullAtlasOutOfGUI(): void {
-  const gui = pickGUIFromSelectionData(SELECTION);
-  pullAtlasOutOfGUILayers(gui)
+  const layers = pickNodesFromSelectionData(SELECTION);
+  pullAtlasOutOfGUILayers(layers)
     .then(onAtlasPulledOutOfGUI)
     .catch(processError);
 }

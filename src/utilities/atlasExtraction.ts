@@ -1,25 +1,48 @@
 /**
- * Pulls an atlas out of GUI components: every graphic inside them (vectors, shapes, groups of shapes, image or gradient
- * rectangles and frame backgrounds) becomes a sprite of a new atlas, and an instance of that sprite takes the graphic's place.
+ * Pulls an atlas out of GUI components: every sprite they already use is copied from its atlas into a new atlas and its instances are moved to the copy,
+ * and every graphic inside them (vectors, shapes, groups of shapes, image or gradient rectangles and frame backgrounds) becomes a sprite of the new atlas,
+ * with an instance of that sprite taking the graphic's place.
  * @packageDocumentation
  */
 
 import { createAtlasLayer, createSpriteLayer, packSpritesBySize } from "utilities/atlas";
-import { convertLayerNameToSpriteName, createGraphicKey, groupByKey, hashBytes, hasNonPlainVisuals, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
-import { isLayerSkipped } from "utilities/data";
-import { isFigmaBox, isFigmaComponentInstance, isFigmaGroup, isFigmaRectangle, isFigmaSlice, isFigmaSlot, isFigmaText, isLayerSprite } from "utilities/figma";
-import { isSlice9ServiceLayer } from "utilities/slice9";
+import { convertLayerNameToSpriteName, createGraphicKey, groupByKey, hashBytes, hasNonPlainVisuals, resolveMovedInstanceName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
+import { copyMissingPluginData } from "utilities/exportCopies";
+import { findMainFigmaComponent, isFigmaBox, isFigmaSceneNode, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaRectangle, isFigmaSlice, isFigmaSlot, isFigmaText, isLayerSprite } from "utilities/figma";
+import { isSlice9PlaceholderLayer, isSlice9ServiceLayer } from "utilities/slice9";
+import { parseSpriteName } from "utilities/spriteName";
+import { PROJECT_CONFIG } from "handoff/project";
 
 type GraphicData = {
   layer: SceneNode,
   key: string,
 }
 
+type SpriteSource = {
+  component: ComponentNode,
+  instances: InstanceNode[],
+}
+
+type ReplacementCounts = {
+  replacedCount: number,
+  failedCount: number,
+}
+
 type ExtractionCollection = {
   graphics: SceneNode[],
+  spriteInstances: InstanceNode[],
   backgrounds: (FrameNode | ComponentNode)[],
+  maskedContainers: (FrameNode | ComponentNode)[],
+  visitedComponentIds: Set<string>,
+  followInstances: boolean,
+  collectsSprites: boolean,
   skippedInstanceCount: number,
   skippedMaskedCount: number,
+}
+
+type PullAtlasOptions = {
+  atlasName?: string,
+  followInstances?: boolean,
 }
 
 const SHAPE_TYPES: readonly NodeType[] = [ "VECTOR", "ELLIPSE", "POLYGON", "STAR", "LINE", "BOOLEAN_OPERATION" ];
@@ -74,29 +97,166 @@ function hasMaskChild(layer: ChildrenMixin): boolean {
 }
 
 /**
+ * Determines whether the layer is shown inside the root: neither it nor any ancestor up to the root is hidden.
+ * The sprite inside a slice9 placeholder is hidden by design and counts as shown.
+ * @param layer - The layer.
+ * @param root - The layer the search started from.
+ * @returns True if the layer is shown, otherwise false.
+ */
+function isShownWithin(layer: SceneNode, root: BaseNode): boolean {
+  let current: WithNull<BaseNode> = layer;
+  let isShown = true;
+  while (isShown && current && current !== root && isFigmaSceneNode(current)) {
+    const parent: WithNull<BaseNode> = current.parent;
+    const isPlaceholderContent = !!parent && isSlice9PlaceholderLayer(parent);
+    isShown = current.visible || isPlaceholderContent;
+    current = parent;
+  }
+  return isShown;
+}
+
+/**
  * Collects the graphics and frame backgrounds of a container, walking into frames, non-graphic groups and slots.
- * Component instances are skipped (their content belongs to their main components).
+ * Hidden layers (disabled nodes) are left out.
  * @param container - The container to walk.
  * @param collection - The collection being filled.
  */
 async function collectContainerGraphics(container: SceneNode & ChildrenMixin, collection: ExtractionCollection) {
   if (hasMaskChild(container)) {
-    collection.skippedMaskedCount += container.children.length;
+    await collectMaskedContainer(container, collection);
   } else {
-    for (const child of container.children) {
+    const shownChildren = container.children.filter(child => child.visible);
+    for (const child of shownChildren) {
       await collectLayerGraphics(child, collection);
     }
   }
 }
 
 /**
- * Collects the graphics of a single layer. Skipped layers, slice9 helpers, text and slices are ignored.
+ * Determines whether everything inside the container is a graphic (no text, frames, instances or slices), so it can be flattened into one sprite.
+ * @param container - The container to check.
+ * @returns True if the container holds only graphics, otherwise false.
+ */
+function holdsOnlyGraphics(container: SceneNode & ChildrenMixin): boolean {
+  const nonGraphicLayer = container.findOne(layer => NON_GRAPHIC_TYPES.includes(layer.type));
+  return !nonGraphicLayer;
+}
+
+/**
+ * Collects a frame or component whose content is masked: when the content is all graphics and the frame has no auto layout,
+ * the content is flattened into one sprite (masks don't exist in Defold); otherwise it is left alone and counted,
+ * and only the sprite instances inside it are taken.
+ * @param container - The container with a mask child.
+ * @param collection - The collection being filled.
+ */
+async function collectMaskedContainer(container: SceneNode & ChildrenMixin, collection: ExtractionCollection) {
+  const isFlattenable = (isFigmaFrame(container) || isFigmaComponent(container)) && container.layoutMode === "NONE" && holdsOnlyGraphics(container);
+  if (isFlattenable) {
+    collection.maskedContainers.push(container);
+  } else {
+    collection.skippedMaskedCount += container.children.length;
+    await collectNestedSpriteInstances(container, collection);
+  }
+}
+
+/**
+ * Finds the page the layer is on.
+ * @param layer - The layer.
+ * @returns The page, or null if the layer is not on a page.
+ */
+function findLayerPage(layer: BaseNode): WithNull<PageNode> {
+  let current: WithNull<BaseNode> = layer;
+  while (current && current.type !== "PAGE") {
+    current = current.parent;
+  }
+  return current;
+}
+
+/**
+ * Loads the page the layer is on, so a main component kept on another page can be walked, measured and rendered.
+ * @param layer - The layer.
+ */
+async function loadLayerPage(layer: BaseNode) {
+  const page = findLayerPage(layer);
+  if (page) {
+    await page.loadAsync();
+  }
+}
+
+/**
+ * Takes a sprite instance to be moved to the new atlas, unless the walk is inside a main component followed only for its graphics:
+ * there the sprites may differ from what the selection shows (swaps, other uses), so only the sprites seen in the selection are taken.
+ * @param instance - The sprite instance.
+ * @param collection - The collection being filled.
+ */
+function collectSpriteInstance(instance: InstanceNode, collection: ExtractionCollection) {
+  if (collection.collectsSprites) {
+    collection.spriteInstances.push(instance);
+  }
+}
+
+/**
+ * Collects every shown sprite instance inside the layer, wherever it is nested (slice9 placeholders and masked content included).
+ * @param layer - The layer to search.
+ * @param collection - The collection being filled.
+ */
+async function collectNestedSpriteInstances(layer: SceneNode & ChildrenMixin, collection: ExtractionCollection) {
+  const instances = layer.findAllWithCriteria({ types: [ "INSTANCE" ] });
+  const shownInstances = instances.filter(instance => isShownWithin(instance, layer));
+  for (const instance of shownInstances) {
+    const isSprite = await isLayerSprite(instance);
+    if (isSprite) {
+      collectSpriteInstance(instance, collection);
+    }
+  }
+}
+
+/**
+ * Resolves the main component of an instance (only the variant in use, not the other variants of its set).
+ * @param instance - The component instance.
+ * @returns The main component, or null for library components, which can't be changed.
+ */
+async function resolveInstanceComponent(instance: InstanceNode): Promise<WithNull<ComponentNode>> {
+  const mainComponent = await findMainFigmaComponent(instance);
+  let component: WithNull<ComponentNode> = null;
+  if (mainComponent && !mainComponent.remote) {
+    await loadLayerPage(mainComponent);
+    component = mainComponent;
+  }
+  return component;
+}
+
+/**
+ * Collects the graphics of an instance's main component (once), so instances get the graphic sprites through their main component.
+ * Sprites inside the main component are not taken: the ones the instance shows are taken from the instance itself.
+ * @param instance - The component instance.
+ * @param collection - The collection being filled.
+ */
+async function collectInstanceGraphics(instance: InstanceNode, collection: ExtractionCollection) {
+  const component = await resolveInstanceComponent(instance);
+  if (!component) {
+    collection.skippedInstanceCount += 1;
+  } else if (!collection.visitedComponentIds.has(component.id)) {
+    collection.visitedComponentIds.add(component.id);
+    const { collectsSprites } = collection;
+    collection.collectsSprites = false;
+    await collectBoxGraphics(component, collection);
+    collection.collectsSprites = collectsSprites;
+  }
+}
+
+/**
+ * Collects the graphics and sprite instances of a single layer. A slice9 placeholder gives only its sprite instances; slice9 service frames,
+ * text and slices are ignored. Layers named with the skip prefix are not: the prefix only drops the node itself from the export,
+ * so the graphics inside it still count.
  * @param layer - The layer to inspect.
  * @param collection - The collection being filled.
  */
 async function collectLayerGraphics(layer: SceneNode, collection: ExtractionCollection) {
-  const isIgnored = isLayerSkipped(layer) || isSlice9ServiceLayer(layer) || isFigmaText(layer) || isFigmaSlice(layer);
-  if (!isIgnored) {
+  const isIgnored = isSlice9ServiceLayer(layer) || isFigmaText(layer) || isFigmaSlice(layer);
+  if (isSlice9PlaceholderLayer(layer)) {
+    await collectNestedSpriteInstances(layer, collection);
+  } else if (!isIgnored) {
     await collectIncludedLayerGraphics(layer, collection);
   }
 }
@@ -108,8 +268,7 @@ async function collectLayerGraphics(layer: SceneNode, collection: ExtractionColl
  */
 async function collectIncludedLayerGraphics(layer: SceneNode, collection: ExtractionCollection) {
   if (isFigmaComponentInstance(layer)) {
-    const isSprite = await isLayerSprite(layer);
-    collection.skippedInstanceCount += isSprite ? 0 : 1;
+    await collectInstanceLayerGraphics(layer, collection);
   } else if (isFigmaBox(layer)) {
     await collectBoxGraphics(layer, collection);
   } else if (isFigmaGroup(layer)) {
@@ -122,6 +281,46 @@ async function collectIncludedLayerGraphics(layer: SceneNode, collection: Extrac
     }
   } else if (isShapeLayer(layer)) {
     collection.graphics.push(layer);
+  }
+}
+
+/**
+ * Collects a component instance: a sprite instance is taken to be moved to the new atlas; other instances are followed into their main components when allowed.
+ * When not allowed (temporary export copies), only the sprite instances the instance shows are taken: moving them makes overrides on the instance,
+ * which leave the main components as they are.
+ * @param layer - The instance.
+ * @param collection - The collection being filled.
+ */
+async function collectInstanceLayerGraphics(layer: InstanceNode, collection: ExtractionCollection) {
+  const isSprite = await isLayerSprite(layer);
+  if (isSprite) {
+    collectSpriteInstance(layer, collection);
+  } else if (collection.followInstances) {
+    await collectInstanceGraphics(layer, collection);
+    await collectNestedInstanceGraphics(layer, collection);
+  } else {
+    collection.skippedInstanceCount += 1;
+    await collectNestedSpriteInstances(layer, collection);
+  }
+}
+
+/**
+ * Follows the instances nested inside an instance into their components, so instances swapped on this instance
+ * (which its main component doesn't show) are covered too. Components already visited are skipped. Nested sprite instances are taken as well,
+ * so sprites swapped on this instance move too.
+ * @param instance - The instance.
+ * @param collection - The collection being filled.
+ */
+async function collectNestedInstanceGraphics(instance: InstanceNode, collection: ExtractionCollection) {
+  const nestedInstances = instance.findAllWithCriteria({ types: [ "INSTANCE" ] });
+  const shownInstances = nestedInstances.filter(nestedInstance => isShownWithin(nestedInstance, instance));
+  for (const nestedInstance of shownInstances) {
+    const isSprite = await isLayerSprite(nestedInstance);
+    if (isSprite) {
+      collectSpriteInstance(nestedInstance, collection);
+    } else {
+      await collectInstanceGraphics(nestedInstance, collection);
+    }
   }
 }
 
@@ -199,11 +398,36 @@ function moveBackgroundToRectangle(frame: FrameNode | ComponentNode): RectangleN
  * @returns The rendered PNG bytes.
  */
 async function renderLayer(layer: SceneNode): Promise<Uint8Array> {
-  const { visible } = layer;
-  layer.visible = true;
+  const hiddenLayers = showLayerAndAncestors(layer);
   const bytes = await layer.exportAsync({ format: "PNG" });
-  layer.visible = visible;
+  hideLayers(hiddenLayers);
   return bytes;
+}
+
+/**
+ * Shows the layer and any hidden ancestors for the moment, so a graphic inside a hidden frame (e.g. an inactive state) can be measured and rendered.
+ * @param layer - The layer.
+ * @returns The layers that were hidden, to hide again afterwards.
+ */
+function showLayerAndAncestors(layer: SceneNode): SceneNode[] {
+  const hiddenLayers: SceneNode[] = [];
+  let current: WithNull<BaseNode> = layer;
+  while (current && isFigmaSceneNode(current)) {
+    if (!current.visible) {
+      current.visible = true;
+      hiddenLayers.push(current);
+    }
+    current = current.parent;
+  }
+  return hiddenLayers;
+}
+
+/**
+ * Hides the layers again.
+ * @param layers - The layers to hide.
+ */
+function hideLayers(layers: SceneNode[]) {
+  layers.forEach(layer => { layer.visible = false; });
 }
 
 /**
@@ -212,10 +436,9 @@ async function renderLayer(layer: SceneNode): Promise<Uint8Array> {
  * @returns The absolute render bounds, or null if the layer renders nothing.
  */
 function measureLayer(layer: SceneNode): WithNull<Rect> {
-  const { visible } = layer;
-  layer.visible = true;
+  const hiddenLayers = showLayerAndAncestors(layer);
   const bounds = "absoluteRenderBounds" in layer ? layer.absoluteRenderBounds : null;
-  layer.visible = visible;
+  hideLayers(hiddenLayers);
   return bounds;
 }
 
@@ -284,6 +507,18 @@ function alignInstance(instance: InstanceNode, targetBounds: Rect) {
 }
 
 /**
+ * Names the sprite instance after its sprite, keeping the skip prefix of a graphic that was left out of exports.
+ * @param graphicName - The name of the replaced graphic.
+ * @param spriteName - The sprite name.
+ * @returns The instance name.
+ */
+function resolveReplacementName(graphicName: string, spriteName: string): string {
+  const { autoskip } = PROJECT_CONFIG;
+  const isSkipped = !!autoskip && graphicName.startsWith(autoskip);
+  return isSkipped ? `${autoskip}${spriteName}` : spriteName;
+}
+
+/**
  * Replaces the graphic with an instance of its sprite, keeping its place in the layer order, its position and visibility.
  * @param graphic - The graphic to replace.
  * @param sprite - The sprite component.
@@ -298,7 +533,7 @@ function replaceGraphicWithInstance(graphic: SceneNode, sprite: ComponentNode, s
     parent.insertChild(index, instance);
     copyPlacement(instance, graphic);
     alignInstance(instance, targetBounds);
-    instance.name = spriteName;
+    instance.name = resolveReplacementName(graphic.name, spriteName);
     instance.visible = graphic.visible;
     graphic.remove();
   }
@@ -324,12 +559,39 @@ function placeAtlas(atlas: ComponentSetNode, roots: SceneNode[]) {
  * @param roots - The GUI components (frames or main components).
  * @returns The collected graphics, backgrounds and skip counts.
  */
-async function collectGraphics(roots: (FrameNode | ComponentNode)[]): Promise<ExtractionCollection> {
-  const collection: ExtractionCollection = { graphics: [], backgrounds: [], skippedInstanceCount: 0, skippedMaskedCount: 0 };
+async function collectGraphics(roots: SceneNode[], followInstances: boolean): Promise<ExtractionCollection> {
+  const visitedComponentIds = new Set(roots.filter(isFigmaComponent).map(root => root.id));
+  const collection: ExtractionCollection = { graphics: [], spriteInstances: [], backgrounds: [], maskedContainers: [], visitedComponentIds, followInstances, collectsSprites: true, skippedInstanceCount: 0, skippedMaskedCount: 0 };
   for (const root of roots) {
-    await collectBoxGraphics(root, collection);
+    await collectRootGraphics(root, collection);
   }
   return collection;
+}
+
+/**
+ * Collects the graphics of a selected layer: a frame or component is walked, an instance is followed into its components,
+ * and anything else (a group, shape or image rectangle) is collected like any layer inside a GUI.
+ * @param root - The selected layer.
+ * @param collection - The collection being filled.
+ */
+async function collectRootGraphics(root: SceneNode, collection: ExtractionCollection) {
+  if (isFigmaFrame(root) || isFigmaComponent(root)) {
+    await collectBoxGraphics(root, collection);
+  } else {
+    await collectLayerGraphics(root, collection);
+  }
+}
+
+/**
+ * Groups the content of a masked frame, so the masked result becomes one graphic.
+ * @param container - The frame or component with masked graphics.
+ * @returns The group holding the content.
+ */
+function groupMaskedContent(container: FrameNode | ComponentNode): GroupNode {
+  const content = [ ...container.children ];
+  const group = figma.group(content, container);
+  group.name = `${container.name}_masked`;
+  return group;
 }
 
 /**
@@ -349,40 +611,194 @@ async function identifyGraphics(layers: SceneNode[]): Promise<GraphicData[]> {
 }
 
 /**
- * Pulls an atlas out of GUI components. Identical graphics share one sprite.
- * @param roots - The GUI components (frames or main components; instances cannot be changed and are not accepted).
- * @param atlasName - The atlas name; by default the name of the single GUI component, otherwise "atlas".
- * @returns The report of what was done.
+ * Groups the sprite instances by the sprite they use, each instance once. The page of each sprite's atlas is loaded, so the sprite can be copied.
+ * @param instances - The sprite instances.
+ * @returns The sprites used, with their instances, in the order first met.
  */
-export async function pullAtlasOutOfGUI(roots: (FrameNode | ComponentNode)[], atlasName?: string): Promise<AtlasExtractionReport> {
-  const collection = await collectGraphics(roots);
+async function resolveSpriteSources(instances: InstanceNode[]): Promise<SpriteSource[]> {
+  const uniqueInstances = [ ...new Map(instances.map(instance => [ instance.id, instance ])).values() ];
+  const sources = new Map<string, SpriteSource>();
+  for (const instance of uniqueInstances) {
+    const component = await findMainFigmaComponent(instance);
+    if (component) {
+      await loadLayerPage(component);
+      const source = sources.get(component.id);
+      if (source) {
+        source.instances.push(instance);
+      } else {
+        sources.set(component.id, { component, instances: [ instance ] });
+      }
+    }
+  }
+  return [ ...sources.values() ];
+}
+
+/**
+ * Copies a sprite of another atlas, with its sprite settings, to become a sprite of the new atlas. The original atlas is left as it is.
+ * @param component - The sprite component to copy.
+ * @param spriteName - The sprite name in the new atlas.
+ * @returns The sprite copy.
+ */
+function copySprite(component: ComponentNode, spriteName: string): ComponentNode {
+  const copy = component.clone();
+  figma.currentPage.appendChild(copy);
+  copyMissingPluginData(component, copy);
+  copy.visible = true;
+  copy.name = `Sprite=${spriteName}`;
+  return copy;
+}
+
+/**
+ * Determines whether the layer sits inside a component instance.
+ * @param layer - The layer.
+ * @returns True if an ancestor is an instance, otherwise false.
+ */
+function isInsideInstance(layer: SceneNode): boolean {
+  let current: WithNull<BaseNode> = layer.parent;
+  while (current && !isFigmaComponentInstance(current)) {
+    current = current.parent;
+  }
+  return !!current;
+}
+
+/**
+ * Moves a sprite instance to the sprite copy. An instance inside another instance that already follows its main component to the copy is left as it is,
+ * so no needless override is made. An instance named after its old sprite takes the new sprite name.
+ * @param instance - The sprite instance.
+ * @param sprite - The sprite copy.
+ * @param previousSpriteName - The name of the sprite it used.
+ * @param spriteName - The name of the sprite copy.
+ */
+async function moveSpriteInstance(instance: InstanceNode, sprite: ComponentNode, previousSpriteName: string, spriteName: string) {
+  const currentComponent = await findMainFigmaComponent(instance);
+  if (currentComponent?.id !== sprite.id) {
+    instance.swapComponent(sprite);
+  }
+  const { autoskip } = PROJECT_CONFIG;
+  const instanceName = resolveMovedInstanceName(instance.name, previousSpriteName, spriteName, autoskip ?? "");
+  if (instanceName !== instance.name) {
+    instance.name = instanceName;
+  }
+}
+
+/**
+ * Moves every instance of the sprites to their copies in the new atlas. Instances in main components go first, so instances of those components follow by themselves.
+ * @param sources - The sprites used, with their instances.
+ * @param copies - The sprite copies, in the same order.
+ * @param spriteNames - The names of the copies, in the same order.
+ * @returns The counts of moved and failed instances.
+ */
+async function moveSpriteInstances(sources: SpriteSource[], copies: ComponentNode[], spriteNames: string[]): Promise<ReplacementCounts> {
+  const moves = sources.flatMap((source, index) => source.instances.map(instance => ({ instance, source, index })));
+  const outerMoves = moves.filter(move => !isInsideInstance(move.instance));
+  const nestedMoves = moves.filter(move => isInsideInstance(move.instance));
+  const orderedMoves = [ ...outerMoves, ...nestedMoves ];
+  const counts: ReplacementCounts = { replacedCount: 0, failedCount: 0 };
+  for (const { instance, source, index } of orderedMoves) {
+    try {
+      const previousSpriteName = parseSpriteName(source.component.name);
+      await moveSpriteInstance(instance, copies[index], previousSpriteName, spriteNames[index]);
+      counts.replacedCount += 1;
+    } catch {
+      counts.failedCount += 1;
+    }
+  }
+  return counts;
+}
+
+/**
+ * Prepares the graphics for the atlas: masked content is grouped, frame backgrounds are moved to rectangles, every graphic is identified,
+ * and identical graphics are grouped to share one sprite.
+ * @param collection - The collected graphics.
+ * @returns The groups of identical graphics.
+ */
+async function prepareGraphicGroups(collection: ExtractionCollection): Promise<GraphicData[][]> {
+  const maskedGroups = collection.maskedContainers.map(groupMaskedContent);
   const backgroundRectangles = collection.backgrounds.map(moveBackgroundToRectangle);
-  const layers = [ ...backgroundRectangles, ...collection.graphics ];
+  const layers = [ ...backgroundRectangles, ...collection.graphics, ...maskedGroups ];
   const graphics = await identifyGraphics(layers);
   const groups = groupByKey(graphics, graphic => graphic.key);
-  const baseNames = groups.map(([ first ]) => convertLayerNameToSpriteName(first.layer.name));
-  const spriteNames = resolveUniqueNames(baseNames);
-  const sprites = groups.map(([ first ], index) => createSpriteFromGraphic(first.layer, spriteNames[index]));
-  let atlas: WithNull<ComponentSetNode> = null;
-  let replacedCount = 0;
-  let failedCount = 0;
-  if (sprites.length) {
-    const rootNames = roots.map(root => root.name);
-    atlas = createAtlasLayer(sprites);
-    atlas.name = atlasName ?? resolvePulledAtlasName(rootNames);
-    packSpritesBySize(atlas);
-    placeAtlas(atlas, roots);
-    groups.forEach((group, index) => {
-      group.forEach(({ layer }) => {
-        try {
-          replaceGraphicWithInstance(layer, sprites[index], spriteNames[index]);
-          replacedCount += 1;
-        } catch {
-          failedCount += 1;
-        }
-      });
+  return groups;
+}
+
+/**
+ * Replaces every graphic with an instance of its sprite.
+ * @param groups - The groups of identical graphics.
+ * @param sprites - The sprites, one for each group.
+ * @param spriteNames - The sprite names, one for each group.
+ * @returns The counts of replaced and failed graphics.
+ */
+function replaceGraphics(groups: GraphicData[][], sprites: ComponentNode[], spriteNames: string[]): ReplacementCounts {
+  const counts: ReplacementCounts = { replacedCount: 0, failedCount: 0 };
+  groups.forEach((group, index) => {
+    group.forEach(({ layer }) => {
+      try {
+        replaceGraphicWithInstance(layer, sprites[index], spriteNames[index]);
+        counts.replacedCount += 1;
+      } catch {
+        counts.failedCount += 1;
+      }
     });
+  });
+  return counts;
+}
+
+/**
+ * Creates the new atlas from the sprites, names it, packs it and places it next to the GUI components.
+ * @param sprites - The sprites.
+ * @param roots - The GUI components.
+ * @param atlasName - The atlas name; by default it is named after the GUI components.
+ * @returns The atlas.
+ */
+function createPulledAtlas(sprites: ComponentNode[], roots: SceneNode[], atlasName?: string): ComponentSetNode {
+  const rootNames = roots.map(root => root.name);
+  const atlas = createAtlasLayer(sprites);
+  atlas.name = atlasName ?? resolvePulledAtlasName(rootNames);
+  packSpritesBySize(atlas);
+  placeAtlas(atlas, roots);
+  return atlas;
+}
+
+/**
+ * Pulls an atlas out of GUI components. Every sprite they use is copied into the new atlas and its instances are moved to the copy;
+ * every graphic becomes a sprite of the new atlas (identical graphics share one sprite).
+ * @param roots - The selected GUI layers or game objects: frames, components, instances or graphics.
+ * @param options - The atlas name (by default the name of the single GUI component, otherwise "atlas"), and whether instances are followed into
+ * their main components (only the variant in use), so that every graphic ends up in the atlas. Off for temporary export copies, where changing the
+ * main components would change the document.
+ * @returns The report of what was done.
+ */
+export async function pullAtlasOutOfGUI(roots: SceneNode[], options: PullAtlasOptions = {}): Promise<AtlasExtractionReport> {
+  const { atlasName, followInstances = true } = options;
+  const collection = await collectGraphics(roots, followInstances);
+  const spriteSources = await resolveSpriteSources(collection.spriteInstances);
+  const graphicGroups = await prepareGraphicGroups(collection);
+  const sourceNames = spriteSources.map(source => parseSpriteName(source.component.name));
+  const graphicNames = graphicGroups.map(([ first ]) => convertLayerNameToSpriteName(first.layer.name));
+  const spriteNames = resolveUniqueNames([ ...sourceNames, ...graphicNames ]);
+  const copyNames = spriteNames.slice(0, spriteSources.length);
+  const graphicSpriteNames = spriteNames.slice(spriteSources.length);
+  const copies = spriteSources.map((source, index) => copySprite(source.component, copyNames[index]));
+  const graphicSprites = graphicGroups.map(([ first ], index) => createSpriteFromGraphic(first.layer, graphicSpriteNames[index]));
+  const sprites = [ ...copies, ...graphicSprites ];
+  let atlas: WithNull<ComponentSetNode> = null;
+  let moveCounts: ReplacementCounts = { replacedCount: 0, failedCount: 0 };
+  let replaceCounts: ReplacementCounts = { replacedCount: 0, failedCount: 0 };
+  if (sprites.length) {
+    atlas = createPulledAtlas(sprites, roots, atlasName);
+    moveCounts = await moveSpriteInstances(spriteSources, copies, copyNames);
+    replaceCounts = replaceGraphics(graphicGroups, graphicSprites, graphicSpriteNames);
   }
   const { skippedInstanceCount, skippedMaskedCount } = collection;
-  return { atlas, spriteCount: sprites.length, replacedCount, skippedInstanceCount, skippedMaskedCount, failedCount };
+  const failedCount = moveCounts.failedCount + replaceCounts.failedCount;
+  return {
+    atlas,
+    spriteCount: sprites.length,
+    replacedCount: replaceCounts.replacedCount,
+    movedSpriteCount: copies.length,
+    movedInstanceCount: moveCounts.replacedCount,
+    skippedInstanceCount,
+    skippedMaskedCount,
+    failedCount,
+  };
 }

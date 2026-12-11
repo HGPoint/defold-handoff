@@ -79,7 +79,7 @@
           Layers whose names start with this text are left out of the export; their children are kept.
         </PropertyTip>
       </TextProperty>
-      <ToggleProperty label="Shorter Files (Omit Defaults)" bind:value={project.omitDefaultValues} />
+      <ToggleProperty label="Omit Defaults" bind:value={project.omitDefaultValues} />
     </Properties>
     <Actions title="Maintenance">
       <ActionButton label="Purge Unused Plugin Data" action="purgeUnusedData" />

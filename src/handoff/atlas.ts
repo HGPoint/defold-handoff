@@ -3,10 +3,11 @@
  * @packageDocumentation
  */
 
-import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATLAS_UPDATE_PIPELINE, canExtractSprite, copyAtlas, createAtlasLayer, createSpriteLayers, extractSprite, fitAtlas, fixAtlas, getAtlasPluginData, packSpritesAlphabetically, packSpritesBySize, removeAtlas, tryRestoreAtlasLayer } from "utilities/atlas";
+import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATLAS_UPDATE_PIPELINE, canExtractSprite, copyAtlas, createAtlasLayer, createSpriteLayers, extractSprite, fitAtlas, findAtlases, fixAtlas, getAtlasPluginData, packSpritesAlphabetically, packSpritesBySize, removeAtlas, tryRestoreAtlasLayer } from "utilities/atlas";
 import { packAtlases } from "utilities/atlasExport";
+import { keepAtlasLayers } from "utilities/atlasExtractionPlan";
 import { combineAtlases, spreadAtlasGroups } from "utilities/atlasProcessing";
-import { isFigmaComponent, isFigmaComponentInstance, isFigmaFrame } from "utilities/figma";
+import { isFigmaComponentInstance } from "utilities/figma";
 import { GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE } from "utilities/gameCollection";
 import { GUI_ATLASES_EXTRACT_PIPELINE } from "utilities/gui";
 import { packGUI } from "utilities/guiExport";
@@ -33,6 +34,23 @@ export async function exportAtlases(layers: AtlasLayer[], scale: number = 1, use
 }
 
 /**
+ * Limits the atlases found for an export to the given atlases, looked up by id (atlases found by name could be others with the same name),
+ * keeping every dynamic atlas.
+ * @param atlasLayers - The atlases found.
+ * @param atlasIds - The ids of the only atlases to export, or undefined to keep every atlas found.
+ * @returns The atlases to export.
+ */
+async function limitAtlasLayers(atlasLayers: AtlasLayer[], atlasIds?: string[]): Promise<AtlasLayer[]> {
+  let limitedAtlasLayers = atlasLayers;
+  if (atlasIds) {
+    const dynamicAtlasLayers = keepAtlasLayers(atlasLayers, []);
+    const keptAtlasLayers = await findAtlases(atlasIds);
+    limitedAtlasLayers = [ ...dynamicAtlasLayers, ...keptAtlasLayers ];
+  }
+  return limitedAtlasLayers;
+}
+
+/**
  * Exports serialized atlases containing sprites as Uint8Arrays extracted from an array of GUI layers.
  * @param layers - The GUI nodes to use for extracting atlases.
  * @param onlyUsedSprites
@@ -40,10 +58,11 @@ export async function exportAtlases(layers: AtlasLayer[], scale: number = 1, use
  * @returns An array of serialized atlas data.
  */
 export async function exportGUIAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean, options: GUIPackOptions): Promise<SerializedAtlasData[]> {
-  const { collapseTemplates } = options;
+  const { collapseTemplates, textureAtlasIds } = options;
   const guiData = packGUI(layers, options);
   const guiAtlasLayers = await runTransformPipelines(GUI_ATLASES_EXTRACT_PIPELINE, guiData);
-  const atlasLayers = spreadAtlasGroups(guiAtlasLayers);
+  const foundAtlasLayers = spreadAtlasGroups(guiAtlasLayers);
+  const atlasLayers = await limitAtlasLayers(foundAtlasLayers, textureAtlasIds);
   const usedSprites = onlyUsedSprites ? await extractUsedSpriteData(layers, collapseTemplates) : [];
   const serializedAtlasData = await exportAtlases(atlasLayers, 1, usedSprites);
   return serializedAtlasData;
@@ -53,11 +72,13 @@ export async function exportGUIAtlases(layers: Exclude<ExportableLayer, SliceLay
  * Exports serialized atlases containing sprites as Uint8Arrays extracted from an array of game object or collection layers.
  * @param layers - The game objects or collections to use for extracting atlases.
  * @param onlyUsedSprites - Whether each atlas should hold only the sprites the game objects use.
+ * @param atlasIds - The ids of the only atlases to export (dynamic atlases are always exported), or undefined to export every atlas found.
  * @returns An array of serialized atlas data.
  */
-export async function exportGameCollectionAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean = false): Promise<SerializedAtlasData[]> {
+export async function exportGameCollectionAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean = false, atlasIds?: string[]): Promise<SerializedAtlasData[]> {
   const gameCollectionAtlasLayers = await runTransformPipelines(GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE, layers);
-  const atlasLayers = spreadAtlasGroups(gameCollectionAtlasLayers);
+  const foundAtlasLayers = spreadAtlasGroups(gameCollectionAtlasLayers);
+  const atlasLayers = await limitAtlasLayers(foundAtlasLayers, atlasIds);
   const usedSprites = onlyUsedSprites ? await extractUsedSpriteData(layers, false) : [];
   const serializedAtlasData = await exportAtlases(atlasLayers, 1, usedSprites);
   return serializedAtlasData;
@@ -216,25 +237,16 @@ export function fixSprites(sprites: ComponentNode[]): void {
 }
 
 /**
- * Determines whether the GUI layer's content can be changed: frames and main components can, instances cannot.
- * @param layer - The GUI layer.
- * @returns True if the layer is a frame or a main component, otherwise false.
- */
-function isEditableGUIRoot(layer: SceneNode): layer is FrameNode | ComponentNode {
-  return isFigmaFrame(layer) || isFigmaComponent(layer);
-}
-
-/**
- * Pulls an atlas out of the selected GUI components: their graphics become sprites of a new atlas and are replaced by sprite instances.
+ * Pulls an atlas out of the selected GUI layers or game objects: every graphic inside them, including inside nested component instances
+ * (through their main components and all variants), becomes a sprite of a new atlas and is replaced by a sprite instance.
  * The whole operation is a single undo step.
- * @param layers - The selected GUI layers; instances are ignored (their main components have to be used).
+ * @param layers - The selected layers.
  * @returns The report of what was done.
  */
 export async function pullAtlasOutOfGUILayers(layers: SceneNode[]) {
-  const roots = layers.filter(isEditableGUIRoot);
-  const skippedRootCount = layers.length - roots.length;
+  const uniqueLayers = [ ...new Map(layers.map(layer => [ layer.id, layer ])).values() ];
   figma.commitUndo();
-  const report = await pullAtlasOutOfGUI(roots);
+  const report = await pullAtlasOutOfGUI(uniqueLayers);
   figma.commitUndo();
-  return { ...report, skippedInstanceCount: report.skippedInstanceCount + skippedRootCount };
+  return report;
 }

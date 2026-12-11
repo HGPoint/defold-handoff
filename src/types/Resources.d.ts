@@ -28,6 +28,7 @@ type TextureDynamicAtlasSpritesData = {
 type TextureVariantPipelineData = ResourceVariantPipelineData & {
   textAsSprites: boolean,
   textSpriteDataKey: "defoldGUINode" | "defoldGameObject",
+  atlasIds?: string[],
 }
 
 type FontData = Record<string, string>

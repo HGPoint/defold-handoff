@@ -22,7 +22,7 @@ import { isSlice9ServiceLayer, isUsedSlice9Layer } from "utilities/slice9";
 import { resolveSpineFilePath, resolveSpineSkeletonData } from "utilities/spine";
 import { generateSpineBoneData, generateSpineSkinData, generateSpineSlotData } from "utilities/spineExport";
 import { extractSpineData } from "utilities/spineResource";
-import { extractTextureData } from "utilities/texture";
+import { extractTextureData, generateAtlasesTextureData } from "utilities/texture";
 import { isTextExportedAsSprite } from "utilities/textSprite";
 import { extractExportVariants, resolveInitialVariantValues } from "utilities/variantPipeline";
 
@@ -474,10 +474,12 @@ export async function exportGUIPSDData(guiData: GUIData): Promise<PSDData> {
  * @param layer - The Figma layer to export bundled GUI resources from.
  * @returns The exported bundled GUI resources.
  */
-export async function exportGUIResources({ layer, parameters: { textAsSprites, collapseTemplates } }: GUIExportPipelineData): Promise<PipelineResources> {
+export async function exportGUIResources({ layer, parameters: { textAsSprites, collapseTemplates, textureAtlasIds } }: GUIExportPipelineData): Promise<PipelineResources> {
   textAsSprites = textAsSprites || false;
   const skipVariants = collapseTemplates || false;
-  const textures = await extractTextureData({ layer, skipVariants, textAsSprites, textSpriteDataKey: "defoldGUINode" });
+  const foundTextures = await extractTextureData({ layer, skipVariants, textAsSprites, textSpriteDataKey: "defoldGUINode", atlasIds: textureAtlasIds });
+  const requiredTextures = textureAtlasIds ? await generateAtlasesTextureData(textureAtlasIds, textAsSprites) : {};
+  const textures = { ...foundTextures, ...requiredTextures };
   const fonts = await extractFontData({ layer, skipVariants });
   const spines = await extractSpineData({ layer, skipVariants });
   const layers = extractLayerData(layer);

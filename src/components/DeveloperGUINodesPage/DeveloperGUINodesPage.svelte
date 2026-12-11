@@ -65,11 +65,11 @@
     <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={massProperties.cloneable} disabled={massProperties.exclude} />
   </Properties>
   <Actions title="Tools" collapseKey="guiNodesToolsCollapsed">
-    <ActionButton label="Re-read from Figma" action="fixGUI" />
+    <ActionButton label="Infer Properties from Figma" action="fixGUI" />
     {#if $selectionState.meta?.canPullSpriteNames}
       <ActionButton label="Pull Sprite Names from Atlases" action="pullSpriteNames" />
     {/if}
-    <ActionButton label="Turn Graphics into Atlas" action="pullAtlasOutOfGUI" />
+    <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
     <ActionButton label="Clear GUI Settings" action="removeGUI" />
   </Actions>
   <Actions title="Export" collapseKey="guiNodesActionsCollapsed">

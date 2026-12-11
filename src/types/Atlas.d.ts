@@ -86,6 +86,8 @@ type RowState = {
 type AtlasExtractionCounts = {
   spriteCount: number,
   replacedCount: number,
+  movedSpriteCount: number,
+  movedInstanceCount: number,
   skippedInstanceCount: number,
   skippedMaskedCount: number,
   failedCount: number,

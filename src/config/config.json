@@ -186,7 +186,7 @@
   "atlasPadding": 20,
   "atlasSpritePadding": 10,
   "sectionPadding": 100,
-  "sectionAtlasSpacing": 100,
+  "sectionAtlasSpacing": 30,
   "atlasDefaultValues": {
     "margin": 0,
     "extrude_borders": 2,

@@ -97,18 +97,21 @@ A Slice 9 image only needs its corners, its edges and a sliver of its middle: De
 
 The trimmed copy remembers its borders. Turn it into a sprite with **Create Atlas** as usual; when you then select an instance of that sprite whose Slice 9 is still empty, **Use Trimmed Slice 9** fills in the same borders.
 
-### Turn a GUI component's graphics into an atlas
+### Pull an atlas out of a GUI component or game object
 
-If a screen or component was drawn with plain Figma vectors and images, select it (a frame or a main component) and click **Turn Graphics into Atlas** in the GUI tools. The plugin:
+Select any GUI node or game object and click **Pull Out Atlas** in the tools. Everything it draws ends up in one new atlas placed next to it:
 
-1. Finds every graphic inside it: vectors and shapes, groups made only of shapes (one sprite per group), rectangles with an image or gradient fill, a stroke or an effect, and frame backgrounds that aren't a plain color (image, gradient, stroke or shadow).
-2. Makes one sprite per distinct graphic. Identical graphics, such as an icon used three times, share one sprite.
-3. Creates a new atlas next to the component, named after it, and packs it by size.
-4. Replaces each graphic with an instance of its sprite in the same place and layer order. A frame background becomes a sprite stretched over the frame as its bottom layer, and its fills, strokes and effects are removed from the frame.
+- **Sprites it already uses** are copied from their atlases into the new atlas, with their sprite settings, and every instance is switched to the copy. Instances named after their sprite follow a rename. The original atlases stay as they are, so other GUIs keep using them. Sprites inside slice 9 placeholders and masked content move too.
+- **Graphics** become new sprites, and an instance of the sprite takes each graphic's place.
 
-Text, plain color rectangles and frames, existing sprites and slices stay as they are. Content inside other component instances is skipped (pull out from their main components instead), and so are the children of containers that use a mask. The notification says how many sprites were made and what was skipped. One **Ctrl+Z** undoes the whole pull-out.
 
-Things to check afterwards: a frame's drop shadow is clipped if the frame clips its content, and in auto layout a graphic with an outside stroke or shadow can nudge its neighbors by a few pixels, because the sprite includes the stroke or shadow.
+- **What you select:** a frame or component (its whole content), a component instance (what it shows: its main component, only the variant in use, and any instances swapped inside it), or a single graphic such as a vector, group or image rectangle. Only sprites the selection actually shows are moved; other variants and sprites swapped away are left out.
+- **What counts as a graphic:** vectors and shapes; groups made only of shapes (one sprite per group); rectangles with an image or gradient fill, a stroke, an effect or rounded corners; frame backgrounds that aren't a plain square colour; and masked content without auto layout (flattened into one sprite).
+- **Nested components** are followed into their main components, so every instance of them gets the sprites. Library components can't be changed and are skipped.
+- **Hidden layers** (disabled nodes) and everything inside them are left out, so the atlas holds only what is shown. Layers named with the skip prefix keep the prefix, and graphics inside them are pulled out too.
+- Identical graphics share one sprite. The atlas is named after the selection, placed next to it and packed by size. One **Ctrl+Z** undoes everything.
+
+Text, plain square colour boxes and slices stay as they are. The notification says how many sprites were made, how many were moved from other atlases and what was skipped.
 
 ### Keep atlases tidy
 
@@ -238,7 +241,7 @@ Under **Export Settings** you decide how an element is exported, not how it look
 | Export Used Atlases | Only the atlases this GUI uses |
 | Export Bundle | A zip with the GUI plus every atlas and image it uses, in project folders, ready to drop into the Defold project |
 | Export Bundle (Used Sprites Only) | The same, but each atlas holds only the sprites this GUI actually uses |
-| Export Bundle (Vectors as Sprites) | Like Export Bundle, but vectors, shapes, image rectangles and frame backgrounds are exported as sprites of an extra atlas, `<name>_generated`, made just for this export. It works like **Turn Graphics into Atlas** on a temporary copy, so the Figma file is not changed |
+| Export Bundle (Vectors as Sprites) | Like Export Bundle, but with a single atlas, named after the exported node, made just for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. No other atlas is exported. Nodes that export their variants get the sprites of every exported variant in that atlas too. It works like **Pull Out Atlas** on a temporary copy, so the Figma file is not changed. Graphics inside nested components are converted only if you pulled them out of the component before |
 | Copy GUI | The selected node and its children on the clipboard, to paste into an open Defold GUI (see "Pasting into Defold") |
 | Export Bundle (Skip Templates) | Like Export Bundle, but no template files are written; template nodes reference the files the game already has |
 | Copy Node Ids (Lua) | A short Lua table listing the node ids, for developers to paste into a script |
@@ -342,7 +345,7 @@ Game Designer Mode turns a Figma layout, such as a level, a map or a board, into
 | Export Used Atlases | Only the atlases the collection uses |
 | Export Bundle | A zip with the collection and every atlas and image it uses |
 | Export Bundle (Used Sprites Only) | The same, but each atlas holds only the sprites the collection actually uses |
-| Export Bundle (Vectors as Sprites) | The same, plus an atlas generated for this export from the collection's vectors, shapes, image rectangles and frame backgrounds. The Figma file is not changed |
+| Export Bundle (Vectors as Sprites) | The same, but with a single atlas generated for this export: every shown sprite moves to it, and the collection's vectors, shapes, image rectangles and frame backgrounds become its sprites. The Figma file is not changed |
 | Copy Collection | The selected object on the clipboard, as Defold collection text |
 
 Atlases are created and exported here the same way as in the other modes.

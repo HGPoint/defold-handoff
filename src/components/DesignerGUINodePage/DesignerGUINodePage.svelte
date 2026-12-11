@@ -10,7 +10,6 @@
   import Slice9Editor from "components/Slice9Editor";
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
-  import { isFigmaComponentType, isFigmaFrameType } from "utilities/figma";
   import { isGUIBoxType, isGUITemplateType, isGUITextType } from "utilities/gui";
   import { isZeroVector } from "utilities/math";
   import { formatScale, postMessageToPlugin } from "utilities/ui";
@@ -87,9 +86,7 @@
       {#if (isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)}
         <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
       {/if}
-      {#if isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
-        <ActionButton label="Turn Graphics into Atlas" action="pullAtlasOutOfGUI" />
-      {/if}
+      <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
       <ActionButton label="Export GUI as Spine" action="exportGUISpine" />
       <ActionButton label="Export GUI as Spine Attachments" action="exportGUISpineAttachments" />
       <ActionButton label="Export GUI as PSD" action="exportGUIPSD" />
