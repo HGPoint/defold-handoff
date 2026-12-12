@@ -1,4 +1,4 @@
-import { convertLayerNameToSpriteName, createGraphicKey, formatAtlasExtractionMessage, groupByKey, hasNonPlainVisuals, hashBytes, resolveGeneratedAtlasName, resolveMovedInstanceName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
+import { convertLayerNameToSpriteName, createGraphicKey, formatAtlasExtractionMessage, groupByKey, hasNonPlainVisuals, hashBytes, resolveMovedInstanceName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
 import { describe, expect, it } from "vitest";
 
 const SOLID: Paint = { type: "SOLID", color: { r: 1, g: 0, b: 0 } };
@@ -83,6 +83,10 @@ describe("formatAtlasExtractionMessage", () => {
     expect(formatAtlasExtractionMessage({ ...counts, spriteCount: 5, movedSpriteCount: 2, movedInstanceCount: 4 })).toBe("Atlas pulled out: 5 sprite(s), 5 graphic(s) replaced, 2 sprite(s) moved from other atlases (4 instance(s))");
   });
 
+  it("should say sprites were copied when no instance was switched", () => {
+    expect(formatAtlasExtractionMessage({ ...counts, spriteCount: 5, replacedCount: 0, movedSpriteCount: 2 })).toBe("Atlas pulled out: 5 sprite(s), 2 sprite(s) copied from other atlases");
+  });
+
   it("should mention skipped layers", () => {
     expect(formatAtlasExtractionMessage({ ...counts, skippedInstanceCount: 2 })).toBe("Atlas pulled out: 3 sprite(s), 5 graphic(s) replaced. 2 component instance(s) skipped");
   });
@@ -104,9 +108,3 @@ describe("resolveMovedInstanceName", () => {
   });
 });
 
-describe("resolveGeneratedAtlasName", () => {
-  it("should keep the generated atlas apart from document atlases", () => {
-    expect(resolveGeneratedAtlasName([ "Main Menu" ])).toBe("Main_Menu_generated");
-    expect(resolveGeneratedAtlasName([ "a", "b" ])).toBe("atlas_generated");
-  });
-});

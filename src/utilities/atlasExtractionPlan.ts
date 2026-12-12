@@ -132,6 +132,22 @@ export function hasNonPlainVisuals(visuals: LayerVisualsData): boolean {
 }
 
 /**
+ * Describes the sprites copied from other atlases: moved, with their instance count, when instances were switched to the copies, otherwise copied.
+ * @param movedSpriteCount - The number of sprites copied from other atlases.
+ * @param movedInstanceCount - The number of instances switched to the copies.
+ * @returns The detail, or an empty string if no sprite was copied.
+ */
+function formatCopiedSpritesDetail(movedSpriteCount: number, movedInstanceCount: number): string {
+  let detail = "";
+  if (movedSpriteCount && movedInstanceCount) {
+    detail = `${movedSpriteCount} sprite(s) moved from other atlases (${movedInstanceCount} instance(s))`;
+  } else if (movedSpriteCount) {
+    detail = `${movedSpriteCount} sprite(s) copied from other atlases`;
+  }
+  return detail;
+}
+
+/**
  * Formats the result of pulling an atlas out of GUI components for a notification.
  * @param counts - The numbers of sprites created, graphics replaced, and layers skipped or failed.
  * @returns The notification message.
@@ -141,7 +157,7 @@ export function formatAtlasExtractionMessage(counts: AtlasExtractionCounts): str
   const details = [
     `${spriteCount} sprite(s)`,
     replacedCount ? `${replacedCount} graphic(s) replaced` : "",
-    movedSpriteCount ? `${movedSpriteCount} sprite(s) moved from other atlases (${movedInstanceCount} instance(s))` : "",
+    formatCopiedSpritesDetail(movedSpriteCount, movedInstanceCount),
   ].filter(detail => !!detail);
   const notes = [
     skippedInstanceCount ? `${skippedInstanceCount} component instance(s) skipped` : "",

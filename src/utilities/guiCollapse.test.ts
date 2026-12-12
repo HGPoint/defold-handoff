@@ -87,7 +87,60 @@ describe("text collapse", () => {
     const container = createContainer();
     expect(canCollapseWithParent(container, createText({ fixed: true }), 0)).toBe(false);
     expect(canCollapseWithParent(container, createText({ size: vector4(90, 40, 0, 0) }), 0)).toBe(false);
-    expect(canCollapseWithParent(container, createText({ position: vector4(5, 0, 0, 0) }), 0)).toBe(false);
+    expect(canCollapseWithParent(container, createText({ position: vector4(10, 0, 0, 0) }), 0)).toBe(false);
+  });
+
+  it("should tolerate small size and alignment differences", () => {
+    const container = createContainer();
+    const text = createText({ size: vector4(101.5, 38.6, 0, 0), position: vector4(1, -0.7, 0, 0) });
+    expect(canCollapseWithParent(container, text, 0)).toBe(true);
+  });
+
+  it("should compare the displayed size of a scaled text", () => {
+    const container = createContainer();
+    const scaledText = createText({ size: vector4(200, 80, 0, 0), scale: vector4(0.5, 0.5, 1, 0) });
+    const oversizedText = createText({ size: vector4(200, 80, 0, 0) });
+    expect(canCollapseWithParent(container, scaledText, 0)).toBe(true);
+    expect(canCollapseWithParent(container, oversizedText, 0)).toBe(false);
+  });
+
+  it("should take over the scale and size of the text", () => {
+    const text = createText({ pivot: "PIVOT_W", position: vector4(-50, 0, 0, 0), size: vector4(200, 80, 0, 0), scale: vector4(0.5, 0.5, 1, 0) });
+    const container = createContainer({ children: [ text ] });
+    const [ merged ] = collapseGUINodes([ container ]);
+    expect(merged.type).toBe("TYPE_TEXT");
+    expect(merged.scale).toEqual(vector4(0.5, 0.5, 1, 0));
+    expect(merged.size).toEqual(vector4(200, 80, 0, 0));
+    expect(merged.position).toEqual(vector4(150, 300, 0, 0));
+  });
+
+  it("should not merge into a scaled container", () => {
+    const container = createContainer({ scale: vector4(2, 2, 1, 0), children: [] });
+    expect(canCollapseWithParent(container, createText(), 0)).toBe(false);
+  });
+
+  it("should not merge a scaled text that has siblings", () => {
+    const text = createText({ size: vector4(200, 80, 0, 0), scale: vector4(0.5, 0.5, 1, 0) });
+    const icon = createNode({ id: "icon", size: vector4(10, 10, 0, 0), texture: "ui/icon" });
+    const container = createContainer({ children: [ text, icon ] });
+    expect(canCollapseWithParent(container, text, 0)).toBe(false);
+  });
+
+  it("should keep the siblings in place when the pivot moves to the text", () => {
+    const text = createText({ pivot: "PIVOT_W", position: vector4(-50, 0, 0, 0) });
+    const icon = createNode({ id: "icon", size: vector4(10, 10, 0, 0), texture: "ui/icon", position: vector4(30, 5, 0, 0) });
+    const container = createContainer({ children: [ text, icon ] });
+    const [ merged ] = collapseGUINodes([ container ]);
+    expect(merged.children?.[0].position).toEqual(vector4(80, 5, 0, 0));
+  });
+
+  it("should keep the positions of the text's own children", () => {
+    const badge = createNode({ id: "badge", size: vector4(10, 10, 0, 0), texture: "ui/badge", position: vector4(20, 10, 0, 0) });
+    const text = createText({ pivot: "PIVOT_W", position: vector4(-50, 0, 0, 0), children: [ badge ] });
+    const container = createContainer({ children: [ text ] });
+    const [ merged ] = collapseGUINodes([ container ]);
+    expect(merged.children?.[0].id).toBe("badge");
+    expect(merged.children?.[0].position).toEqual(vector4(20, 10, 0, 0));
   });
 
   it("should not merge a text into a text", () => {
@@ -105,5 +158,11 @@ describe("sprite collapse", () => {
     expect(merged.type).toBe("TYPE_BOX");
     expect(merged.texture).toBe("ui/button");
     expect(merged.visible).toBe(true);
+  });
+
+  it("should not merge a sprite that only roughly covers the box", () => {
+    const sprite = createNode({ id: "sprite", texture: "ui/button", size: vector4(101, 40, 0, 0) });
+    const container = createContainer({ children: [ sprite ] });
+    expect(canCollapseWithParent(container, sprite, 0)).toBe(false);
   });
 });

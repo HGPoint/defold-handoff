@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { copyMissingPluginData } from "utilities/exportCopies";
+import { copyMissingPluginData, markTemporaryLayer } from "utilities/exportCopies";
 import { matchesVariantProperties, resolveExportedVariantProperties } from "utilities/exportVariantPlan";
 import { findMainFigmaComponent, isFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet } from "utilities/figma";
 import { extractExportVariants } from "utilities/variantPipeline";
@@ -40,6 +40,7 @@ function copyComponentSet(componentSet: ComponentSetNode): ComponentSetNode {
   const copy = componentSet.clone();
   figma.currentPage.appendChild(copy);
   copyMissingPluginData(componentSet, copy);
+  markTemporaryLayer(copy);
   return copy;
 }
 

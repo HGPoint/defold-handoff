@@ -238,6 +238,7 @@ type PluginMessagesAtlasAction =
   "validateAtlases" |
   "copyAtlases" |
   "pullAtlasOutOfGUI" |
+  "cloneWithAtlas" |
   "updateSprite" |
   "updateSprites" |
   "fixSprites"

@@ -9,7 +9,7 @@ import { exportGameCollections } from "handoff/gameCollection";
 import { exportGUI } from "handoff/gui";
 import { pullAtlasOutOfGUI } from "utilities/atlasExtraction";
 import { resolvePulledAtlasName } from "utilities/atlasExtractionPlan";
-import { createExportCopies, removeTemporaryLayers } from "utilities/exportCopies";
+import { collectChildIds, createExportCopies, findAddedChildren, markTemporaryLayer, removeMarkedTemporaryLayers } from "utilities/exportCopies";
 import { createExportVariantCopies } from "utilities/exportVariantCopies";
 import { resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 
@@ -129,6 +129,29 @@ function pickCopies<TLayer extends SceneNode>(layers: TLayer[], copies: Map<stri
 }
 
 /**
+ * Pulls the generated atlas out of the export copies (and the copies of the component sets behind nodes that export their variants).
+ * Everything the pull-out adds to the page (the atlas, sprites left behind by a failed step, component set copies) is marked as temporary,
+ * so it is removed with the copies even if the pull-out fails halfway.
+ * @param copiedLayers - The export copies.
+ * @param atlasName - The name of the generated atlas.
+ * @param page - The page the export works on.
+ * @returns The ids of the atlases the export may reference: the generated atlas, if any.
+ */
+async function pullGeneratedAtlas(copiedLayers: SceneNode[], atlasName: string, page: PageNode): Promise<string[]> {
+  const pageChildIds = collectChildIds(page);
+  try {
+    const variantCopies = await createExportVariantCopies(copiedLayers);
+    const roots = [ ...copiedLayers, ...variantCopies.variants ];
+    const report = await pullAtlasOutOfGUI(roots, { atlasName, followInstances: false, switchesLayersToAtlas: true });
+    const atlasIds = report.atlas ? [ report.atlas.id ] : [];
+    return atlasIds;
+  } finally {
+    const addedLayers = findAddedChildren(page, pageChildIds);
+    addedLayers.forEach(layer => { markTemporaryLayer(layer); });
+  }
+}
+
+/**
  * Exports a bundle with one atlas generated for this export: every sprite the GUI components and game objects show moves to it, and their graphics
  * (vectors, shapes, image rectangles, frame backgrounds) become its sprites, so no other atlas is exported. The document is left unchanged: the export
  * works on temporary copies, pulls the atlas out of them (sprites inside instances are switched by instance overrides), exports them with it and removes
@@ -143,25 +166,19 @@ export async function exportGeneratedAtlasBundle(layers: BundleLayers, options: 
   const originals = [ ...gui, ...gameObjects ];
   const rootNames = originals.map(layer => layer.name);
   const atlasName = resolvePulledAtlasName(rootNames);
-  const copies = createExportCopies(originals);
-  const copiedLayers = [ ...copies.values() ];
-  const temporaryLayers: SceneNode[] = [ ...copiedLayers ];
+  const page = figma.currentPage;
+  removeMarkedTemporaryLayers(page);
   try {
-    const variantCopies = await createExportVariantCopies(copiedLayers);
-    temporaryLayers.push(...variantCopies.componentSets);
-    const roots = [ ...copiedLayers, ...variantCopies.variants ];
-    const report = await pullAtlasOutOfGUI(roots, { atlasName, followInstances: false });
-    if (report.atlas) {
-      temporaryLayers.push(report.atlas);
-    }
+    const copies = createExportCopies(originals);
+    const copiedLayers = [ ...copies.values() ];
+    const textureAtlasIds = await pullGeneratedAtlas(copiedLayers, atlasName, page);
     const guiCopies = pickCopies(gui, copies);
     const gameObjectCopies = pickCopies(gameObjects, copies);
-    const textureAtlasIds = report.atlas ? [ report.atlas.id ] : [];
     const basePackOptions = resolveBundleGUIPackOptions(options);
     const packOptions: GUIPackOptions = { ...basePackOptions, textureAtlasIds };
     const bundle = await exportPackedBundle({ gui: guiCopies, gameObjects: gameObjectCopies }, options, packOptions);
     return bundle;
   } finally {
-    removeTemporaryLayers(temporaryLayers);
+    removeMarkedTemporaryLayers(page);
   }
 }

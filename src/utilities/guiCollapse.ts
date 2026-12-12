@@ -1,14 +1,26 @@
 /**
- * Collapses GUI nodes on export: a child that exactly covers its parent is merged into the parent to reduce the number of nodes.
- * Sprites (textured boxes) merge into textureless boxes; text merges into invisible container boxes.
+ * Collapses GUI nodes on export: a child that covers its parent is merged into the parent to reduce the number of nodes.
+ * Sprites (textured boxes) merge into textureless boxes when they cover them exactly.
+ * Text merges into unscaled invisible container boxes when its displayed bounds (size × scale) fill the container within a tolerance.
  * @packageDocumentation
  */
 
 import { isGUIBoxType, isGUIReplacedBySpine, isGUIReplacedByTemplate, isGUITextType } from "utilities/gui";
-import { addVectors, areVectorsEqual, copyVector, flipVector, vector4 } from "utilities/math";
+import { addVectors, copyVector, subVectors, vector4 } from "utilities/math";
 import { applyRotationAndScale, calculatePivotOffset } from "utilities/transform";
 
-const ALIGNMENT_TOLERANCE = 0.01;
+/**
+ * Boxes must cover their parent exactly: the merged node keeps the parent's size, so any difference would stretch the sprite.
+ * The tolerance only absorbs rounding.
+ */
+const BOX_COVER_TOLERANCE = 0.01;
+
+/**
+ * Text may differ from its container by this many units or by this share of the container size, whichever is larger.
+ * Text rendering does not depend on the container size, so the tolerance only decides how loosely a text has to fill its container to replace it.
+ */
+const TEXT_COVER_TOLERANCE_UNITS = 2;
+const TEXT_COVER_TOLERANCE_RATIO = 0.05;
 
 /**
  * The properties a collapsed text node gives to the container it is merged into.
@@ -52,44 +64,94 @@ function isGUINodeReplaced(node: GUINodeData): boolean {
 }
 
 /**
+ * Determines whether the GUI node is not scaled relative to its parent.
+ * @param node - The GUI node to check.
+ * @returns True if the node has a scale of 1, otherwise false.
+ */
+function isUnscaled(node: GUINodeData): boolean {
+  const { scale } = node;
+  return scale.x === 1 && scale.y === 1;
+}
+
+/**
  * Determines whether the GUI node is neither rotated nor scaled relative to its parent.
  * @param node - The GUI node to check.
  * @returns True if the node has identity rotation and scale, otherwise false.
  */
 function hasIdentityLocalTransformation(node: GUINodeData): boolean {
-  const { rotation, scale } = node;
-  return rotation.z === 0 && scale.x === 1 && scale.y === 1;
+  return node.rotation.z === 0 && isUnscaled(node);
 }
 
 /**
- * Determines whether the center of the child GUI node matches the center of the parent GUI node.
- * @param parent - The parent GUI node.
- * @param child - The child GUI node, which position is relative to the parent's pivot point.
- * @returns True if the centers match, otherwise false.
- */
-function isAlignedWithParent(parent: GUINodeData, child: GUINodeData): boolean {
-  const parentPivotOffset = calculatePivotOffset(parent.pivot, parent.size);
-  const childPivotOffset = calculatePivotOffset(child.pivot, child.size);
-  const flippedChildPivotOffset = flipVector(childPivotOffset);
-  const centerOffset = addVectors(child.position, parentPivotOffset, flippedChildPivotOffset);
-  return Math.abs(centerOffset.x) < ALIGNMENT_TOLERANCE && Math.abs(centerOffset.y) < ALIGNMENT_TOLERANCE;
-}
-
-/**
- * Determines whether the child exactly covers the parent and both may take part in a collapse.
+ * Determines whether both nodes may take part in a collapse at all: the child is not marked "Keep as Separate Node" and neither is replaced.
  * @param parent - The parent GUI node.
  * @param child - The child GUI node.
- * @returns True if the child covers the parent and can be merged into it, otherwise false.
+ * @returns True if the nodes may be merged, otherwise false.
  */
-function coversParent(parent: GUINodeData, child: GUINodeData): boolean {
-  return (
-    !child.fixed &&
-    !isGUINodeReplaced(parent) &&
-    !isGUINodeReplaced(child) &&
-    hasIdentityLocalTransformation(child) &&
-    areVectorsEqual(parent.size, child.size) &&
-    isAlignedWithParent(parent, child)
-  );
+function canTakePartInCollapse(parent: GUINodeData, child: GUINodeData): boolean {
+  return !child.fixed && !isGUINodeReplaced(parent) && !isGUINodeReplaced(child);
+}
+
+/**
+ * Calculates the size the child GUI node takes in its parent's space: its size multiplied by its own scale.
+ * @param node - The GUI node, not rotated relative to its parent.
+ * @returns The displayed size.
+ */
+function calculateDisplayedSize(node: GUINodeData): Vector4 {
+  const { size, scale } = node;
+  const width = Math.abs(size.x * scale.x);
+  const height = Math.abs(size.y * scale.y);
+  return vector4(width, height, 0, 0);
+}
+
+/**
+ * Calculates how far the center of the child GUI node is from the center of the parent GUI node, in the parent's space.
+ * @param parent - The parent GUI node.
+ * @param child - The child GUI node, which position is relative to the parent's pivot point.
+ * @returns The offset between the centers.
+ */
+function calculateCenterOffset(parent: GUINodeData, child: GUINodeData): Vector4 {
+  const parentPivotOffset = calculatePivotOffset(parent.pivot, parent.size);
+  const childPivotOffset = calculatePivotOffset(child.pivot, child.size);
+  const displayedChildPivotOffset = applyRotationAndScale(childPivotOffset, child.rotation.z, child.scale);
+  const childCenter = subVectors(child.position, displayedChildPivotOffset);
+  return addVectors(childCenter, parentPivotOffset);
+}
+
+/**
+ * Determines whether the difference fits the tolerance on both axes.
+ * @param difference - The difference to check.
+ * @param tolerance - The allowed difference per axis.
+ * @returns True if the difference is within the tolerance, otherwise false.
+ */
+function isWithinTolerance(difference: Vector4, tolerance: Vector4): boolean {
+  return Math.abs(difference.x) <= tolerance.x && Math.abs(difference.y) <= tolerance.y;
+}
+
+/**
+ * Determines whether the child covers the parent: same displayed size and same center, within the tolerance.
+ * @param parent - The parent GUI node.
+ * @param child - The child GUI node, not rotated relative to its parent.
+ * @param tolerance - The allowed difference per axis.
+ * @returns True if the child covers the parent, otherwise false.
+ */
+function coversParent(parent: GUINodeData, child: GUINodeData, tolerance: Vector4): boolean {
+  const displayedSize = calculateDisplayedSize(child);
+  const sizeDifference = subVectors(displayedSize, parent.size);
+  const centerOffset = calculateCenterOffset(parent, child);
+  return isWithinTolerance(sizeDifference, tolerance) && isWithinTolerance(centerOffset, tolerance);
+}
+
+/**
+ * Calculates how loosely a text has to fill the container to replace it.
+ * @param parent - The container GUI node.
+ * @returns The allowed difference per axis.
+ */
+function calculateTextCoverTolerance(parent: GUINodeData): Vector4 {
+  const { size } = parent;
+  const x = Math.max(TEXT_COVER_TOLERANCE_UNITS, size.x * TEXT_COVER_TOLERANCE_RATIO);
+  const y = Math.max(TEXT_COVER_TOLERANCE_UNITS, size.y * TEXT_COVER_TOLERANCE_RATIO);
+  return vector4(x, y, 0, 0);
 }
 
 /**
@@ -99,8 +161,11 @@ function coversParent(parent: GUINodeData, child: GUINodeData): boolean {
  * @returns True if the box child can be collapsed, otherwise false.
  */
 function canCollapseBoxWithParent(parent: GUINodeData, child: GUINodeData): boolean {
+  const tolerance = vector4(BOX_COVER_TOLERANCE, BOX_COVER_TOLERANCE, 0, 0);
   return (
-    coversParent(parent, child) &&
+    canTakePartInCollapse(parent, child) &&
+    hasIdentityLocalTransformation(child) &&
+    coversParent(parent, child, tolerance) &&
     parent.type === child.type &&
     !parent.texture &&
     ((child.visible && !!child.texture) || !child.visible)
@@ -125,20 +190,36 @@ function isTransparentContainer(node: GUINodeData): boolean {
 }
 
 /**
+ * Determines whether the text keeps the container's coordinate space intact for its siblings.
+ * The merged node takes the text's scale, so a scaled text may only be merged when it has no siblings.
+ * @param parent - The container GUI node.
+ * @param child - The text child GUI node.
+ * @returns True if the text's scale can be taken over by the container, otherwise false.
+ */
+function canTakeOverTextScale(parent: GUINodeData, child: GUINodeData): boolean {
+  const siblingCount = (parent.children?.length ?? 1) - 1;
+  return isUnscaled(child) || siblingCount === 0;
+}
+
+/**
  * Determines whether the text child can be merged into the parent container.
  * Only the first child is merged, so siblings keep drawing above the text as before.
+ * The container must not be scaled itself; the text may be (font scale), in which case its displayed size is compared.
  * @param parent - The parent GUI node.
  * @param child - The child GUI node.
  * @param childIndex - The index of the child among the parent's children.
  * @returns True if the text child can be collapsed, otherwise false.
  */
 function canCollapseTextWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number): boolean {
+  const isMergeableText = childIndex === 0 && isGUITextType(child.type) && child.enabled && child.rotation.z === 0;
+  const isMergeableContainer = isTransparentContainer(parent) && isUnscaled(parent);
+  const tolerance = calculateTextCoverTolerance(parent);
   return (
-    childIndex === 0 &&
-    isGUITextType(child.type) &&
-    child.enabled &&
-    isTransparentContainer(parent) &&
-    coversParent(parent, child)
+    isMergeableText &&
+    isMergeableContainer &&
+    canTakePartInCollapse(parent, child) &&
+    canTakeOverTextScale(parent, child) &&
+    coversParent(parent, child, tolerance)
   );
 }
 
@@ -154,9 +235,9 @@ export function canCollapseWithParent(parent: GUINodeData, child: GUINodeData, c
 }
 
 /**
- * Moves the grandchild GUI node from the collapsed child's space into the parent's space.
- * As the collapsed child has identity rotation and scale, only its position has to be applied.
- * @param collapsedChild - The child GUI node being collapsed.
+ * Moves the grandchild GUI node from the collapsed box child's space into the parent's space.
+ * The parent keeps its pivot and the collapsed box has identity rotation and scale, so only the box's position has to be applied.
+ * @param collapsedChild - The box child GUI node being collapsed.
  * @param grandchild - The grandchild GUI node to move.
  * @returns The position of the grandchild relative to the parent's pivot point.
  */
@@ -166,19 +247,19 @@ function calculateCollapsedGrandchildPosition(collapsedChild: GUINodeData, grand
 }
 
 /**
- * Moves the children of the collapsed child into the parent, at the collapsed child's place.
+ * Inserts the children of the collapsed child into the parent, at the collapsed child's place.
+ * Positions must already be expressed in the parent's space.
  * @param parent - The parent GUI node.
- * @param child - The collapsed child GUI node.
+ * @param grandchildren - The children of the collapsed child.
  * @param childIndex - The index the collapsed child had.
  */
-function adoptCollapsedChildren(parent: GUINodeData, child: GUINodeData, childIndex: number) {
-  if (child.children) {
+function adoptCollapsedChildren(parent: GUINodeData, grandchildren: GUINodeData[], childIndex: number) {
+  if (grandchildren.length) {
     if (!parent.children) {
       parent.children = [];
     }
-    for (let index = 0; index < child.children.length; index++) {
-      const grandchild = child.children[index];
-      grandchild.position = calculateCollapsedGrandchildPosition(child, grandchild);
+    for (let index = 0; index < grandchildren.length; index++) {
+      const grandchild = grandchildren[index];
       grandchild.parent = parent.id;
       parent.children.splice(childIndex + index, 0, grandchild);
     }
@@ -204,7 +285,11 @@ function collapseBoxWithParent(parent: GUINodeData, child: GUINodeData, childInd
   parent.exportable_layer = child.exportable_layer;
   parent.exportable_layer_id = child.exportable_layer_id;
   parent.exportable_layer_name = child.exportable_layer_name;
-  adoptCollapsedChildren(parent, child, childIndex);
+  const grandchildren = child.children ?? [];
+  for (const grandchild of grandchildren) {
+    grandchild.position = calculateCollapsedGrandchildPosition(child, grandchild);
+  }
+  adoptCollapsedChildren(parent, grandchildren, childIndex);
 }
 
 /**
@@ -232,20 +317,52 @@ function pickTextCollapseProperties(child: GUINodeData): Partial<GUINodeData> {
 }
 
 /**
+ * Calculates the scale of the merged text node: the container's scale combined with the text's own (font) scale.
+ * @param parent - The container GUI node.
+ * @param child - The text child GUI node.
+ * @returns The scale of the merged node.
+ */
+function calculateCollapsedTextScale(parent: GUINodeData, child: GUINodeData): Vector4 {
+  const { scale } = parent;
+  const x = scale.x * child.scale.x;
+  const y = scale.y * child.scale.y;
+  return vector4(x, y, scale.z, scale.w);
+}
+
+/**
+ * Moves the container's remaining children to the merged node's origin, which is now the text's pivot point.
+ * Siblings only exist when the text is not scaled, so a plain offset is enough.
+ * @param parent - The container GUI node, without the text child.
+ * @param child - The text child GUI node.
+ */
+function shiftSiblingsToTextPivot(parent: GUINodeData, child: GUINodeData) {
+  const siblings = parent.children ?? [];
+  for (const sibling of siblings) {
+    sibling.position = subVectors(sibling.position, child.position);
+  }
+}
+
+/**
  * Collapses a text child GUI node into its invisible container: the container becomes the text node.
- * @param parent - The parent GUI node.
+ * The merged node sits at the text's pivot point with the text's scale and size, so the text's own children keep their positions.
+ * @param parent - The parent GUI node, without the text child.
  * @param child - The text child GUI node.
  * @param childIndex - The index of the child node.
  */
 function collapseTextWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
   const position = calculateCollapsedTextPosition(parent, child);
+  const scale = calculateCollapsedTextScale(parent, child);
   const textProperties = pickTextCollapseProperties(child);
+  shiftSiblingsToTextPivot(parent, child);
   Object.assign(parent, textProperties);
   parent.position = position;
+  parent.scale = scale;
+  parent.size = copyVector(child.size);
   parent.texture = undefined;
   parent.texture_size = undefined;
   parent.slice9 = vector4(0);
-  adoptCollapsedChildren(parent, child, childIndex);
+  const grandchildren = child.children ?? [];
+  adoptCollapsedChildren(parent, grandchildren, childIndex);
 }
 
 /**

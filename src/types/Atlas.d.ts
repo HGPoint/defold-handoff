@@ -96,3 +96,8 @@ type AtlasExtractionCounts = {
 type AtlasExtractionReport = AtlasExtractionCounts & {
   atlas: WithNull<ComponentSetNode>,
 }
+
+type LayerCloneResult = {
+  report: AtlasExtractionReport,
+  clones: SceneNode[],
+}

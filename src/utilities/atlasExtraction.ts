@@ -1,13 +1,14 @@
 /**
- * Pulls an atlas out of GUI components: every sprite they already use is copied from its atlas into a new atlas and its instances are moved to the copy,
- * and every graphic inside them (vectors, shapes, groups of shapes, image or gradient rectangles and frame backgrounds) becomes a sprite of the new atlas,
- * with an instance of that sprite taking the graphic's place.
+ * Pulls an atlas out of GUI components: every sprite they already use is copied from its atlas into a new atlas,
+ * and every graphic inside them (vectors, shapes, groups of shapes, image or gradient rectangles and frame backgrounds) becomes a sprite of the new atlas.
+ * By default the GUI is left as it is. When asked to (the generated-atlas export, on temporary copies), the GUI is switched to the new atlas:
+ * sprite instances are moved to the copies and each graphic is replaced by an instance of its sprite.
  * @packageDocumentation
  */
 
 import { createAtlasLayer, createSpriteLayer, packSpritesBySize } from "utilities/atlas";
 import { convertLayerNameToSpriteName, createGraphicKey, groupByKey, hashBytes, hasNonPlainVisuals, resolveMovedInstanceName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
-import { copyMissingPluginData } from "utilities/exportCopies";
+import { copyMissingPluginData, removeTemporaryLayers } from "utilities/exportCopies";
 import { findMainFigmaComponent, isFigmaBox, isFigmaSceneNode, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaRectangle, isFigmaSlice, isFigmaSlot, isFigmaText, isLayerSprite } from "utilities/figma";
 import { isSlice9PlaceholderLayer, isSlice9ServiceLayer } from "utilities/slice9";
 import { parseSpriteName } from "utilities/spriteName";
@@ -43,6 +44,20 @@ type ExtractionCollection = {
 type PullAtlasOptions = {
   atlasName?: string,
   followInstances?: boolean,
+  switchesLayersToAtlas?: boolean,
+}
+
+type GraphicStandIns = {
+  layers: SceneNode[],
+  temporaryLayers: SceneNode[],
+}
+
+type AtlasSprites = {
+  graphicGroups: GraphicData[][],
+  copies: ComponentNode[],
+  copyNames: string[],
+  graphicSprites: ComponentNode[],
+  graphicSpriteNames: string[],
 }
 
 const SHAPE_TYPES: readonly NodeType[] = [ "VECTOR", "ELLIPSE", "POLYGON", "STAR", "LINE", "BOOLEAN_OPERATION" ];
@@ -350,12 +365,11 @@ async function collectGroupGraphics(group: GroupNode, collection: ExtractionColl
 }
 
 /**
- * Copies the frame's own visuals to a new rectangle placed as the frame's bottom layer, stretched to it, and clears them from the frame.
- * The rectangle is then pulled out like any other graphic.
- * @param frame - The frame whose background is moved.
+ * Creates a rectangle on the current page with the frame's own visuals (fills, strokes, effects, corners) and size. The frame is left as it is.
+ * @param frame - The frame whose background is copied.
  * @returns The background rectangle.
  */
-function moveBackgroundToRectangle(frame: FrameNode | ComponentNode): RectangleNode {
+function createBackgroundRectangle(frame: FrameNode | ComponentNode): RectangleNode {
   const rectangle = figma.createRectangle();
   rectangle.name = `${frame.name}_bg`;
   rectangle.resize(frame.width, frame.height);
@@ -379,6 +393,17 @@ function moveBackgroundToRectangle(frame: FrameNode | ComponentNode): RectangleN
   rectangle.bottomRightRadius = frame.bottomRightRadius;
   rectangle.bottomLeftRadius = frame.bottomLeftRadius;
   rectangle.cornerSmoothing = frame.cornerSmoothing;
+  return rectangle;
+}
+
+/**
+ * Copies the frame's own visuals to a new rectangle placed as the frame's bottom layer, stretched to it, and clears them from the frame.
+ * The rectangle is then pulled out like any other graphic.
+ * @param frame - The frame whose background is moved.
+ * @returns The background rectangle.
+ */
+function moveBackgroundToRectangle(frame: FrameNode | ComponentNode): RectangleNode {
+  const rectangle = createBackgroundRectangle(frame);
   frame.insertChild(0, rectangle);
   if (frame.layoutMode !== "NONE") {
     rectangle.layoutPositioning = "ABSOLUTE";
@@ -595,6 +620,41 @@ function groupMaskedContent(container: FrameNode | ComponentNode): GroupNode {
 }
 
 /**
+ * Copies a masked frame or component to the current page, shown, so its content can be grouped and rendered without changing the original.
+ * @param container - The frame or component with masked graphics.
+ * @returns The temporary copy.
+ */
+function copyMaskedContainer(container: FrameNode | ComponentNode): FrameNode | ComponentNode {
+  const copy = container.clone();
+  figma.currentPage.appendChild(copy);
+  copy.visible = true;
+  return copy;
+}
+
+/**
+ * Turns frame backgrounds and masked content into layers that can be rendered as graphics. When the GUI is switched to the atlas,
+ * this is done in place (backgrounds move to rectangles inside the frames, masked content is grouped). Otherwise it is done on temporary
+ * layers (background rectangles and copies of the masked frames on the current page), to be removed once the sprites are made.
+ * @param collection - The collected graphics.
+ * @param switchesLayersToAtlas - Whether the GUI is switched to the atlas.
+ * @returns The layers to render as graphics, and the temporary layers to remove afterwards.
+ */
+function createGraphicStandIns(collection: ExtractionCollection, switchesLayersToAtlas: boolean): GraphicStandIns {
+  let standIns: GraphicStandIns;
+  if (switchesLayersToAtlas) {
+    const maskedGroups = collection.maskedContainers.map(groupMaskedContent);
+    const backgroundRectangles = collection.backgrounds.map(moveBackgroundToRectangle);
+    standIns = { layers: [ ...backgroundRectangles, ...maskedGroups ], temporaryLayers: [] };
+  } else {
+    const maskedCopies = collection.maskedContainers.map(copyMaskedContainer);
+    const maskedGroups = maskedCopies.map(groupMaskedContent);
+    const backgroundRectangles = collection.backgrounds.map(createBackgroundRectangle);
+    standIns = { layers: [ ...backgroundRectangles, ...maskedGroups ], temporaryLayers: [ ...backgroundRectangles, ...maskedCopies ] };
+  }
+  return standIns;
+}
+
+/**
  * Identifies every graphic; graphics that render nothing are dropped.
  * @param layers - The graphic layers.
  * @returns The identified graphics.
@@ -707,15 +767,14 @@ async function moveSpriteInstances(sources: SpriteSource[], copies: ComponentNod
 }
 
 /**
- * Prepares the graphics for the atlas: masked content is grouped, frame backgrounds are moved to rectangles, every graphic is identified,
+ * Prepares the graphics for the atlas: every graphic (and background or masked stand-in) is identified,
  * and identical graphics are grouped to share one sprite.
  * @param collection - The collected graphics.
+ * @param standInLayers - The layers standing in for frame backgrounds and masked content.
  * @returns The groups of identical graphics.
  */
-async function prepareGraphicGroups(collection: ExtractionCollection): Promise<GraphicData[][]> {
-  const maskedGroups = collection.maskedContainers.map(groupMaskedContent);
-  const backgroundRectangles = collection.backgrounds.map(moveBackgroundToRectangle);
-  const layers = [ ...backgroundRectangles, ...collection.graphics, ...maskedGroups ];
+async function prepareGraphicGroups(collection: ExtractionCollection, standInLayers: SceneNode[]): Promise<GraphicData[][]> {
+  const layers = [ ...standInLayers, ...collection.graphics ];
   const graphics = await identifyGraphics(layers);
   const groups = groupByKey(graphics, graphic => graphic.key);
   return groups;
@@ -760,32 +819,53 @@ function createPulledAtlas(sprites: ComponentNode[], roots: SceneNode[], atlasNa
 }
 
 /**
- * Pulls an atlas out of GUI components. Every sprite they use is copied into the new atlas and its instances are moved to the copy;
- * every graphic becomes a sprite of the new atlas (identical graphics share one sprite).
+ * Makes the sprites of the new atlas: a copy of each sprite in use, then one sprite for each group of identical graphics.
+ * The temporary stand-in layers are removed once the sprites are made, even if a step fails.
+ * @param spriteSources - The sprites in use, with their instances.
+ * @param collection - The collected graphics.
+ * @param standIns - The stand-ins for frame backgrounds and masked content.
+ * @returns The sprite copies and graphic sprites with their names, and the graphic groups they were made from.
+ */
+async function createAtlasSprites(spriteSources: SpriteSource[], collection: ExtractionCollection, standIns: GraphicStandIns): Promise<AtlasSprites> {
+  try {
+    const graphicGroups = await prepareGraphicGroups(collection, standIns.layers);
+    const sourceNames = spriteSources.map(source => parseSpriteName(source.component.name));
+    const graphicNames = graphicGroups.map(([ first ]) => convertLayerNameToSpriteName(first.layer.name));
+    const spriteNames = resolveUniqueNames([ ...sourceNames, ...graphicNames ]);
+    const copyNames = spriteNames.slice(0, spriteSources.length);
+    const graphicSpriteNames = spriteNames.slice(spriteSources.length);
+    const copies = spriteSources.map((source, index) => copySprite(source.component, copyNames[index]));
+    const graphicSprites = graphicGroups.map(([ first ], index) => createSpriteFromGraphic(first.layer, graphicSpriteNames[index]));
+    return { graphicGroups, copies, copyNames, graphicSprites, graphicSpriteNames };
+  } finally {
+    removeTemporaryLayers(standIns.temporaryLayers);
+  }
+}
+
+/**
+ * Pulls an atlas out of GUI components. Every sprite they use is copied into the new atlas and every graphic becomes a sprite of it
+ * (identical graphics share one sprite). The GUI is left as it is, unless asked to switch it to the atlas: then sprite instances move to the copies
+ * and graphics are replaced by instances of their sprites.
  * @param roots - The selected GUI layers or game objects: frames, components, instances or graphics.
- * @param options - The atlas name (by default the name of the single GUI component, otherwise "atlas"), and whether instances are followed into
- * their main components (only the variant in use), so that every graphic ends up in the atlas. Off for temporary export copies, where changing the
- * main components would change the document.
+ * @param options - The atlas name (by default the name of the single GUI component, otherwise "atlas"); whether instances are followed into
+ * their main components (only the variant in use), so that every graphic ends up in the atlas (off for temporary export copies, where switching
+ * the main components would change the document); and whether the GUI is switched to the atlas (only for temporary export copies).
  * @returns The report of what was done.
  */
 export async function pullAtlasOutOfGUI(roots: SceneNode[], options: PullAtlasOptions = {}): Promise<AtlasExtractionReport> {
-  const { atlasName, followInstances = true } = options;
+  const { atlasName, followInstances = true, switchesLayersToAtlas = false } = options;
   const collection = await collectGraphics(roots, followInstances);
   const spriteSources = await resolveSpriteSources(collection.spriteInstances);
-  const graphicGroups = await prepareGraphicGroups(collection);
-  const sourceNames = spriteSources.map(source => parseSpriteName(source.component.name));
-  const graphicNames = graphicGroups.map(([ first ]) => convertLayerNameToSpriteName(first.layer.name));
-  const spriteNames = resolveUniqueNames([ ...sourceNames, ...graphicNames ]);
-  const copyNames = spriteNames.slice(0, spriteSources.length);
-  const graphicSpriteNames = spriteNames.slice(spriteSources.length);
-  const copies = spriteSources.map((source, index) => copySprite(source.component, copyNames[index]));
-  const graphicSprites = graphicGroups.map(([ first ], index) => createSpriteFromGraphic(first.layer, graphicSpriteNames[index]));
+  const standIns = createGraphicStandIns(collection, switchesLayersToAtlas);
+  const { graphicGroups, copies, copyNames, graphicSprites, graphicSpriteNames } = await createAtlasSprites(spriteSources, collection, standIns);
   const sprites = [ ...copies, ...graphicSprites ];
   let atlas: WithNull<ComponentSetNode> = null;
   let moveCounts: ReplacementCounts = { replacedCount: 0, failedCount: 0 };
   let replaceCounts: ReplacementCounts = { replacedCount: 0, failedCount: 0 };
   if (sprites.length) {
     atlas = createPulledAtlas(sprites, roots, atlasName);
+  }
+  if (atlas && switchesLayersToAtlas) {
     moveCounts = await moveSpriteInstances(spriteSources, copies, copyNames);
     replaceCounts = replaceGraphics(graphicGroups, graphicSprites, graphicSpriteNames);
   }

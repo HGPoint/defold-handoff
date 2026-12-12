@@ -99,19 +99,30 @@ The trimmed copy remembers its borders. Turn it into a sprite with **Create Atla
 
 ### Pull an atlas out of a GUI component or game object
 
-Select any GUI node or game object and click **Pull Out Atlas** in the tools. Everything it draws ends up in one new atlas placed next to it:
+Select any GUI node or game object and click **Pull Out Atlas** in the tools. Everything it draws ends up in one new atlas placed next to it. The GUI itself is not changed: it keeps using its current sprites and graphics.
 
-- **Sprites it already uses** are copied from their atlases into the new atlas, with their sprite settings, and every instance is switched to the copy. Instances named after their sprite follow a rename. The original atlases stay as they are, so other GUIs keep using them. Sprites inside slice 9 placeholders and masked content move too.
-- **Graphics** become new sprites, and an instance of the sprite takes each graphic's place.
+- **Sprites it already uses** are copied from their atlases into the new atlas, with their sprite settings. The original atlases stay as they are. Sprites inside slice 9 placeholders and masked content are copied too.
+- **Graphics** become new sprites.
 
 
 - **What you select:** a frame or component (its whole content), a component instance (what it shows: its main component, only the variant in use, and any instances swapped inside it), or a single graphic such as a vector, group or image rectangle. Only sprites the selection actually shows are moved; other variants and sprites swapped away are left out.
 - **What counts as a graphic:** vectors and shapes; groups made only of shapes (one sprite per group); rectangles with an image or gradient fill, a stroke, an effect or rounded corners; frame backgrounds that aren't a plain square colour; and masked content without auto layout (flattened into one sprite).
-- **Nested components** are followed into their main components, so every instance of them gets the sprites. Library components can't be changed and are skipped.
+- **Nested components** are followed into their main components, so their graphics end up in the atlas too. Library components are skipped.
 - **Hidden layers** (disabled nodes) and everything inside them are left out, so the atlas holds only what is shown. Layers named with the skip prefix keep the prefix, and graphics inside them are pulled out too.
 - Identical graphics share one sprite. The atlas is named after the selection, placed next to it and packed by size. One **Ctrl+Z** undoes everything.
 
-Text, plain square colour boxes and slices stay as they are. The notification says how many sprites were made, how many were moved from other atlases and what was skipped.
+Text, plain square colour boxes and slices stay as they are. The notification says how many sprites were made, how many were copied from other atlases and what was skipped. To export a GUI that uses such an atlas without changing the file, use **Export Bundle (Vectors as Sprites)**.
+
+### Clone a GUI component or game object with its own atlas
+
+Select GUI nodes or game objects and click **Clone With Atlas** to make standalone copies that no longer depend on the originals:
+
+- Each clone is placed to the right of its original and keeps its name and settings. Rename it yourself if you need to.
+- Every component instance inside the clone is detached, so later edits to those components don't reach it. Sprite instances stay instances.
+- One new atlas is pulled out of the clones, the same way as **Pull Out Atlas** does it, and the clones are switched to it. The atlas is placed next to the clones and named like a pulled-out atlas, which can be the same name as the clone.
+- The originals and their atlases are not changed. One **Ctrl+Z** undoes everything.
+
+For a normal copy that keeps its components and atlases, copy and paste the layer in Figma.
 
 ### Keep atlases tidy
 

@@ -6,6 +6,13 @@
 import { isFigmaComponentSet } from "utilities/figma";
 
 /**
+ * The plugin data key that marks a layer as a temporary export layer, so a copy left behind by an interrupted export
+ * (the plugin closed, an error before clean-up) can still be found and removed. Copies sit on top of their originals
+ * with the same name, so a leftover copy looks like the original GUI changed.
+ */
+const TEMPORARY_LAYER_KEY = "defoldTemporaryExportLayer";
+
+/**
  * Resolves where the copy of the layer is placed: next to the layer, or next to its component set for a variant
  * (a copy inside the set would become a conflicting variant). Copies stay in the same section, so they keep its export context.
  * @param layer - The layer to copy.
@@ -39,12 +46,20 @@ export function copyMissingPluginData(original: SceneNode, copy: SceneNode) {
 }
 
 /**
- * Creates a temporary copy of the layer with the same name and export settings, placed beside it.
+ * Marks the layer as a temporary export layer.
+ * @param layer - The temporary layer.
+ */
+export function markTemporaryLayer(layer: SceneNode) {
+  layer.setPluginData(TEMPORARY_LAYER_KEY, "true");
+}
+
+/**
+ * Creates a copy of the layer with the same name and export settings, placed beside it in the same container.
  * In auto layout the copy is positioned absolutely, so the original layout does not move.
  * @param layer - The layer to copy.
  * @returns The copy.
  */
-export function createExportCopy<TLayer extends SceneNode>(layer: TLayer): TLayer {
+export function createLayerCopy<TLayer extends SceneNode>(layer: TLayer): TLayer {
   const copy = layer.clone() as TLayer;
   const container = resolveCopyContainer(layer);
   if (container) {
@@ -55,6 +70,17 @@ export function createExportCopy<TLayer extends SceneNode>(layer: TLayer): TLaye
   }
   copy.name = layer.name;
   copyMissingPluginData(layer, copy);
+  return copy;
+}
+
+/**
+ * Creates a temporary copy of the layer with the same name and export settings, placed beside it, and marks it as temporary.
+ * @param layer - The layer to copy.
+ * @returns The copy.
+ */
+export function createExportCopy<TLayer extends SceneNode>(layer: TLayer): TLayer {
+  const copy = createLayerCopy(layer);
+  markTemporaryLayer(copy);
   return copy;
 }
 
@@ -75,6 +101,26 @@ export function createExportCopies(layers: SceneNode[]): Map<string, SceneNode> 
 }
 
 /**
+ * Collects the ids of the container's children, to tell later which children were added.
+ * @param container - The container.
+ * @returns The ids of its children.
+ */
+export function collectChildIds(container: ChildrenMixin): Set<string> {
+  const ids = container.children.map(child => child.id);
+  return new Set(ids);
+}
+
+/**
+ * Finds the children added to the container since its child ids were collected.
+ * @param container - The container.
+ * @param previousIds - The ids of its children before.
+ * @returns The added children.
+ */
+export function findAddedChildren(container: ChildrenMixin, previousIds: Set<string>): SceneNode[] {
+  return container.children.filter(child => !previousIds.has(child.id));
+}
+
+/**
  * Removes temporary layers that still exist.
  * @param layers - The temporary layers to remove.
  */
@@ -84,4 +130,13 @@ export function removeTemporaryLayers(layers: SceneNode[]) {
       layer.remove();
     }
   });
+}
+
+/**
+ * Removes every temporary export layer on the page, including ones left behind by an interrupted export.
+ * @param page - The page.
+ */
+export function removeMarkedTemporaryLayers(page: PageNode) {
+  const layers = page.findAllWithCriteria({ pluginData: { keys: [ TEMPORARY_LAYER_KEY ] } });
+  removeTemporaryLayers(layers);
 }

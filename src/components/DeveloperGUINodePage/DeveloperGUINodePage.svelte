@@ -186,6 +186,7 @@
         <ActionButton label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
       {/if}
       <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
+      <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
       <ActionButton label="Clear GUI Settings" action="removeGUI" />
     </Actions>
     <Actions title="Export" collapseKey="guiNodeActionsCollapsed">

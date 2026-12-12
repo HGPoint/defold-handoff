@@ -13,6 +13,7 @@ import { GUI_ATLASES_EXTRACT_PIPELINE } from "utilities/gui";
 import { packGUI } from "utilities/guiExport";
 import { extractUsedSpriteData } from "utilities/sprite";
 import { pullAtlasOutOfGUI } from "utilities/atlasExtraction";
+import { cloneLayersWithAtlas } from "utilities/layerClone";
 import { fixAtlasSprites, updateSprite, updateSpriteSharedSettings } from "utilities/atlasSprite";
 import { pullSpriteNames } from "utilities/spriteRename";
 import { runTransformPipelines } from "utilities/transformPipeline";
@@ -238,8 +239,8 @@ export function fixSprites(sprites: ComponentNode[]): void {
 
 /**
  * Pulls an atlas out of the selected GUI layers or game objects: every graphic inside them, including inside nested component instances
- * (through their main components and all variants), becomes a sprite of a new atlas and is replaced by a sprite instance.
- * The whole operation is a single undo step.
+ * (through their main components, only the variant in use), becomes a sprite of a new atlas, and the sprites they use are copied into it.
+ * The selected layers are left as they are. The whole operation is a single undo step.
  * @param layers - The selected layers.
  * @returns The report of what was done.
  */
@@ -249,4 +250,19 @@ export async function pullAtlasOutOfGUILayers(layers: SceneNode[]) {
   const report = await pullAtlasOutOfGUI(uniqueLayers);
   figma.commitUndo();
   return report;
+}
+
+/**
+ * Clones the selected GUI layers or game objects with their own atlas: each clone, placed beside its original with the same name,
+ * has its component instances detached and uses a new atlas holding its sprites and graphics. The originals are left as they are.
+ * The whole operation is a single undo step.
+ * @param layers - The selected layers.
+ * @returns The clones and the report of the atlas pull-out.
+ */
+export async function cloneWithAtlas(layers: SceneNode[]): Promise<LayerCloneResult> {
+  const uniqueLayers = [ ...new Map(layers.map(layer => [ layer.id, layer ])).values() ];
+  figma.commitUndo();
+  const result = await cloneLayersWithAtlas(uniqueLayers);
+  figma.commitUndo();
+  return result;
 }

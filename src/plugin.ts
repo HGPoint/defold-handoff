@@ -4,7 +4,7 @@
  */
 
 import config from "config/config.json";
-import { addSprites, copyAtlases, createAtlas, exportAtlases, exportGameCollectionAtlases, exportGUIAtlases, fitAtlases, fixAtlases, fixSprites, pullAtlasOutOfGUILayers, pullSpriteNamesFromAtlases, removeAtlases, sortAtlasesAlphabetically, sortAtlasesBySize, tryExtractSprite, tryRestoreAtlases, updateAtlas, updateAtlases, updateAtlasSprite, updateAtlasSprites } from "handoff/atlas";
+import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, exportGameCollectionAtlases, exportGUIAtlases, fitAtlases, fixAtlases, fixSprites, pullAtlasOutOfGUILayers, pullSpriteNamesFromAtlases, removeAtlases, sortAtlasesAlphabetically, sortAtlasesBySize, tryExtractSprite, tryRestoreAtlases, updateAtlas, updateAtlases, updateAtlasSprite, updateAtlasSprites } from "handoff/atlas";
 import { BUNDLE_EXPORT_PRESETS, exportBundleWithOptions } from "handoff/bundle";
 import { copyGameCollection, exportGameCollections, fixGameObjects, removeGameObjects, updateGameObject } from "handoff/gameCollection";
 import { copyGUI, copyGUIScheme, exportGUI, fixGUI, logGUI, removeGUI, resetGUIOverrides, resizeGUIToScreen, tryFixGUIText, tryForceGUIChildrenOnScreen, tryMatchGUINodeToGUIChild, tryMatchGUINodeToGUIParent, updateGUI, updateGUINode } from "handoff/gui";
@@ -288,6 +288,8 @@ function processUIMessage(message: PluginMessage): void {
     onCopyAtlases();
   } else if (type === "pullAtlasOutOfGUI") {
     onPullAtlasOutOfGUI();
+  } else if (type === "cloneWithAtlas") {
+    onCloneWithAtlas();
   } else if (type === "updateSprite" && data?.sprite) {
     onUpdateSprite(data.sprite);
   } else if (type === "updateSprites" && data?.spritesSettings) {
@@ -796,6 +798,21 @@ function onAtlasPulledOutOfGUI(report: AtlasExtractionReport): void {
   const message = formatAtlasExtractionMessage(report);
   updateSelection();
   figma.notify(message);
+}
+
+function onCloneWithAtlas(): void {
+  const layers = pickNodesFromSelectionData(SELECTION);
+  cloneWithAtlas(layers)
+    .then(onClonedWithAtlas)
+    .catch(processError);
+}
+
+function onClonedWithAtlas(result: LayerCloneResult): void {
+  const { report, clones } = result;
+  const message = formatAtlasExtractionMessage(report);
+  selectFigmaLayers(clones, true);
+  updateSelection();
+  figma.notify(`Cloned. ${message}`);
 }
 
 function onUpdateSprite(data: PluginSpriteData): void {
