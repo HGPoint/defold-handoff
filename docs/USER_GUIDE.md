@@ -69,8 +69,6 @@ When the two scales differ, GUI, collection and clipboard exports are scaled by 
 
 Screen Size is in target units, so for a 1136 × 640 design drawn at 1x and a 2x target, set it to 2272 × 1280. **Resize to Screen** sizes frames in design units.
 
-**Purge Unused Plugin Data** cleans up leftover settings from component instances that have since been deleted. Run it occasionally on large, long-lived files; it does not touch anything you can see.
-
 ## Atlases
 
 An atlas is a sheet of images (sprites) the game loads together. In Figma, an atlas is a component set on a checkered background; each sprite is one component inside it. You use sprites in your designs by placing instances of those components, and the plugin then knows which atlas and image each element uses.
@@ -111,7 +109,7 @@ Select any GUI node or game object and click **Pull Out Atlas** in the tools. Ev
 - **Hidden layers** (disabled nodes) and everything inside them are left out, so the atlas holds only what is shown. Layers named with the skip prefix keep the prefix, and graphics inside them are pulled out too.
 - Identical graphics share one sprite. The atlas is named after the selection, placed next to it and packed by size. One **Ctrl+Z** undoes everything.
 
-Text, plain square colour boxes and slices stay as they are. The notification says how many sprites were made, how many were copied from other atlases and what was skipped. To export a GUI that uses such an atlas without changing the file, use **Export Bundle (Vectors as Sprites)**.
+Text, plain square colour boxes and slices stay as they are. The notification says how many sprites were made, how many were copied from other atlases and what was skipped. To export a GUI that uses such an atlas without changing the file, use **Export Bundle** with **Vectors as Sprites** turned on.
 
 ### Clone a GUI component or game object with its own atlas
 
@@ -130,7 +128,7 @@ For a normal copy that keeps its components and atlases, copy and paste the laye
 | --- | --- |
 | Tidy Up Atlas | Repairs sprite names, locks sprite contents so they aren't moved by accident, and trims each sprite to its visible area |
 | Sort Sprites by Size | Packs sprites as tightly as possible, biggest first, and shrinks the atlas to fit |
-| Sort Sprites by Name | Lays sprites out in rows in name order, keeping the atlas width |
+| Sort Sprites by Name | Lays sprites out in rows in name order, keeping the atlas width, and puts them in the same order in the layers panel |
 | Fit Atlas | Resizes the atlas to fit its sprites, without moving them |
 | Copy Atlas | Makes a duplicate atlas next to the original |
 | Mark as Atlas | Turns a selected component set back into an atlas, for example after its atlas settings were removed |
@@ -176,7 +174,7 @@ Put atlases inside a Figma section, select the section, and set how they export 
 
 To tidy the atlases inside a section (any mode, one or several sections selected):
 
-- **Sort Atlases by Name** packs the atlases as tightly as possible while keeping name order: each atlas goes to the highest free spot, so smaller atlases fill the gaps beside bigger ones. Numbers sort by value, so `icons2` comes before `icons10`.
+- **Sort Atlases by Name** packs the atlases as tightly as possible while keeping name order: each atlas goes to the highest free spot, so smaller atlases fill the gaps beside bigger ones. Numbers sort by value, so `icons2` comes before `icons10`. The atlases are put in the same order in the layers panel; other layers in the section keep their places.
 - **Pack Atlases Tightly** packs them as tightly as possible, biggest first, regardless of their names. Use it when the section should take up the least space.
 
 Both leave 100 px around and between atlases, and resize the section to fit. Other layers in the section aren't moved, but the section never shrinks over them.
@@ -217,7 +215,7 @@ Under **Export Settings** you decide how an element is exported, not how it look
 
 | Setting | Effect |
 | --- | --- |
-| Don't Export | The element and everything inside it are left out |
+| Don't Export | The element and everything inside it are left out. While it is on, the page shows only this option |
 | Skip Node, Keep Children | The element itself is left out, but its children are kept and moved up to its parent. Same as starting the layer name with the skip prefix |
 | On Screen | The element is placed where it sits on the game screen, rather than relative to its frame's centre |
 | Keep as Separate Node | Keeps the element as its own node. Normally, a node that exactly overlaps its parent and adds nothing is merged into it to keep the scene lean: a sprite into a frame without its own image, or a text into an invisible frame of the same size when the text is the frame's bottom layer (the frame takes the text's alignment) |
@@ -250,14 +248,19 @@ Under **Export Settings** you decide how an element is exported, not how it look
 | --- | --- |
 | Export GUI | A `.gui` file, or a zip when several scenes are selected |
 | Export Used Atlases | Only the atlases this GUI uses |
-| Export Bundle | A zip with the GUI plus every atlas and image it uses, in project folders, ready to drop into the Defold project |
-| Export Bundle (Used Sprites Only) | The same, but each atlas holds only the sprites this GUI actually uses |
-| Export Bundle (Vectors as Sprites) | Like Export Bundle, but with a single atlas, named after the exported node, made just for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. No other atlas is exported. Nodes that export their variants get the sprites of every exported variant in that atlas too. It works like **Pull Out Atlas** on a temporary copy, so the Figma file is not changed. Graphics inside nested components are converted only if you pulled them out of the component before |
 | Copy GUI | The selected node and its children on the clipboard, to paste into an open Defold GUI (see "Pasting into Defold") |
-| Export Bundle (Skip Templates) | Like Export Bundle, but no template files are written; template nodes reference the files the game already has |
 | Copy Node Ids (Lua) | A short Lua table listing the node ids, for developers to paste into a script |
 
-**Custom Export**, below the export buttons, lets you pick the options yourself: include atlases or not, used sprites only, vectors as sprites, inline templates (templates become part of each GUI), write template files or not, and all text as sprites. Click **Export Bundle with These Options**. The choices are remembered until the plugin is closed. Game Designer Mode has the same section without the template and text options.
+**Bundle Export**, below the export buttons, exports a zip with the GUI plus every atlas and image it uses, in project folders, ready to drop into the Defold project. Pick the options, then click **Export Bundle**. The defaults give a plain bundle: all atlases included, template files written, text kept as text. The options are:
+
+- **Include Atlases** — put the atlases the GUI uses in the bundle.
+- **Used Sprites Only** — each atlas holds only the sprites this GUI actually uses.
+- **Vectors as Sprites** — a single atlas, named after the exported node, is made just for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. No other atlas is exported. Nodes that export their variants get the sprites of every exported variant in that atlas too. It works like **Pull Out Atlas** on a temporary copy, so the Figma file is not changed. Graphics inside nested components are converted only if you pulled them out of the component before.
+- **Inline Templates** — templates become part of each GUI instead of separate template files.
+- **Write Template Files** — off: no template files are written; template nodes reference the files the game already has.
+- **All Text as Sprites** — every text node is exported as a sprite.
+
+The choices are remembered until the plugin is closed. Game Designer Mode has the same section without the template and text options.
 
 #### After a template is exported
 
@@ -334,7 +337,7 @@ Game Designer Mode turns a Figma layout, such as a level, a map or a board, into
 
 | Setting | Effect |
 | --- | --- |
-| Don't Export | The object and everything inside it are left out |
+| Don't Export | The object and everything inside it are left out. While it is on, the page shows only this option |
 | Skip Node, Keep Children | The object itself is left out; its children are kept |
 | Wrap in Own Game Object | Wraps a sprite or label in its own game object, so it can be moved and scripted on its own |
 | Depth Layer | A whole number that puts objects in front of or behind each other. Higher numbers are drawn on top |
@@ -354,9 +357,6 @@ Game Designer Mode turns a Figma layout, such as a level, a map or a board, into
 | Clear Game Object Settings | Removes all plugin settings from the selected objects |
 | Export Collection | A `.collection` file, or a zip for several |
 | Export Used Atlases | Only the atlases the collection uses |
-| Export Bundle | A zip with the collection and every atlas and image it uses |
-| Export Bundle (Used Sprites Only) | The same, but each atlas holds only the sprites the collection actually uses |
-| Export Bundle (Vectors as Sprites) | The same, but with a single atlas generated for this export: every shown sprite moves to it, and the collection's vectors, shapes, image rectangles and frame backgrounds become its sprites. The Figma file is not changed |
 | Copy Collection | The selected object on the clipboard, as Defold collection text |
 
 Atlases are created and exported here the same way as in the other modes.

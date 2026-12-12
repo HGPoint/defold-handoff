@@ -6,7 +6,7 @@ type UIData = {
   resetScroll: boolean,
   slice9EditorShown?: boolean,
   bundleExportOptions?: BundleExportOptions,
-  customExportCollapsed?: boolean,
+  bundleExportCollapsed?: boolean,
   slice9TrimCollapsed?: boolean,
 
   guiNodePropertiesCollapsed?: boolean,

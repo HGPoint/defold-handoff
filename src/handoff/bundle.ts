@@ -3,7 +3,6 @@
  * @packageDocumentation
  */
 
-import config from "config/config.json";
 import { exportGameCollectionAtlases, exportGUIAtlases } from "handoff/atlas";
 import { exportGameCollections } from "handoff/gameCollection";
 import { exportGUI } from "handoff/gui";
@@ -17,16 +16,6 @@ type BundleLayers = {
   gui: Exclude<ExportableLayer, SliceLayer>[],
   gameObjects: Exclude<ExportableLayer, SliceLayer>[],
 }
-
-/**
- * The bundle export presets behind the export buttons.
- */
-export const BUNDLE_EXPORT_PRESETS: Record<"standard" | "usedSpritesOnly" | "vectorsAsSprites" | "skipTemplates", BundleExportOptions> = {
-  standard: { ...config.defaultBundleExportOptions },
-  usedSpritesOnly: { ...config.defaultBundleExportOptions, usedSpritesOnly: true },
-  vectorsAsSprites: { ...config.defaultBundleExportOptions, vectorsAsSprites: true },
-  skipTemplates: { ...config.defaultBundleExportOptions, writeTemplateFiles: false },
-};
 
 /**
  * Exports the atlases of a bundle, if the options include them.
@@ -80,45 +69,6 @@ async function exportPlainBundle(layers: BundleLayers, options: BundleExportOpti
 }
 
 /**
- * Exports a bundle with the given options: which atlases go in, whether vectors become sprites of a generated atlas,
- * whether template files are written or inlined, and whether all GUI text becomes sprites.
- * @param layers - The GUI node layers and game object layers to export.
- * @param options - The bundle export options.
- * @returns The serialized bundle data.
- */
-export async function exportBundleWithOptions(layers: BundleLayers, options: BundleExportOptions): Promise<BundleData> {
-  const bundle = options.vectorsAsSprites ? await exportGeneratedAtlasBundle(layers, options) : await exportPlainBundle(layers, options);
-  return bundle;
-}
-
-/**
- * Exports a bundle containing serialized GUI data, game collection data, and corresponding atlases.
- * @param layers - The GUI node layers and game object layers to export.
- * @returns The serialized bundle data.
- */
-export async function exportBundle(layers: BundleLayers): Promise<BundleData> {
-  return await exportBundleWithOptions(layers, BUNDLE_EXPORT_PRESETS.standard);
-}
-
-/**
- * Exports a bundle in which each atlas holds only the sprites the exported layers use.
- * @param layers - The GUI node layers and game object layers to export.
- * @returns The serialized bundle data.
- */
-export async function exportBareBundle(layers: BundleLayers): Promise<BundleData> {
-  return await exportBundleWithOptions(layers, BUNDLE_EXPORT_PRESETS.usedSpritesOnly);
-}
-
-/**
- * Exports a bundle without writing template files: template nodes reference the files the game already has.
- * @param layers - The GUI node layers and game object layers to export.
- * @returns The serialized bundle data.
- */
-export async function exportBundleWithoutTemplates(layers: BundleLayers): Promise<BundleData> {
-  return await exportBundleWithOptions(layers, BUNDLE_EXPORT_PRESETS.skipTemplates);
-}
-
-/**
  * Picks the copies of the layers, in the same order.
  * @param layers - The original layers.
  * @param copies - The copies by original layer id.
@@ -159,9 +109,10 @@ async function pullGeneratedAtlas(copiedLayers: SceneNode[], atlasName: string, 
  * component variants that still use other atlases don't bring them in (dynamic atlases, such as text sprites, still are). Nodes that export their variants
  * are moved to temporary copies of their component sets, whose exported variants are pulled out too, so every exported variant uses the generated atlas.
  * @param layers - The GUI node layers and game object layers to export.
+ * @param options - The bundle export options.
  * @returns The serialized bundle data, including the generated atlas.
  */
-export async function exportGeneratedAtlasBundle(layers: BundleLayers, options: BundleExportOptions = BUNDLE_EXPORT_PRESETS.vectorsAsSprites): Promise<BundleData> {
+async function exportGeneratedAtlasBundle(layers: BundleLayers, options: BundleExportOptions): Promise<BundleData> {
   const { gui, gameObjects } = layers;
   const originals = [ ...gui, ...gameObjects ];
   const rootNames = originals.map(layer => layer.name);
@@ -181,4 +132,16 @@ export async function exportGeneratedAtlasBundle(layers: BundleLayers, options: 
   } finally {
     removeMarkedTemporaryLayers(page);
   }
+}
+
+/**
+ * Exports a bundle with the given options: which atlases go in, whether vectors become sprites of a generated atlas,
+ * whether template files are written or inlined, and whether all GUI text becomes sprites.
+ * @param layers - The GUI node layers and game object layers to export.
+ * @param options - The bundle export options.
+ * @returns The serialized bundle data.
+ */
+export async function exportBundle(layers: BundleLayers, options: BundleExportOptions): Promise<BundleData> {
+  const bundle = options.vectorsAsSprites ? await exportGeneratedAtlasBundle(layers, options) : await exportPlainBundle(layers, options);
+  return bundle;
 }

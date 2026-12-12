@@ -1,6 +1,4 @@
 <script lang="ts">
-  import ActionButton from "components/ActionButton";
-  import Actions from "components/Actions";
   import DimensionsProperty from "components/DimensionsProperty";
   import InfoProperty from "components/InfoProperty";
   import NumberProperty from "components/NumberProperty";
@@ -81,8 +79,5 @@
       </TextProperty>
       <ToggleProperty label="Omit Defaults" bind:value={project.omitDefaultValues} />
     </Properties>
-    <Actions title="Maintenance">
-      <ActionButton label="Purge Unused Plugin Data" action="purgeUnusedData" />
-    </Actions>
   </Page>
 {/if}

@@ -1,23 +1,10 @@
 import { packItemsInOrder } from "utilities/atlasPacking";
-import { compareNamesNaturally, resolveSectionSize } from "utilities/sectionLayout";
+import { resolveSectionSize } from "utilities/sectionLayout";
 import { describe, expect, it } from "vitest";
 
 function item(id: string, width: number, height: number): PackingItem {
   return { id, width, height };
 }
-
-describe("compareNamesNaturally", () => {
-  it("should order numbers by value and ignore case", () => {
-    const names = [ "atlas10", "Atlas2", "atlas1", "buttons" ];
-    expect([ ...names ].sort(compareNamesNaturally)).toEqual([ "atlas1", "Atlas2", "atlas10", "buttons" ]);
-  });
-
-  it("should put shorter prefixes first and keep equal names equal", () => {
-    expect(compareNamesNaturally("ui", "ui_icons")).toBeLessThan(0);
-    expect(compareNamesNaturally("UI", "ui")).toBe(0);
-    expect(compareNamesNaturally("icons_9", "icons_09b")).toBeLessThan(0);
-  });
-});
 
 function haveNoOverlaps(items: PackingItem[], layout: PackingLayout) {
   const sizes = new Map(items.map(entry => [ entry.id, entry ]));

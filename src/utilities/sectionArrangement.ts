@@ -4,9 +4,11 @@
  */
 
 import config from "config/config.json";
-import { packItemsBySize, packItemsInOrder } from "utilities/atlasPacking";
+import { packItemsCompactly, packItemsInOrder } from "utilities/atlasPacking";
 import { isFigmaSceneNode, isLayerAtlas } from "utilities/figma";
-import { compareNamesNaturally, resolveSectionSize } from "utilities/sectionLayout";
+import { reorderChildrenInLayersPanel } from "utilities/layerOrder";
+import { compareNames } from "utilities/nameComparison";
+import { resolveSectionSize } from "utilities/sectionLayout";
 
 /**
  * Collects the atlases of the section, sorted by name.
@@ -15,7 +17,7 @@ import { compareNamesNaturally, resolveSectionSize } from "utilities/sectionLayo
  */
 function collectSortedSectionAtlases(section: SectionNode): ComponentSetNode[] {
   const atlases = section.children.filter((child): child is ComponentSetNode => isFigmaSceneNode(child) && isLayerAtlas(child));
-  return [ ...atlases ].sort((first, second) => compareNamesNaturally(first.name, second.name));
+  return [...atlases].sort((first, second) => compareNames(first.name, second.name));
 }
 
 /**
@@ -48,7 +50,7 @@ function measureOtherLayersExtent(section: SectionNode): { right: number, bottom
  */
 function applySectionLayout(section: SectionNode, atlases: ComponentSetNode[], layout: PackingLayout) {
   const padding = config.sectionPadding;
-  const atlasesById = new Map(atlases.map(atlas => [ atlas.id, atlas ]));
+  const atlasesById = new Map(atlases.map(atlas => [atlas.id, atlas]));
   layout.placements.forEach(({ id, x, y }) => {
     const atlas = atlasesById.get(id);
     if (atlas) {
@@ -63,6 +65,7 @@ function applySectionLayout(section: SectionNode, atlases: ComponentSetNode[], l
 
 /**
  * Packs the section's atlases tightly in name order: each atlas goes to the highest free spot, so smaller atlases fill the gaps beside larger ones.
+ * The atlases are put in the same order in the layers panel; other layers of the section keep their places.
  * @param section - The section.
  */
 export function arrangeSectionAtlasesByName(section: SectionNode) {
@@ -72,10 +75,11 @@ export function arrangeSectionAtlasesByName(section: SectionNode) {
   const options = { spacing: config.sectionAtlasSpacing, maxWidth: totalWidth };
   const layout = packItemsInOrder(items, options);
   applySectionLayout(section, atlases, layout);
+  reorderChildrenInLayersPanel(section, atlases);
 }
 
 /**
- * Packs the section's atlases as tightly as possible, biggest first, regardless of their names.
+ * Packs the section's atlases as compactly as possible, regardless of their names, leaving the least empty area between them.
  * @param section - The section.
  */
 export function packSectionAtlasesTightly(section: SectionNode) {
@@ -83,6 +87,6 @@ export function packSectionAtlasesTightly(section: SectionNode) {
   const items = atlases.map(convertAtlasToItem);
   const totalWidth = items.reduce((total, item) => total + item.width + config.sectionAtlasSpacing, 0);
   const options = { spacing: config.sectionAtlasSpacing, maxWidth: totalWidth };
-  const layout = packItemsBySize(items, options);
+  const layout = packItemsCompactly(items, options);
   applySectionLayout(section, atlases, layout);
 }

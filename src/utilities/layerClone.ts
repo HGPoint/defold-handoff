@@ -17,31 +17,19 @@ type PluginDataSnapshot = {
 const CLONE_OFFSET = 100;
 
 /**
- * Determines whether an instance sits between the layer and the root (the root included, the layer itself not).
- * @param layer - The layer.
- * @param root - The layer the search started from.
- * @returns True if an ancestor up to the root is an instance, otherwise false.
- */
-function hasInstanceAncestorWithin(layer: SceneNode, root: SceneNode): boolean {
-  let current: WithNull<BaseNode> = layer;
-  let hasInstanceAncestor = false;
-  while (!hasInstanceAncestor && current && current !== root) {
-    current = current.parent;
-    hasInstanceAncestor = !!current && isFigmaComponentInstance(current);
-  }
-  return hasInstanceAncestor;
-}
-
-/**
- * Finds the outermost instances in the root (the root itself, if it is an instance): instances not nested inside another instance.
- * @param root - The layer to search.
+ * Finds the outermost instances in the layer (the layer itself, if it is an instance): instances not nested inside another instance.
+ * Walks the children explicitly, so the content of slots (owned by the instance that shows them) is searched as well.
+ * @param layer - The layer to search.
  * @returns The outermost instances.
  */
-function findOutermostInstances(root: SceneNode): InstanceNode[] {
-  const ownInstances = isFigmaComponentInstance(root) ? [ root ] : [];
-  const nestedInstances = "findAllWithCriteria" in root ? root.findAllWithCriteria({ types: [ "INSTANCE" ] }) : [];
-  const instances = [ ...ownInstances, ...nestedInstances ];
-  return instances.filter(instance => !hasInstanceAncestorWithin(instance, root));
+function findOutermostInstances(layer: SceneNode): InstanceNode[] {
+  let outermostInstances: InstanceNode[] = [];
+  if (isFigmaComponentInstance(layer)) {
+    outermostInstances = [ layer ];
+  } else if ("children" in layer) {
+    outermostInstances = layer.children.flatMap(findOutermostInstances);
+  }
+  return outermostInstances;
 }
 
 /**

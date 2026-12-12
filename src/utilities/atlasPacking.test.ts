@@ -1,4 +1,4 @@
-import { packItemsBySize, packItemsInRows, resolveCandidateWidths } from "utilities/atlasPacking";
+import { packItemsBySize, packItemsCompactly, packItemsInRows, resolveCandidateWidths } from "utilities/atlasPacking";
 import { describe, expect, it } from "vitest";
 
 const SPACING = 10;
@@ -110,5 +110,55 @@ describe("atlas packing in rows", () => {
     const items = createItems([ [ 50, 50 ], [ 400, 50 ], [ 50, 50 ] ]);
     const layout = packItemsInRows(items, { spacing: SPACING, maxWidth: 200 });
     expectValidLayout(items, layout);
+  });
+});
+
+function createPseudoRandomAtlasItems(count: number, seed: number): PackingItem[] {
+  let state = seed;
+  const next = () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
+  return Array.from({ length: count }, (_, index) => ({
+    id: `atlas${index}`,
+    width: Math.round(64 * Math.pow(32, next())),
+    height: Math.round(64 * Math.pow(32, next())),
+  }));
+}
+
+describe("compact packing", () => {
+  it("should pack nothing into an empty layout", () => {
+    expect(packItemsCompactly([], { spacing: SPACING, maxWidth: MAX_WIDTH })).toEqual({ placements: [], width: 0, height: 0 });
+  });
+
+  it("should place every item without overlaps and with spacing", () => {
+    const items = createPseudoRandomAtlasItems(24, 3);
+    const layout = packItemsCompactly(items, { spacing: SPACING, maxWidth: 100000 });
+    expectValidLayout(items, layout);
+  });
+
+  it("should leave less empty area than packing by size for a few large items of mixed sizes", () => {
+    const seeds = [ 1, 2, 3, 4 ];
+    seeds.forEach(seed => {
+      const items = createPseudoRandomAtlasItems(16, seed);
+      const options = { spacing: SPACING, maxWidth: 100000 };
+      const sizeLayout = packItemsBySize(items, options);
+      const compactLayout = packItemsCompactly(items, options);
+      expect(compactLayout.width * compactLayout.height).toBeLessThanOrEqual(sizeLayout.width * sizeLayout.height);
+    });
+  });
+
+  it("should pack equal squares into a full grid", () => {
+    const items = createItems(Array.from({ length: 9 }, () => [ 100, 100 ] as [number, number]));
+    const layout = packItemsCompactly(items, { spacing: SPACING, maxWidth: MAX_WIDTH });
+    expectValidLayout(items, layout);
+    expect(layout).toMatchObject({ width: 320, height: 320 });
+  });
+
+  it("should never be wider than the maximum width, unless an item is", () => {
+    const items = createItems([ [ 300, 100 ], [ 100, 100 ], [ 100, 100 ], [ 100, 100 ] ]);
+    const layout = packItemsCompactly(items, { spacing: SPACING, maxWidth: 320 });
+    expectValidLayout(items, layout);
+    expect(layout.width).toBeLessThanOrEqual(320);
   });
 });

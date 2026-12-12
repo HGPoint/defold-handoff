@@ -5,10 +5,10 @@
 
 import config from "config/config.json";
 import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, exportGameCollectionAtlases, exportGUIAtlases, fitAtlases, fixAtlases, fixSprites, pullAtlasOutOfGUILayers, pullSpriteNamesFromAtlases, removeAtlases, sortAtlasesAlphabetically, sortAtlasesBySize, tryExtractSprite, tryRestoreAtlases, updateAtlas, updateAtlases, updateAtlasSprite, updateAtlasSprites } from "handoff/atlas";
-import { BUNDLE_EXPORT_PRESETS, exportBundleWithOptions } from "handoff/bundle";
+import { exportBundle } from "handoff/bundle";
 import { copyGameCollection, exportGameCollections, fixGameObjects, removeGameObjects, updateGameObject } from "handoff/gameCollection";
 import { copyGUI, copyGUIScheme, exportGUI, fixGUI, logGUI, removeGUI, resetGUIOverrides, resetGUITreeOverrides, resizeGUIToScreen, tryFixGUIText, tryForceGUIChildrenOnScreen, tryMatchGUINodeToGUIChild, tryMatchGUINodeToGUIParent, updateGUI, updateGUINode } from "handoff/gui";
-import { initializeProject, PROJECT_CONFIG, purgeUnusedData, updateProject } from "handoff/project";
+import { initializeProject, PROJECT_CONFIG, resolveProjectTargetScaleRatio, updateProject } from "handoff/project";
 import { exportGUIPSD } from "handoff/psd";
 import { packSectionAtlases, removeSections, sortSectionAtlasesByName, updateSection } from "handoff/section";
 import { exportGUISpineAttachments, exportGUISpines } from "handoff/spine";
@@ -196,8 +196,6 @@ function processUIMessage(message: PluginMessage): void {
   const { type, data } = message;
   if (type === "updateProject" && data?.project) {
     onUpdateProject(data.project);
-  } else if (type === "purgeUnusedData") {
-    onPurgeUnusedData();
   } else if (type === "scanFile") {
     onScanFile();
   } else if (type === "cleanUpLeftovers") {
@@ -309,15 +307,7 @@ function processUIMessage(message: PluginMessage): void {
   } else if (type === "packSectionAtlases") {
     onPackSectionAtlases();
   } else if (type === "exportBundle") {
-    onExportBundle();
-  } else if (type === "exportBareBundle") {
-    onExportBareBundle();
-  } else if (type === "exportBundleWithoutTemplates") {
-    onExportBundleWithoutTemplates();
-  } else if (type === "exportCustomBundle" && data?.bundleExportOptions) {
-    onExportCustomBundle(data.bundleExportOptions);
-  } else if (type === "exportGeneratedAtlasBundle") {
-    onExportGeneratedAtlasBundle();
+    onExportBundle(data?.bundleExportOptions);
   } else if (type === "exportGUIPSD") {
     onExportGUIPSD();
   } else if (type === "restoreSlice9") {
@@ -340,11 +330,6 @@ function processUIMessage(message: PluginMessage): void {
 function onUpdateProject(data: Partial<ProjectData>): void {
   updateProject(data);
   figma.notify("Project updated");
-}
-
-function onPurgeUnusedData(): void {
-  purgeUnusedData();
-  figma.notify("Unused data purged");
 }
 
 function onScanFile(): void {
@@ -705,7 +690,8 @@ function onGameObjectsFixed(): void {
 
 function onExportAtlases(): void {
   const atlases = reduceAtlasesFromSelectionData(SELECTION);
-  exportAtlases(atlases)
+  const scale = resolveProjectTargetScaleRatio();
+  exportAtlases(atlases, scale)
     .then(onAtlasesExported)
     .catch(processError);
   }
@@ -907,23 +893,11 @@ function onPackSectionAtlases(): void {
   figma.notify("Atlases packed tightly");
 }
 
-function onExportBundle(): void {
-  startBundleExport(BUNDLE_EXPORT_PRESETS.standard);
-}
-
-function onExportBareBundle(): void {
-  startBundleExport(BUNDLE_EXPORT_PRESETS.usedSpritesOnly);
-}
-
-function onExportGeneratedAtlasBundle(): void {
-  startBundleExport(BUNDLE_EXPORT_PRESETS.vectorsAsSprites);
-}
-
-function onExportBundleWithoutTemplates(): void {
-  startBundleExport(BUNDLE_EXPORT_PRESETS.skipTemplates);
-}
-
-function onExportCustomBundle(options: BundleExportOptions): void {
+/**
+ * Exports the selected GUI and game objects as a bundle with the options from the UI, or the default options if none are given.
+ * @param options - The bundle export options.
+ */
+function onExportBundle(options: BundleExportOptions = config.defaultBundleExportOptions): void {
   startBundleExport(options);
 }
 
@@ -936,7 +910,7 @@ function startBundleExport(options: BundleExportOptions): void {
   const bundle = { gui, gameObjects };
   const packOptions = resolveBundleGUIPackOptions(options);
   const templateLayers = findExportedTemplateLayers(gui, packOptions);
-  exportBundleWithOptions(bundle, options)
+  exportBundle(bundle, options)
     .then(exportedBundle => onBundleExported(exportedBundle, templateLayers))
     .catch(processError);
 }

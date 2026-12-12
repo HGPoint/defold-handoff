@@ -3,7 +3,7 @@
   "ui": {
     "mode": null,
     "collapsed": false,
-    "customExportCollapsed": true,
+    "bundleExportCollapsed": false,
     "slice9TrimCollapsed": true,
     "guiNodePropertiesCollapsed": false,
     "guiNodeSpecialPropertiesCollapsed": false,

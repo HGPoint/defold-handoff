@@ -176,7 +176,6 @@ type PluginMessageStateAction =
 
 type PluginMessageProjectAction =
   "updateProject" |
-  "purgeUnusedData" |
   "scanFile" |
   "fileScanned" |
   "cleanUpLeftovers" |
@@ -261,10 +260,6 @@ type PluginMessageSectionAction =
 
 type PluginMessageBundleAction =
   "exportBundle" |
-  "exportBareBundle" |
-  "exportBundleWithoutTemplates" |
-  "exportCustomBundle" |
-  "exportGeneratedAtlasBundle" |
   "bundleExported"
 
 type PluginMessagesLayerAction =

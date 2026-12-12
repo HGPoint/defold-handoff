@@ -7,6 +7,8 @@ import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATL
 import { packAtlases } from "utilities/atlasExport";
 import { keepAtlasLayers } from "utilities/atlasExtractionPlan";
 import { combineAtlases, spreadAtlasGroups } from "utilities/atlasProcessing";
+import { resolveProjectTargetScaleRatio } from "handoff/project";
+import { resolveAtlasImageExportScale } from "utilities/targetScale";
 import { isFigmaComponentInstance } from "utilities/figma";
 import { GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE } from "utilities/gameCollection";
 import { GUI_ATLASES_EXTRACT_PIPELINE } from "utilities/gui";
@@ -59,13 +61,15 @@ async function limitAtlasLayers(atlasLayers: AtlasLayer[], atlasIds?: string[]):
  * @returns An array of serialized atlas data.
  */
 export async function exportGUIAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean, options: GUIPackOptions): Promise<SerializedAtlasData[]> {
-  const { collapseTemplates, textureAtlasIds } = options;
+  const { collapseTemplates, textureAtlasIds, skipTargetScale = false } = options;
   const guiData = packGUI(layers, options);
   const guiAtlasLayers = await runTransformPipelines(GUI_ATLASES_EXTRACT_PIPELINE, guiData);
   const foundAtlasLayers = spreadAtlasGroups(guiAtlasLayers);
   const atlasLayers = await limitAtlasLayers(foundAtlasLayers, textureAtlasIds);
   const usedSprites = onlyUsedSprites ? await extractUsedSpriteData(layers, collapseTemplates) : [];
-  const serializedAtlasData = await exportAtlases(atlasLayers, 1, usedSprites);
+  const ratio = resolveProjectTargetScaleRatio();
+  const scale = resolveAtlasImageExportScale(ratio, skipTargetScale);
+  const serializedAtlasData = await exportAtlases(atlasLayers, scale, usedSprites);
   return serializedAtlasData;
 }
 
@@ -81,7 +85,8 @@ export async function exportGameCollectionAtlases(layers: Exclude<ExportableLaye
   const foundAtlasLayers = spreadAtlasGroups(gameCollectionAtlasLayers);
   const atlasLayers = await limitAtlasLayers(foundAtlasLayers, atlasIds);
   const usedSprites = onlyUsedSprites ? await extractUsedSpriteData(layers, false) : [];
-  const serializedAtlasData = await exportAtlases(atlasLayers, 1, usedSprites);
+  const scale = resolveProjectTargetScaleRatio();
+  const serializedAtlasData = await exportAtlases(atlasLayers, scale, usedSprites);
   return serializedAtlasData;
 }
 

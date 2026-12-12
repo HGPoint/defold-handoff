@@ -10,6 +10,7 @@ import { serializeAtlasData } from "utilities/atlasSerialization";
 import { completeAtlasData, ensureAtlasLayer, extractAtlasOriginalData, updateAtlasData } from "utilities/atlasUpdate";
 import { findSectionWithContextData } from "utilities/context";
 import { findMainFigmaComponent, getPluginData, isFigmaComponent, isFigmaComponentSet, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, layerSorterByName, lockFigmaLayer, removePluginData, setPluginData } from "utilities/figma";
+import { reorderChildrenInLayersPanel } from "utilities/layerOrder";
 
 export const ATLAS_EXPORT_PIPELINE: TransformPipeline<AtlasExportPipelineData, AtlasData> = {
   transform: exportAtlasData,
@@ -400,6 +401,7 @@ export function packSpritesBySize(atlas: ComponentSetNode) {
 
 /**
  * Packs the atlas sprites in rows in alphabetical order, keeping the current atlas width, and fits the atlas to them.
+ * The sprites are put in the same order in the layers panel.
  * @param atlas - The atlas to pack.
  */
 export function packSpritesAlphabetically(atlas: ComponentSetNode) {
@@ -407,6 +409,7 @@ export function packSpritesAlphabetically(atlas: ComponentSetNode) {
   const items = sprites.map(convertSpriteToPackingItem);
   const layout = packItemsInRows(items, resolvePackingOptions(atlas.width));
   applyPackingLayout(atlas, layout);
+  reorderChildrenInLayersPanel(atlas, sprites);
 }
 
 /**

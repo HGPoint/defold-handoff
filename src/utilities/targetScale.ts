@@ -1,6 +1,7 @@
 /**
  * Pure helpers for exporting at a target scale: everything measured in Figma (design) units is multiplied by the target / design ratio.
- * Textures keep their design size, so nodes that would take their size from the texture get an explicit size instead.
+ * Atlas images are exported at the same ratio, so slice 9 borders (texture pixels) are scaled too and size modes are kept.
+ * Figma itself is never changed.
  * @packageDocumentation
  */
 
@@ -9,7 +10,6 @@ import { isGUITemplateType, isGUITextType } from "utilities/gui";
 import { readableNumber, vector4 } from "utilities/math";
 
 const IDENTITY_RATIO = 1;
-const MANUAL_SIZE_MODE: SizeMode = "SIZE_MODE_MANUAL";
 
 /**
  * Resolves the ratio of the target scale to the design scale.
@@ -45,10 +45,33 @@ export function scalePlanarVector(vector: Vector4, ratio: number): Vector4 {
 }
 
 /**
+ * Multiplies every border of a slice 9 vector (left, top, right, bottom) by the ratio.
+ * @param slice9 - The slice 9 borders.
+ * @param ratio - The ratio.
+ * @returns The scaled slice 9 borders.
+ */
+export function scaleSlice9(slice9: Vector4, ratio: number): Vector4 {
+  const left = readableNumber(slice9.x * ratio);
+  const top = readableNumber(slice9.y * ratio);
+  const right = readableNumber(slice9.z * ratio);
+  const bottom = readableNumber(slice9.w * ratio);
+  return vector4(left, top, right, bottom);
+}
+
+/**
+ * Resolves the scale atlas images are exported at.
+ * @param ratio - The target / design ratio.
+ * @param skipTargetScale - Whether the export stays in design units (PSD and Spine exports).
+ * @returns The image export scale.
+ */
+export function resolveAtlasImageExportScale(ratio: number, skipTargetScale: boolean): number {
+  return skipTargetScale ? IDENTITY_RATIO : ratio;
+}
+
+/**
  * Scales the GUI node to the target scale.
  * Positions are scaled for every node; text grows through its scale (its size is in font units); templates only move;
- * other nodes get a scaled size, and texture-sized nodes switch to a manual size because textures stay at design size.
- * Slice 9 borders are left as they are: they address texture pixels.
+ * other nodes get a scaled size and scaled slice 9 borders (their textures are exported at the same ratio, so size modes are kept).
  * @param node - The GUI node.
  * @param ratio - The target / design ratio.
  * @returns The scaled GUI node.
@@ -61,7 +84,8 @@ export function scaleGUINode(node: GUINodeData, ratio: number): GUINodeData {
     scaledNode = { ...scaledNode, scale };
   } else if (!isGUITemplateType(node.type)) {
     const size = scalePlanarVector(node.size, ratio);
-    scaledNode = { ...scaledNode, size, size_mode: MANUAL_SIZE_MODE };
+    const slice9 = scaleSlice9(node.slice9, ratio);
+    scaledNode = { ...scaledNode, size, slice9 };
   }
   return scaledNode;
 }
@@ -95,22 +119,26 @@ function scaleLabelScale(gameObject: GameObjectData, ratio: number): GameObjectD
 }
 
 /**
- * Scales the size of a sprite component, switching it to a manual size as textures stay at design size.
+ * Scales the size and slice 9 borders of a sprite component (its texture is exported at the same ratio, so the size mode is kept).
  * @param gameObject - The sprite component.
  * @param ratio - The target / design ratio.
- * @returns The sprite component with a scaled size.
+ * @returns The sprite component with a scaled size and slice 9.
  */
-function scaleSpriteSize(gameObject: GameObjectData, ratio: number): GameObjectData {
+function scaleSpriteComponent(gameObject: GameObjectData, ratio: number): GameObjectData {
   let scaledGameObject = gameObject;
   if (gameObject.size) {
     const size = scalePlanarVector(gameObject.size, ratio);
-    scaledGameObject = { ...gameObject, size, size_mode: MANUAL_SIZE_MODE };
+    scaledGameObject = { ...scaledGameObject, size };
+  }
+  if (gameObject.slice9) {
+    const slice9 = scaleSlice9(gameObject.slice9, ratio);
+    scaledGameObject = { ...scaledGameObject, slice9 };
   }
   return scaledGameObject;
 }
 
 /**
- * Scales the game object and its components to the target scale: positions (not depth), label scales and sprite sizes.
+ * Scales the game object and its components to the target scale: positions (not depth), label scales, sprite sizes and slice 9.
  * @param gameObject - The game object or component.
  * @param ratio - The target / design ratio.
  * @returns The scaled game object.
@@ -125,7 +153,7 @@ export function scaleGameObject(gameObject: GameObjectData, ratio: number): Game
   if (isGameObjectLabelType(gameObject.type)) {
     scaledGameObject = scaleLabelScale(scaledGameObject, ratio);
   } else if (isGameObjectSpriteType(gameObject.type)) {
-    scaledGameObject = scaleSpriteSize(scaledGameObject, ratio);
+    scaledGameObject = scaleSpriteComponent(scaledGameObject, ratio);
   }
   return scaledGameObject;
 }

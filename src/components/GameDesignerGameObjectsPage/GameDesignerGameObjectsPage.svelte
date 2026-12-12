@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CustomExport from "components/CustomExport";
+  import GameObjectBundleExport from "components/GameObjectBundleExport";
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
   import Page from "components/Page";
@@ -18,11 +18,8 @@
   </Actions>
   <Actions title="Export" collapseKey="gameObjectsActionsCollapsed">
     <ActionButton label="Export Collections" action="exportGameCollections" />
-    <ActionButton label="Export Bundle" action="exportBundle" />
-    <ActionButton label="Export Bundle (Used Sprites Only)" action="exportBareBundle" />
-    <ActionButton label="Export Bundle (Vectors as Sprites)" action="exportGeneratedAtlasBundle" />
   </Actions>
-  <CustomExport showGUIOptions={false} />
+  <GameObjectBundleExport />
   {#if $selectionState.layers.length > 1}
     <Actions title="Atlas" collapseKey="layersActionsCollapsed">
       <ActionButton label="Create Atlas" action="createAtlas" />

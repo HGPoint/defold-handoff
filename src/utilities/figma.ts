@@ -6,6 +6,7 @@
 import { convertPaintToRGBA, isNonWhiteRGBColor, resolveBaseFill, resolveBaseTextOutline } from "utilities/color";
 import { syncComponentGUINodeDataToInstances, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { absFloor, vector4 } from "utilities/math";
+import { compareNames } from "utilities/nameComparison";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 
 /**
@@ -20,7 +21,7 @@ export function isFigmaSceneNode(layer: BaseNode): layer is SceneNode {
     isFigmaComponentInstance(layer) ||
     isFigmaFrame(layer) ||
     isFigmaText(layer) ||
-    isFigmaSection(layer) 
+    isFigmaSection(layer)
   );
 }
 
@@ -96,7 +97,7 @@ function resolveSlotContent(layer: SceneNode): SceneNode[] {
   if (isFigmaSlot(layer)) {
     return flattenSlotLayers(layer.children);
   }
-  return [ layer ];
+  return [layer];
 }
 
 /**
@@ -595,11 +596,11 @@ export function isDocumentPropertyChange(change: DocumentChange): change is Prop
  */
 export function isDocumentDeleteChange(change: DocumentChange): change is DeleteChange {
   return change.type === "DELETE";
-} 
+}
 
 export function isDocumentCreateChange(change: DocumentChange): change is CreateChange {
   return change.type === "CREATE";
-} 
+}
 
 /**
  * Determines whether two component properties are equal. Text properties are always considered equal.
@@ -913,14 +914,14 @@ export function layerSorterByArea(layerA: SceneNode, layerB: SceneNode) {
   return areaDifference;
 }
 
+/**
+ * Sorts layers by name in natural order: case-insensitive, with numbers compared by value.
+ * @param layerA - The first layer.
+ * @param layerB - The second layer.
+ * @returns A negative number if the first layer comes first, a positive number if it comes second, otherwise 0.
+ */
 export function layerSorterByName(layerA: SceneNode, layerB: SceneNode) {
-  if (layerA.name < layerB.name) {
-    return -1;
-  }
-  if (layerA.name > layerB.name) {
-    return 1;
-  }
-  return 0;
+  return compareNames(layerA.name, layerB.name);
 }
 
 /**

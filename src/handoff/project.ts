@@ -5,7 +5,6 @@
 
 import config from "config/config.json";
 import { getPluginData, setPluginData } from "utilities/figma";
-import { purgeUnusedGUIOverridesPluginData } from "utilities/guiOverrides";
 import { resolveDesignScreenSize, resolveTargetScaleRatio } from "utilities/targetScale";
 
 /**
@@ -195,11 +194,4 @@ function updateProjectData(): void {
     omitDefaultValues: PROJECT_CONFIG.omitDefaultValues,
   };
   setPluginData(document, { defoldProject: projectData });
-}
-
-/**
- * Purges unused project data.
- */
-export function purgeUnusedData(): void {
-  purgeUnusedGUIOverridesPluginData();
 }
