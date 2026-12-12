@@ -4,9 +4,9 @@
  */
 
 import { resolveProjectDesignScreenSize } from "handoff/project";
-import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
+import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
 import { getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData } from "utilities/gui";
-import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
+import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, hasOwnGUINodeSettings, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
 import { DEFAULT_PACK_OPTIONS, packGUI, packGUINode } from "utilities/guiExport";
 import { inferGUI, inferGUIText } from "utilities/inference";
 import { ensureOriginalLayer, findSlice9PlaceholderLayer, isSlice9Layer } from "utilities/slice9";
@@ -138,8 +138,53 @@ export async function resetGUIOverrides(layers: SceneNode[]): Promise<void> {
  */
 async function tryResetGUINodeOverrides(layer: SceneNode): Promise<void> {
   if (await canChangeGUINodeOverridesPluginData(layer)) {
-    clearGUINodeOverrides(layer);
+    await clearGUINodeOverrides(layer);
   }
+}
+
+/**
+ * Collects the component instances among the layers and inside them, each instance once (selected layers may contain one another).
+ * @param layers - The layers whose trees to search.
+ * @returns The component instances found in the trees.
+ */
+function collectComponentInstancesInTrees(layers: SceneNode[]): InstanceNode[] {
+  const instancesById = new Map<string, InstanceNode>();
+  layers.forEach(layer => {
+    const nestedInstances = "findAllWithCriteria" in layer ? layer.findAllWithCriteria({ types: [ "INSTANCE" ] }) : [];
+    const treeInstances = isFigmaComponentInstance(layer) ? [ layer, ...nestedInstances ] : nestedInstances;
+    treeInstances.forEach(instance => { instancesById.set(instance.id, instance); });
+  });
+  const instances = [ ...instancesById.values() ];
+  return instances;
+}
+
+/**
+ * Attempts to reset the GUI node data overrides of an instance found in a tree.
+ * @param instance - The component instance to reset.
+ * @returns True if the instance had overrides that were cleared, otherwise false.
+ */
+async function tryResetTreeInstanceGUINodeOverrides(instance: InstanceNode): Promise<boolean> {
+  const canReset = await canChangeGUINodeOverridesPluginData(instance);
+  const hadOverrides = canReset && hasOwnGUINodeSettings(instance);
+  if (canReset) {
+    await clearGUINodeOverrides(instance);
+  }
+  return hadOverrides;
+}
+
+/**
+ * Pulls GUI node data from the main components for the layers and every component instance inside them, at any depth.
+ * Sprite instances are skipped (they hold their own data). The whole operation is a single undo step.
+ * @param layers - The layers whose trees to reset.
+ * @returns The number of instances that had overrides.
+ */
+export async function resetGUITreeOverrides(layers: SceneNode[]): Promise<number> {
+  const instances = collectComponentInstancesInTrees(layers);
+  figma.commitUndo();
+  const resetResults = await Promise.all(instances.map(tryResetTreeInstanceGUINodeOverrides));
+  figma.commitUndo();
+  const resetCount = resetResults.filter(Boolean).length;
+  return resetCount;
 }
 
 /**

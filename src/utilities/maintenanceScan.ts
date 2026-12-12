@@ -97,9 +97,9 @@ export async function inspectSelectedLayers(selection: readonly SceneNode[]): Pr
  * @param layer - The layer.
  * @param key - The plugin data key.
  */
-export function removeLayerPluginData(layer: SceneNode, key: string) {
+export async function removeLayerPluginData(layer: SceneNode, key: string) {
   if (key === NODE_DATA_KEYS.gui && isFigmaComponentInstance(layer)) {
-    clearGUINodeOverrides(layer);
+    await clearGUINodeOverrides(layer);
   } else {
     layer.setPluginData(key, "");
   }
@@ -125,9 +125,9 @@ export async function resetGUINodeOverride(instance: InstanceNode, key: keyof Pl
  * @param layer - The layer.
  * @param keep - Which settings to keep.
  */
-export function keepNodeData(layer: SceneNode, keep: "gui" | "gameObject") {
+export async function keepNodeData(layer: SceneNode, keep: "gui" | "gameObject") {
   const removedKey = keep === "gui" ? NODE_DATA_KEYS.gameObject : NODE_DATA_KEYS.gui;
-  removeLayerPluginData(layer, removedKey);
+  await removeLayerPluginData(layer, removedKey);
 }
 
 /* Scanning the file */
@@ -267,11 +267,11 @@ export async function cleanUpLeftovers(): Promise<number> {
  * @param keep - Which settings to keep.
  * @returns The number of changed layers.
  */
-export function keepNodeDataEverywhere(keep: "gui" | "gameObject"): number {
+export async function keepNodeDataEverywhere(keep: "gui" | "gameObject"): Promise<number> {
   const layers = findLayersWithPluginData();
   const layersWithBoth = layers.filter(layer => !!layer.getPluginData(NODE_DATA_KEYS.gui) && !!layer.getPluginData(NODE_DATA_KEYS.gameObject));
   figma.commitUndo();
-  layersWithBoth.forEach(layer => { keepNodeData(layer, keep); });
+  await Promise.all(layersWithBoth.map(layer => keepNodeData(layer, keep)));
   figma.commitUndo();
   return layersWithBoth.length;
 }

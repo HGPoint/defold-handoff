@@ -7,7 +7,7 @@ import config from "config/config.json";
 import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, exportGameCollectionAtlases, exportGUIAtlases, fitAtlases, fixAtlases, fixSprites, pullAtlasOutOfGUILayers, pullSpriteNamesFromAtlases, removeAtlases, sortAtlasesAlphabetically, sortAtlasesBySize, tryExtractSprite, tryRestoreAtlases, updateAtlas, updateAtlases, updateAtlasSprite, updateAtlasSprites } from "handoff/atlas";
 import { BUNDLE_EXPORT_PRESETS, exportBundleWithOptions } from "handoff/bundle";
 import { copyGameCollection, exportGameCollections, fixGameObjects, removeGameObjects, updateGameObject } from "handoff/gameCollection";
-import { copyGUI, copyGUIScheme, exportGUI, fixGUI, logGUI, removeGUI, resetGUIOverrides, resizeGUIToScreen, tryFixGUIText, tryForceGUIChildrenOnScreen, tryMatchGUINodeToGUIChild, tryMatchGUINodeToGUIParent, updateGUI, updateGUINode } from "handoff/gui";
+import { copyGUI, copyGUIScheme, exportGUI, fixGUI, logGUI, removeGUI, resetGUIOverrides, resetGUITreeOverrides, resizeGUIToScreen, tryFixGUIText, tryForceGUIChildrenOnScreen, tryMatchGUINodeToGUIChild, tryMatchGUINodeToGUIParent, updateGUI, updateGUINode } from "handoff/gui";
 import { initializeProject, PROJECT_CONFIG, purgeUnusedData, updateProject } from "handoff/project";
 import { exportGUIPSD } from "handoff/psd";
 import { packSectionAtlases, removeSections, sortSectionAtlasesByName, updateSection } from "handoff/section";
@@ -20,6 +20,7 @@ import { cleanUpLeftovers, keepNodeData, keepNodeDataEverywhere, removeLayerPlug
 import { filterSwitchableTemplateOwners, findExportedTemplateLayers, recordTemplateExports, resolveTemplateOwners, switchTemplatesToReplacement } from "utilities/templateExport";
 import { formatTemplatesWrittenMessage, resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 import { processError } from "utilities/error";
+import { trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
 import { findLayerPage, isFigmaComponentInstance, isFigmaSceneNode, isLayerAtlas, selectFigmaLayer, selectFigmaLayers } from "utilities/figma";
 import { DEFAULT_PACK_OPTIONS } from "utilities/guiExport";
 import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
@@ -133,6 +134,7 @@ async function updateSelection(): Promise<void> {
   SELECTION_VERSION += 1;
   const version = SELECTION_VERSION;
   SELECTION = reduceSelectionDataFromSelection();
+  await Promise.all(SELECTION.gui.map(trySyncFollowingInstanceGUINodeData));
   const selectionUI = await convertSelectionDataToSelectionUIData(SELECTION);
   if (version === SELECTION_VERSION) {
     tryPostMessageToUI("selectionChanged", { selection: selectionUI });
@@ -232,6 +234,8 @@ function processUIMessage(message: PluginMessage): void {
     onRemoveGUI();
   } else if (type === "removeGUIOverrides") {
     onRemoveGUIOverrides();
+  } else if (type === "removeGUITreeOverrides") {
+    onRemoveGUITreeOverrides();
   } else if (type === "switchTemplatesToReplacement") {
     onSwitchTemplatesToReplacement();
   } else if (type === "fixGUI") {
@@ -397,7 +401,12 @@ async function showLayer(layer: SceneNode): Promise<void> {
 function onRemoveLayerPluginData(key: string): void {
   const layers = figma.currentPage.selection;
   figma.commitUndo();
-  layers.forEach(layer => { removeLayerPluginData(layer, key); });
+  Promise.all(layers.map(layer => removeLayerPluginData(layer, key)))
+    .then(() => { onLayerPluginDataRemoved(key); })
+    .catch(processError);
+}
+
+function onLayerPluginDataRemoved(key: string): void {
   figma.commitUndo();
   updateSelection();
   figma.notify(`${resolvePluginDataLabel(key)} removed`);
@@ -425,15 +434,25 @@ function onKeepNodeData(layerId: string, keep: "gui" | "gameObject"): void {
 
 function onKeepNodeDataLayerFound(layer: WithNull<SceneNode>, keep: "gui" | "gameObject"): void {
   if (layer) {
-    keepNodeData(layer, keep);
-    updateSelection();
-    figma.notify(keep === "gui" ? "Game object settings removed" : "GUI settings removed");
-    onScanFile();
+    keepNodeData(layer, keep)
+      .then(() => { onNodeDataKept(keep); })
+      .catch(processError);
   }
 }
 
+function onNodeDataKept(keep: "gui" | "gameObject"): void {
+  updateSelection();
+  figma.notify(keep === "gui" ? "Game object settings removed" : "GUI settings removed");
+  onScanFile();
+}
+
 function onKeepNodeDataEverywhere(keep: "gui" | "gameObject"): void {
-  const changedCount = keepNodeDataEverywhere(keep);
+  keepNodeDataEverywhere(keep)
+    .then(onNodeDataKeptEverywhere)
+    .catch(processError);
+}
+
+function onNodeDataKeptEverywhere(changedCount: number): void {
   updateSelection();
   figma.notify(`${changedCount} layers cleaned up`);
   onScanFile();
@@ -568,6 +587,18 @@ function onRemoveGUIOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   resetGUIOverrides(gui)
     .then(onGUIOverridesRemoved);
+}
+
+function onRemoveGUITreeOverrides(): void {
+  const gui = pickGUIFromSelectionData(SELECTION);
+  resetGUITreeOverrides(gui)
+    .then(onGUITreeOverridesRemoved);
+}
+
+function onGUITreeOverridesRemoved(resetCount: number): void {
+  updateSelection();
+  const message = resetCount === 1 ? "Reset 1 instance to main component" : `Reset ${resetCount} instances to main components`;
+  figma.notify(message);
 }
 
 function onGUIOverridesRemoved(): void {

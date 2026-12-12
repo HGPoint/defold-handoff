@@ -4,7 +4,7 @@
  */
 
 import { convertPaintToRGBA, isNonWhiteRGBColor, resolveBaseFill, resolveBaseTextOutline } from "utilities/color";
-import { syncComponentGUINodeSettingsToInstances, trySyncGUINodeOverrides } from "utilities/guiOverrides";
+import { syncComponentGUINodeDataToInstances, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { absFloor, vector4 } from "utilities/math";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 
@@ -726,7 +726,7 @@ function trySetOverridesPluginData(layer: DataLayer, data: PluginData) {
   if (hasGUINodePluginData(data)) {
     trySyncGUINodeOverrides(layer);
     if (isFigmaComponent(layer)) {
-      syncComponentGUINodeSettingsToInstances(layer);
+      syncComponentGUINodeDataToInstances(layer);
     }
   }
 }

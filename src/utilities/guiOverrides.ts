@@ -1,10 +1,11 @@
 /**
  * Handles GUI node data overrides of component instances.
  *
- * In Figma, plugin data of a component instance is inherited from its main component until the instance gets its own data.
- * The instance's own data is the override: it is kept on the instance and mirrored to the document
- * (under `defoldGUINodeOverride-<instance id>`), so it can be restored when Figma resets the instance, e.g. on a variant swap.
- * Instances with data equal to the main component's data hold no override, so they keep inheriting from the main component.
+ * In Figma, plugin data of a component instance is inherited from its main component until the instance gets its own data,
+ * but setting it to an empty string doesn't bring the inheritance back: the empty string becomes the instance's own value.
+ * So an instance always holds concrete data. An override is mirrored to the document (under `defoldGUINodeOverride-<instance id>`),
+ * so it can be restored when Figma resets the instance, e.g. on a variant swap. An instance without a document copy follows
+ * its main component: it holds a copy of the main component's data, refreshed whenever the main component's data is written.
  * @packageDocumentation
  */
 
@@ -46,7 +47,6 @@ const GUI_NODE_NON_OVERRIDABLE_PROPERTY_KEYS: (keyof PluginGUINodeData)[] = [ ..
  */
 type GUINodeDataSnapshot = {
   instanceData: string,
-  isInherited: boolean,
   overridesData: string,
 };
 
@@ -170,14 +170,57 @@ export function removeGUINodeOverridesPluginData(layer: BaseNode | RemovedNode) 
 }
 
 /**
- * Clears the GUI node data overrides of the instance, so that it inherits the main component's data again.
+ * Copies the main component's raw GUI node data to the instance, writing only when it differs. The raw write does not trigger a synchronization.
+ * @param instance - The component instance to copy the data to.
+ * @param mainComponent - The instance's main component.
+ */
+function copyMainComponentGUINodeData(instance: InstanceNode, mainComponent: WithNull<ComponentNode>) {
+  const mainComponentData = mainComponent ? mainComponent.getPluginData("defoldGUINode") : "";
+  const instanceData = instance.getPluginData("defoldGUINode");
+  if (instanceData !== mainComponentData) {
+    instance.setPluginData("defoldGUINode", mainComponentData);
+  }
+}
+
+/**
+ * Clears the GUI node data overrides of the instance, so that it follows the main component's data again:
+ * the instance gets a copy of the main component's data (an empty string would stay the instance's own value).
  * The document copy is removed first, so that a pending restore can't bring the overrides back.
  * @param instance - The component instance to clear the overrides for.
  */
-export function clearGUINodeOverrides(instance: SceneNode) {
+export async function clearGUINodeOverrides(instance: SceneNode) {
   removeGUINodeOverridesPluginData(instance);
   if (isFigmaComponentInstance(instance)) {
-    removePluginData(instance, "defoldGUINode");
+    const mainComponent = await findMainFigmaComponent(instance);
+    copyMainComponentGUINodeData(instance, mainComponent);
+  }
+}
+
+/**
+ * Refreshes the data of an instance that follows its main component (no document override copy) with the main component's current data.
+ * Also repairs instances left with empty data. Instances with overrides are synchronized instead, sprite instances are skipped.
+ * @param instance - The component instance.
+ * @param mainComponent - The instance's main component.
+ */
+async function trySyncInstanceGUINodeDataWithComponent(instance: InstanceNode, mainComponent: WithNull<ComponentNode>) {
+  if (await canChangeGUINodeOverridesPluginData(instance)) {
+    if (hasOwnGUINodeSettings(instance)) {
+      await trySyncGUINodeOverrides(instance);
+    } else {
+      copyMainComponentGUINodeData(instance, mainComponent);
+    }
+  }
+}
+
+/**
+ * Refreshes the data of the layer, if it's an instance that follows its main component, with the main component's current data.
+ * Used before the data is shown or exported, so instances left with empty data by earlier versions are repaired.
+ * @param layer - The Figma layer.
+ */
+export async function trySyncFollowingInstanceGUINodeData(layer: BaseNode) {
+  if (isFigmaComponentInstance(layer) && !hasOwnGUINodeSettings(layer)) {
+    const mainComponent = await findMainFigmaComponent(layer);
+    await trySyncInstanceGUINodeDataWithComponent(layer, mainComponent);
   }
 }
 
@@ -194,7 +237,7 @@ export async function trySyncGUINodeOverrides(layer: BaseNode) {
     const ownData = getPluginData(layer, "defoldGUINode");
     const data = ownData && originalData ? tryApplyComponentGUINodeSettings(layer, ownData, originalData) : ownData;
     if (!data || (originalData && !hasGUINodeDataOverrides(data, originalData))) {
-      clearGUINodeOverrides(layer);
+      await clearGUINodeOverrides(layer);
     } else {
       figma.root.setPluginData(resolveGUINodeOverridesDataKey(layer.id), JSON.stringify(data));
     }
@@ -218,21 +261,14 @@ function tryApplyComponentGUINodeSettings(instance: InstanceNode, data: PluginGU
 }
 
 /**
- * Brings the component-level settings of the component's instances that have their own settings in line with the component, after the component's settings changed.
- * Only instances with a document override copy are visited (the others inherit everything already).
+ * Brings the component's instances in line with the component after its GUI node data changed: instances that follow it get a copy of the new data,
+ * instances with overrides get the component-level settings (and lose overrides that no longer differ).
  * @param component - The main component whose GUI node data changed.
  */
-export async function syncComponentGUINodeSettingsToInstances(component: ComponentNode) {
-  const keys = figma.root.getPluginDataKeys().filter(isGUINodeOverridesDataKey);
-  for (const key of keys) {
-    const id = parseLayerIDFromGUINodeOverridesDataKey(key);
-    const layer = await figma.getNodeByIdAsync(id);
-    if (layer && isFigmaComponentInstance(layer)) {
-      const mainComponent = await findMainFigmaComponent(layer);
-      if (mainComponent?.id === component.id) {
-        await trySyncGUINodeOverrides(layer);
-      }
-    }
+export async function syncComponentGUINodeDataToInstances(component: ComponentNode) {
+  const instances = await component.getInstancesAsync();
+  for (const instance of instances) {
+    await trySyncInstanceGUINodeDataWithComponent(instance, component);
   }
 }
 
@@ -257,12 +293,9 @@ export function tryRestoreGUINodeOverrides(instance: InstanceNode) {
  */
 export async function captureGUINodeDataSnapshot(instance: InstanceNode): Promise<GUINodeDataSnapshot> {
   const instanceData = instance.getPluginData("defoldGUINode");
-  const mainComponent = await findMainFigmaComponent(instance);
-  const mainComponentData = mainComponent ? mainComponent.getPluginData("defoldGUINode") : "";
   const overridesData = figma.root.getPluginData(resolveGUINodeOverridesDataKey(instance.id));
   return {
     instanceData,
-    isInherited: instanceData === mainComponentData,
     overridesData,
   };
 }
@@ -273,8 +306,8 @@ export async function captureGUINodeDataSnapshot(instance: InstanceNode): Promis
  * @param snapshot - The captured snapshot.
  */
 export function restoreGUINodeDataSnapshot(instance: InstanceNode, snapshot: GUINodeDataSnapshot) {
-  const { instanceData, isInherited, overridesData } = snapshot;
-  instance.setPluginData("defoldGUINode", isInherited ? "" : instanceData);
+  const { instanceData, overridesData } = snapshot;
+  instance.setPluginData("defoldGUINode", instanceData);
   figma.root.setPluginData(resolveGUINodeOverridesDataKey(instance.id), overridesData);
 }
 

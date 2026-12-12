@@ -199,6 +199,7 @@ type PluginMessageGUIAction =
   "updateGUINode" |
   "removeGUI" |
   "removeGUIOverrides" |
+  "removeGUITreeOverrides" |
   "switchTemplatesToReplacement" |
   "fixGUI" |
   "fixGUIText" |

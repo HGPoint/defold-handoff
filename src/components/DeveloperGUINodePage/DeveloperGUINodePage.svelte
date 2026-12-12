@@ -182,6 +182,9 @@
       {#if isFigmaComponentInstanceType(guiNode.figma_node_type)}
         <ActionButton label="Reset to Main Component" action="removeGUIOverrides" />
       {/if}
+      {#if isFigmaComponentInstanceType(guiNode.figma_node_type) || isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
+        <ActionButton label="Reset Tree to Main Components" action="removeGUITreeOverrides" />
+      {/if}
       {#if guiNode.template && !guiNode.replace_template}
         <ActionButton label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
       {/if}

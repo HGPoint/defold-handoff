@@ -12,7 +12,7 @@ import { areEqualComponentPropertySets, equalExposedComponentProperties, findMai
 import { extractFontData } from "utilities/font";
 import { isGUITemplate, resolveGUIFilePath, resolveGUINodeForcedName, resolveGUINodeNamePrefix, resolveGUINodePluginData } from "utilities/gui";
 import { convertBoxGUINodeData, convertGUIData, convertImpliedBoxGUINodeData, convertTextGUINodeData, convertTextSpriteGUINodeData } from "utilities/guiConversion";
-import { captureGUINodeDataSnapshot, restoreGUINodeDataSnapshot } from "utilities/guiOverrides";
+import { captureGUINodeDataSnapshot, restoreGUINodeDataSnapshot, trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
 import { inferGUIBox, inferGUIText, resolveGUIInferenceTarget, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { extractLayerData } from "utilities/layer";
 import { vector4 } from "utilities/math";
@@ -233,7 +233,7 @@ async function generateGUITextSpriteNodeData(layer: TextNode, options: GUINodeDa
 }
 
 /**
- * Attempts to infer GUI node data.
+ * Attempts to infer GUI node data. An instance that follows its main component then takes the main component's (possibly just inferred) data.
  * @param layer - The Figma layer to try to infer GUI node data for.
  */
 async function tryInferGUINode(layer: ExportableLayer) {
@@ -248,6 +248,7 @@ async function tryInferGUINode(layer: ExportableLayer) {
       }
     }
   }
+  await trySyncFollowingInstanceGUINodeData(layer);
 }
 
 /**
@@ -501,7 +502,7 @@ export function packGUI(layers: ExportableLayer[], packOptions: GUIPackOptions) 
   const rootGUI = processRootGUI(layers, packOptions);
   if (!collapseTemplates && !skipTemplateFiles) {
     const childGUITemplates = processChildGUITemplates(layers, packOptions);
-    return [ ...rootGUI, ...childGUITemplates ];
+    return [...rootGUI, ...childGUITemplates];
   }
   return rootGUI;
 }
