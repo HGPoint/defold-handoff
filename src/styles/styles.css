@@ -645,3 +645,30 @@ select:hover:disabled {
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+.slice9TrimPreview {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+}
+
+.slice9TrimCanvas {
+  position: relative;
+  max-width: 100%;
+}
+
+.slice9TrimCanvas img {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+.slice9TrimCut {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed rgba(220, 30, 30, 0.9);
+  background: repeating-linear-gradient(45deg, rgba(220, 30, 30, 0.45) 0 4px, rgba(220, 30, 30, 0.2) 4px 8px);
+  pointer-events: none;
+}

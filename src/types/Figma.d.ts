@@ -53,6 +53,21 @@ type Slice9TrimResultData = {
   borders: Vector4,
 }
 
+type Slice9CutAxes = {
+  horizontal: boolean,
+  vertical: boolean,
+}
+
+type Slice9CutRange = {
+  start: number,
+  end: number,
+}
+
+type Slice9CutZones = {
+  columns: WithNull<Slice9CutRange>,
+  rows: WithNull<Slice9CutRange>,
+}
+
 type Slice9TrimData = {
   borders: Vector4,
 }

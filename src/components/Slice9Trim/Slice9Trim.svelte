@@ -5,28 +5,55 @@
   import Properties from "components/Properties";
   import PropertyTip from "components/PropertyTip";
   import SidesProperty from "components/SidesProperty";
+  import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
   import slice9TrimSourceState from "state/slice9Trim";
   import uiState from "state/ui";
   import { createPixelImageURL, decodePNG, encodePNG } from "utilities/imageCanvas";
   import { isZeroVector, vector4 } from "utilities/math";
-  import { detectSlice9Borders, fitSlice9Trim, resolveTrimmedSize, trimSlice9Image } from "utilities/slice9Trim";
+  import { detectSlice9Borders, fitSlice9Trim, resolveSlice9CutZones, resolveSlice9Middle, resolveTrimmedSize, trimSlice9Image } from "utilities/slice9Trim";
   import { postMessageToPlugin } from "utilities/ui";
 
   const DEFAULT_MIDDLE_SIZE = 2;
-  const DEFAULT_TOLERANCE = 8;
+  const PREVIEW_MAX_HEIGHT = 200;
 
   let source: WithNull<Slice9TrimSourceData> = null;
   let image: WithNull<PixelImage> = null;
   let borders: Vector4 = vector4(0);
   let middleSize = DEFAULT_MIDDLE_SIZE;
-  let tolerance = DEFAULT_TOLERANCE;
-  let trimmed: WithNull<PixelImage> = null;
-  let previewURL = "";
+  let cutHorizontally = true;
+  let cutVertically = true;
+  let originalURL = "";
+  let layerSize: Vector4 = vector4(0);
+  let cutZones: Slice9CutZones = { columns: null, rows: null };
   let sizeInfo = "";
+  let previewWidth = "";
+  let previewAspectRatio = "";
 
   function formatSize(size: Vector4) {
     return `${Math.round(size.x)}×${Math.round(size.y)}`;
+  }
+
+  function formatPercent(value: number, total: number) {
+    return `${(value / total) * 100}%`;
+  }
+
+  function resolveLayerSize(pixelImage: PixelImage, scale: number) {
+    return vector4(pixelImage.width / scale, pixelImage.height / scale, 0, 0);
+  }
+
+  function resolveFittedTrim() {
+    const fitted = fitSlice9Trim(borders, layerSize, middleSize);
+    const cutAxes: Slice9CutAxes = { horizontal: cutHorizontally, vertical: cutVertically };
+    const middle = resolveSlice9Middle(fitted.borders, layerSize, fitted.middleSize, cutAxes);
+    return { borders: fitted.borders, middle };
+  }
+
+  function updatePreviewFrame(size: Vector4) {
+    const aspect = size.y > 0 ? size.x / size.y : 1;
+    const widthAtMaxHeight = PREVIEW_MAX_HEIGHT * aspect;
+    previewWidth = `min(100%, ${widthAtMaxHeight}px)`;
+    previewAspectRatio = `${size.x} / ${size.y}`;
   }
 
   function requestSource(_selection: SelectionUIData, collapsed?: boolean) {
@@ -43,33 +70,34 @@
     const keepBorders = isSameLayer(updatedSource);
     source = updatedSource;
     image = source ? await decodePNG(source.image) : null;
+    originalURL = image ? createPixelImageURL(image) : "";
     if (source && image && !keepBorders) {
-      borders = isZeroVector(source.borders) ? detectSlice9Borders(image, tolerance, source.scale) : { ...source.borders };
+      borders = isZeroVector(source.borders) ? detectSlice9Borders(image, source.scale) : { ...source.borders };
     }
   }
 
   function onDetectClick() {
     if (source && image) {
-      borders = detectSlice9Borders(image, tolerance, source.scale);
+      borders = detectSlice9Borders(image, source.scale);
     }
   }
 
-  function updatePreview(_borders: Vector4, _middleSize: number) {
+  function updatePreview(_image: WithNull<PixelImage>, _borders: Vector4, _middleSize: number, _cutHorizontally: boolean, _cutVertically: boolean) {
     if (source && image) {
-      const layerSize = vector4(image.width / source.scale, image.height / source.scale, 0, 0);
-      const fitted = fitSlice9Trim(borders, layerSize, middleSize);
-      trimmed = trimSlice9Image(image, fitted.borders, fitted.middleSize, source.scale);
-      previewURL = createPixelImageURL(trimmed);
-      const trimmedSize = resolveTrimmedSize(fitted.borders, fitted.middleSize);
+      layerSize = resolveLayerSize(image, source.scale);
+      updatePreviewFrame(layerSize);
+      const fitted = resolveFittedTrim();
+      cutZones = resolveSlice9CutZones(fitted.borders, layerSize, fitted.middle);
+      const trimmedSize = resolveTrimmedSize(fitted.borders, fitted.middle);
       sizeInfo = `${formatSize(layerSize)} → ${formatSize(trimmedSize)}`;
     }
   }
 
   async function onCreateClick() {
-    if (source && image && trimmed) {
-      const layerSize = vector4(image.width / source.scale, image.height / source.scale, 0, 0);
-      const fitted = fitSlice9Trim(borders, layerSize, middleSize);
-      const size = resolveTrimmedSize(fitted.borders, fitted.middleSize);
+    if (source && image) {
+      const fitted = resolveFittedTrim();
+      const size = resolveTrimmedSize(fitted.borders, fitted.middle);
+      const trimmed = trimSlice9Image(image, fitted.borders, fitted.middle, source.scale);
       const bytes = await encodePNG(trimmed);
       const result: Slice9TrimResultData = { layerId: source.layerId, image: bytes, scale: source.scale, size, borders: fitted.borders };
       postMessageToPlugin("createSlice9TrimmedCopy", { slice9TrimResult: result });
@@ -78,7 +106,7 @@
 
   $: requestSource($selectionState, $uiState.slice9TrimCollapsed);
   $: loadSource($slice9TrimSourceState);
-  $: updatePreview(borders, middleSize);
+  $: updatePreview(image, borders, middleSize, cutHorizontally, cutVertically);
 </script>
 
 <Properties title="Slice 9 Trim" collapseKey="slice9TrimCollapsed">
@@ -88,19 +116,32 @@
         The parts kept as they are: corners and edges. Filled in from the layer's Slice 9, or detected.
       </PropertyTip>
     </SidesProperty>
-    <NumberProperty label="Middle Size" bind:value={middleSize} />
-    <NumberProperty label="Tolerance" bind:value={tolerance}>
+    <ToggleProperty label="Cut Horizontally" bind:value={cutHorizontally}>
       <PropertyTip>
-        How much neighbouring columns and rows may differ (0–255 per colour channel) and still count as the same when detecting borders.
+        Removes the middle columns, so the copy gets narrower. Turn off to keep the full width.
       </PropertyTip>
-    </NumberProperty>
+    </ToggleProperty>
+    <ToggleProperty label="Cut Vertically" bind:value={cutVertically}>
+      <PropertyTip>
+        Removes the middle rows, so the copy gets shorter. Turn off to keep the full height.
+      </PropertyTip>
+    </ToggleProperty>
+    <NumberProperty label="Middle Size" bind:value={middleSize} />
     <div class="propertiesButtonRow">
       <Button label="Detect Borders" onClick={onDetectClick} />
     </div>
     <InfoProperty label="Size" value={sizeInfo} />
-    {#if previewURL}
+    {#if originalURL}
       <div class="slice9TrimPreview">
-        <img src={previewURL} width={trimmed ? trimmed.width / source.scale : undefined} alt={`${source.layerName} trimmed`} />
+        <div class="slice9TrimCanvas" style:width={previewWidth} style:aspect-ratio={previewAspectRatio}>
+          <img src={originalURL} alt={`${source.layerName} with the cut zones highlighted`} />
+          {#if cutZones.columns}
+            <div class="slice9TrimCut" style:left={formatPercent(cutZones.columns.start, layerSize.x)} style:width={formatPercent(cutZones.columns.end - cutZones.columns.start, layerSize.x)} style:top="0" style:height="100%"></div>
+          {/if}
+          {#if cutZones.rows}
+            <div class="slice9TrimCut" style:top={formatPercent(cutZones.rows.start, layerSize.y)} style:height={formatPercent(cutZones.rows.end - cutZones.rows.start, layerSize.y)} style:left="0" style:width="100%"></div>
+          {/if}
+        </div>
       </div>
     {/if}
     <div class="propertiesButtonRow">
@@ -110,18 +151,3 @@
     <div class="slice9Empty">Rendering the layer…</div>
   {/if}
 </Properties>
-
-<style>
-  .slice9TrimPreview {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: center;
-    padding: 8px;
-    background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 16px 16px;
-  }
-
-  .slice9TrimPreview img {
-    max-width: 100%;
-    image-rendering: pixelated;
-  }
-</style>

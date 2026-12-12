@@ -992,6 +992,8 @@ function onSlice9TrimmedCopyCreated(copy: WithNull<RectangleNode>): void {
   if (copy) {
     selectFigmaLayer(copy, true);
     figma.notify("Trimmed copy created");
+  } else {
+    figma.notify("Trimmed copy not created: the original layer no longer exists");
   }
 }
 

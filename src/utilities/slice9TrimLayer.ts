@@ -51,6 +51,15 @@ export async function extractSlice9TrimSource(layer: SceneNode): Promise<Slice9T
 }
 
 /**
+ * Determines whether the node is a layer on a page, of any type (rectangles, vectors and groups included), rather than the document or a page.
+ * @param node - The node to check.
+ * @returns True if the node is a scene layer, otherwise false.
+ */
+function isSceneLayer(node: BaseNode): node is SceneNode {
+  return node.type !== "DOCUMENT" && node.type !== "PAGE";
+}
+
+/**
  * Resolves where the trimmed copy goes: beside the original in the same container, unless that container is an instance or a component set.
  * @param layer - The original layer.
  * @returns The container for the copy.
@@ -69,7 +78,7 @@ function resolveTrimmedCopyContainer(layer: SceneNode): BaseNode & ChildrenMixin
 export async function createSlice9TrimmedCopy(result: Slice9TrimResultData): Promise<WithNull<RectangleNode>> {
   const original = await figma.getNodeByIdAsync(result.layerId);
   let copy: WithNull<RectangleNode> = null;
-  if (original && isFigmaSceneNode(original)) {
+  if (original && isSceneLayer(original)) {
     const image = figma.createImage(result.image);
     copy = figma.createRectangle();
     copy.name = `${original.name}${TRIMMED_COPY_SUFFIX}`;

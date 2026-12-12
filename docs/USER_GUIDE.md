@@ -91,8 +91,8 @@ To add more sprites later, select the atlas together with the new layers and cli
 A Slice 9 image only needs its corners, its edges and a sliver of its middle: Defold stretches the rest. **Slice 9 Trim** cuts any layer (a vector shape, group, image or frame) down to that, so it takes less space in the atlas. It doesn't need an atlas and doesn't change the original.
 
 1. Select the layer and open the **Slice 9 Trim** section (closed by default; it's on layer, GUI node and game object pages).
-2. The borders are filled in from the layer's Slice 9, or detected automatically: the plugin finds the longest run of identical columns and rows and keeps everything around it. Adjust them, or change **Tolerance** (how much neighbouring columns and rows may differ and still count as identical) and click **Detect Borders** again.
-3. **Middle Size** is how many pixels of the stretchy middle are kept (2 by default). The preview and **Size** (e.g. `300×80 → 50×50`) update as you type.
+2. The borders are filled in from the layer's Slice 9, or detected automatically: the plugin finds the longest run of columns and rows that repeat exactly, pixel for pixel, and keeps everything around it. Adjust them, or click **Detect Borders** to detect them again.
+3. **Cut Horizontally** and **Cut Vertically** choose which middle is removed: the middle columns (narrower copy) and the middle rows (shorter copy). Both are on by default. **Middle Size** is how many pixels of the stretchy middle are kept (2 by default). The preview, which shows the original with the parts to be cut striped, and **Size** (e.g. `300×80 → 50×50`) update as you type.
 4. Click **Create Trimmed Copy**. An image layer named `<name>_9s` appears next to the original, rendered at 2× so it stays sharp.
 
 The trimmed copy remembers its borders. Turn it into a sprite with **Create Atlas** as usual; when you then select an instance of that sprite whose Slice 9 is still empty, **Use Trimmed Slice 9** fills in the same borders.

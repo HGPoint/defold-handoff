@@ -83,6 +83,26 @@ export function resolveAtlasName(atlas: AtlasLayer) {
 }
 
 /**
+ * Determines whether the atlas is excluded from export by its own settings.
+ * @param atlas - The atlas to check.
+ * @returns True if the atlas is excluded from export, otherwise false.
+ */
+function isAtlasExcludedFromExport(atlas: ComponentSetNode): boolean {
+  const atlasData = getPluginData(atlas, "defoldAtlas");
+  return atlasData?.ignore ?? false;
+}
+
+/**
+ * Finds the atlases of a combined (jumbo) atlas section that are exported, leaving out atlases excluded from export.
+ * @param section - The section combining its atlases into one atlas.
+ * @returns The atlases whose sprites are packed into the combined atlas.
+ */
+function findExportedSectionAtlases(section: SectionNode): ComponentSetNode[] {
+  const sectionAtlases = section.children.filter((child): child is ComponentSetNode => isFigmaSceneNode(child) && isLayerAtlas(child));
+  return sectionAtlases.filter((atlas) => !isAtlasExcludedFromExport(atlas));
+}
+
+/**
  * Finds atlases based on their Ids.
  * @param textureAtlasesData - The texture atlases data.
  * @returns The found atlases.
@@ -98,11 +118,8 @@ export async function findAtlases(textureAtlasesData: (string | TextureDynamicAt
         } else if (isLayerContextSection(layer)) {
           const sectionData = getPluginData(layer, "defoldSection");
           if (sectionData?.jumbo) {
-            for (const child of layer.children) {
-              if (isFigmaSceneNode(child) && isLayerAtlas(child)) {
-                atlases.push(child);
-              }
-            }
+            const exportedAtlases = findExportedSectionAtlases(layer);
+            atlases.push(...exportedAtlases);
           }
         }
       }
