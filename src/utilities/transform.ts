@@ -183,6 +183,39 @@ export function calculatePivotOffset(pivot: Pivot, size: Vector4): Vector4 {
 }
 
 /**
+ * Calculates where the pivot point lies inside a Figma layer: in the layer's own space, y-down, from its top-left corner.
+ * @param pivot - The pivot point.
+ * @param size - The size of the layer.
+ * @returns The pivot point in the layer's space.
+ */
+export function calculateFigmaPivotPoint(pivot: Pivot, size: Vector4): Vector4 {
+  const pivotOffset = calculatePivotOffset(pivot, size);
+  const x = size.x / 2 + pivotOffset.x;
+  const y = size.y / 2 - pivotOffset.y;
+  return vector4(x, y, 0, 0);
+}
+
+/**
+ * Calculates how far a layer has to move after it is rescaled around its top-left corner (Figma's rescale) for its pivot point to stay in place.
+ * The rescale keeps the layer's transform (position, rotation, flips) and multiplies its size, so only the pivot's place inside the layer changes.
+ * @param transform - The layer's transform in its parent's space.
+ * @param size - The layer's size before the rescale.
+ * @param pivot - The pivot point to keep in place.
+ * @param scaleRatio - The rescale ratio.
+ * @returns The move to apply to the layer's position, in its parent's space.
+ */
+export function calculatePivotPreservingShift(transform: TransformMatrix, size: Vector4, pivot: Pivot, scaleRatio: number): Vector4 {
+  const scaledSize = vector4(size.x * scaleRatio, size.y * scaleRatio, 0, 0);
+  const pivotPoint = calculateFigmaPivotPoint(pivot, size);
+  const scaledPivotPoint = calculateFigmaPivotPoint(pivot, scaledSize);
+  const pivotPosition = transformPoint(transform, pivotPoint);
+  const scaledPivotPosition = transformPoint(transform, scaledPivotPoint);
+  const x = pivotPosition.x - scaledPivotPosition.x;
+  const y = pivotPosition.y - scaledPivotPosition.y;
+  return vector4(x, y, 0, 0);
+}
+
+/**
  * Rotates the vector counterclockwise in Defold space (y-up).
  * @param vector - The vector to rotate. Only x and y components are used.
  * @param degrees - The rotation in degrees.

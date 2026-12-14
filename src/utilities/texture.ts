@@ -113,38 +113,68 @@ async function processStaticTextureData(layer: InstanceNode, textAsSprites: bool
 }
 
 /**
- * Updates static texture data for an atlas.
+ * Generates static texture data for a single atlas, with the settings of its section, if any.
+ * @param atlas - The atlas to generate texture data for.
+ * @param sectionData - The settings of the section the atlas is in, or null.
+ * @param textAsSprites - Whether text layers are exported as sprites.
+ * @returns The texture data of the atlas.
+ */
+function generateSingleAtlasTextureData(atlas: ComponentSetNode, sectionData: WithNull<PluginSectionData>, textAsSprites: boolean): TextureResourceData {
+  const atlasData = getPluginData(atlas, "defoldAtlas");
+  const extension = resolveExtension(atlasData, sectionData);
+  const ignore = resolveIgnore(atlasData, sectionData, textAsSprites);
+  return generateStaticTextureData(atlas.name, atlas.id, ignore, extension);
+}
+
+/**
+ * Generates static texture data for every atlas of a section that exports its atlases together.
+ * @param section - The section.
+ * @param sectionData - The settings of the section.
+ * @param textAsSprites - Whether text layers are exported as sprites.
+ * @returns The texture data of the section's atlases.
+ */
+function generateBundledSectionTextureData(section: SectionNode, sectionData: PluginSectionData, textAsSprites: boolean): TextureResourceData {
+  let textureData: TextureResourceData = {};
+  for (const child of section.children) {
+    if (isFigmaSceneNode(child) && isLayerAtlas(child)) {
+      const childTextureData = generateSingleAtlasTextureData(child, sectionData, textAsSprites);
+      textureData = { ...textureData, ...childTextureData };
+    }
+  }
+  return textureData;
+}
+
+/**
+ * Generates static texture data for the one atlas a section combines its atlases into.
+ * @param section - The section.
+ * @param sectionData - The settings of the section, with the combined atlas name.
+ * @param textAsSprites - Whether text layers are exported as sprites.
+ * @returns The texture data of the combined atlas.
+ */
+function generateCombinedSectionTextureData(section: SectionNode, sectionData: PluginSectionData, textAsSprites: boolean): TextureResourceData {
+  const extension = resolveExtension(null, sectionData);
+  const ignore = resolveIgnore(null, sectionData, textAsSprites);
+  return generateStaticTextureData(sectionData.jumbo, section.id, ignore, extension);
+}
+
+/**
+ * Updates static texture data for an atlas: the atlas itself, every atlas of its section when the section exports them together,
+ * or the section's combined atlas. An atlas in a section with settings but neither option is referenced on its own, with the section's settings.
  * @param atlas - The atlas to update texture data for.
+ * @param textAsSprites - Whether text layers are exported as sprites.
  * @returns The updated texture data.
  */
 function updateStaticTextureData(atlas: ComponentSetNode, textAsSprites: boolean): TextureResourceData {
   const { parent } = atlas;
-  let textureData: TextureResourceData = {};
-  const atlasData = getPluginData(atlas, "defoldAtlas");
-  if (parent && isLayerContextSection(parent)) {
-    const sectionData = getPluginData(parent, "defoldSection");
-    if (sectionData?.bundled) {
-      const extension = resolveExtension(atlasData, sectionData);
-      const ignore = resolveIgnore(atlasData, sectionData, textAsSprites);
-      textureData = { ...textureData, ...generateStaticTextureData(atlas.name, atlas.id, ignore, extension) };
-      for (const child of parent.children) {
-        if (isFigmaSceneNode(child) && isLayerAtlas(child)) {
-          const childData = getPluginData(child, "defoldAtlas");
-          const childExtension = resolveExtension(childData, sectionData);
-          const childIgnore = resolveIgnore(childData, sectionData, textAsSprites);
-          textureData = { ...textureData, ...generateStaticTextureData(child.name, child.id, childIgnore, childExtension) };
-        }
-      }
-    } else if (sectionData?.jumbo) {
-      const name = sectionData.jumbo;
-      const extension = resolveExtension(null, sectionData);
-      const ignore = resolveIgnore(null, sectionData, textAsSprites);
-      textureData = { ...textureData, ...generateStaticTextureData(name, parent.id, ignore, extension) };
-    }
+  const section = parent && isLayerContextSection(parent) ? parent : null;
+  const sectionData = section ? getPluginData(section, "defoldSection") : null;
+  let textureData: TextureResourceData;
+  if (section && sectionData?.bundled) {
+    textureData = generateBundledSectionTextureData(section, sectionData, textAsSprites);
+  } else if (section && sectionData?.jumbo) {
+    textureData = generateCombinedSectionTextureData(section, sectionData, textAsSprites);
   } else {
-    const extension = resolveExtension(atlasData, null);
-    const ignore = resolveIgnore(atlasData, null, textAsSprites);
-    textureData = { ...textureData, ...generateStaticTextureData(atlas.name, atlas.id, ignore, extension) };
+    textureData = generateSingleAtlasTextureData(atlas, sectionData, textAsSprites);
   }
   return textureData;
 }

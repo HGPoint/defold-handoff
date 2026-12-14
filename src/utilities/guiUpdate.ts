@@ -7,7 +7,7 @@ import { shouldUpdatePluginData } from "utilities/data";
 import delay from "utilities/delay";
 import { isFigmaSceneNode, isLayerData, isLayerNode, selectFigmaLayer, setPluginData, tryUpdateFigmaLayerName, tryUpdateFigmaLayerScale } from "utilities/figma";
 import { getGUINodePluginData } from "utilities/gui";
-import { ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
+import { ensureActionableLayer, ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
 import { omitNullProperties } from "utilities/objectProperties";
 import { mirrorTemplateReplacement } from "utilities/templateReplacement";
 
@@ -79,7 +79,11 @@ export async function updateGUILayer(layer: DataLayer, updateData: PluginGUINode
   if (isLayerNode(layer)) {
     tryUpdateFigmaLayerName(layer, updateData.id);
     tryRefreshSlice9Placeholder(layer, updateData.slice9, originalData?.slice9);
-    tryUpdateFigmaLayerScale(layer, updateData.scale_factor, originalData?.scale_factor);
+    // A slice 9 node is scaled through its placeholder, so its corner frames scale with it.
+    const scaledLayer = ensureActionableLayer(layer);
+    if (isLayerNode(scaledLayer)) {
+      tryUpdateFigmaLayerScale(scaledLayer, updateData.scale_factor, originalData?.scale_factor, updateData.pivot);
+    }
     trySelectCreatedSlice9Placeholder(layer, updateData.slice9, originalData?.slice9);
   }
 }

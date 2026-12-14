@@ -42,7 +42,7 @@ export async function convertBoxGUINodeData(layer: BoxLayer, options: GUINodeDat
   const defaults = injectGUINodeDefaults();
   const data = getPluginData(layer, "defoldGUINode");
   const id = convertGUINodeId(layer, context.ignorePrefixes, options);
-  const slice9 = convertGUINodeSlice9(layer, options, data);
+  const slice9 = convertGUINodeSlice9(layer, data);
   const type = convertGUINodeType(layer, options, data);
   const guiLayer = convertGUINodeLayer(context, data);
   const pivot = convertGUIBoxNodePivot(data);
@@ -415,12 +415,16 @@ function convertGUITextNodeSizeMode(pluginData?: WithNull<PluginGUINodeData>) {
   return inferGUITextSizeMode();
 }
 
-function convertGUINodeSlice9(layer: BoxLayer, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
-  const { parentScaleFactor } = options;
-  const layerSlice9 = inferSlice9(layer, pluginData);
-  const layerScaleFactor = pluginData?.scale_factor || config.guiNodeDefaultSpecialValues.scale_factor;
-  const scaleFactor = parentScaleFactor * layerScaleFactor;
-  const slice9 = divideVectorByValue(layerSlice9, scaleFactor);
+/**
+ * Converts the GUI node slice 9 borders to a Defold-like data.
+ * The borders are already in Defold (texture) units: the placeholder's corner frames are read back divided by the scale the node is shown at,
+ * so they are not divided by the scale factors again.
+ * @param layer - The Figma layer to convert slice 9 for.
+ * @param pluginData - The GUI node plugin data.
+ * @returns The converted slice 9 borders.
+ */
+function convertGUINodeSlice9(layer: BoxLayer, pluginData?: WithNull<PluginGUINodeData>) {
+  const slice9 = inferSlice9(layer, pluginData);
   return readableVector(slice9);
 }
 

@@ -18,7 +18,7 @@ import { tryFindFont } from "utilities/font";
 import { resolveGameCollectionExportOptions } from "utilities/gameCollectionExport";
 import { isZeroVector, readableNumber, readableVector, vector4 } from "utilities/math";
 import { calculateCenteredPosition, calculateChildPosition } from "utilities/pivot";
-import { ensureActionableLayer, findSlice9PlaceholderLayer, isSlice9Layer, parseSlice9Data } from "utilities/slice9";
+import { ensureActionableLayer, findSlice9PlaceholderLayer, inferPlaceholderSlice9, isSlice9Layer } from "utilities/slice9";
 import { calculateTextScale, calculateTextStrokeWeight, resolveText } from "utilities/text";
 import { calculateRelativeTransform, createIdentityTransform, decomposeTransform } from "utilities/transform";
 
@@ -459,7 +459,7 @@ export function inferTextBoxSize(layer: TextLayer, scale: Vector4) {
  * @returns The inferred slice9 data for the GUI node or game object.
  */
 export function inferSlice9(layer: BoxLayer, data?: WithNull<PluginGUINodeData | PluginGameObjectData>) {
-  const parsedSlice9 = parseSlice9Data(layer);
+  const parsedSlice9 = inferPlaceholderSlice9(layer, data?.slice9);
   if (parsedSlice9 && !isZeroVector(parsedSlice9)) {
     return parsedSlice9;
   }

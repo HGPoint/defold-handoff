@@ -1,5 +1,5 @@
 import { convertRotationToQuaternion, wrapDegrees } from "utilities/math";
-import { applyRotationAndScale, calculatePivotOffset, calculateRelativeTransform, calculateTransformedCenter, convertFigmaPointToCenteredPosition, decomposeTransform, invertTransform, multiplyTransforms, normalizeDegrees, rotateVector, transformPoint } from "utilities/transform";
+import { applyRotationAndScale, calculateFigmaPivotPoint, calculatePivotOffset, calculatePivotPreservingShift, calculateRelativeTransform, calculateTransformedCenter, convertFigmaPointToCenteredPosition, decomposeTransform, invertTransform, multiplyTransforms, normalizeDegrees, rotateVector, transformPoint } from "utilities/transform";
 import { describe, expect, it } from "vitest";
 import { vector4 } from "utilities/math";
 
@@ -114,6 +114,41 @@ describe("transform", () => {
     const flipped = applyRotationAndScale(vector4(10, 5, 0, 0), 0, vector4(-1, 1, 1, 1));
     expect(flipped.x).toBeCloseTo(-10);
     expect(flipped.y).toBeCloseTo(5);
+  });
+});
+
+describe("pivot-preserving rescale", () => {
+  const identity: TransformMatrix = [ [ 1, 0, 100 ], [ 0, 1, 50 ] ];
+
+  it("should place the pivot inside the Figma layer", () => {
+    const size = vector4(200, 100, 0, 0);
+    expect(calculateFigmaPivotPoint("PIVOT_CENTER", size)).toEqual(vector4(100, 50, 0, 0));
+    expect(calculateFigmaPivotPoint("PIVOT_NW", size)).toEqual(vector4(0, 0, 0, 0));
+    expect(calculateFigmaPivotPoint("PIVOT_SE", size)).toEqual(vector4(200, 100, 0, 0));
+    expect(calculateFigmaPivotPoint("PIVOT_N", size)).toEqual(vector4(100, 0, 0, 0));
+  });
+
+  it("should not move a layer whose pivot is its top-left corner", () => {
+    const shift = calculatePivotPreservingShift(identity, vector4(200, 100, 0, 0), "PIVOT_NW", 2);
+    expect(shift.x).toBeCloseTo(0);
+    expect(shift.y).toBeCloseTo(0);
+  });
+
+  it("should keep the center in place when scaling around the center", () => {
+    const shift = calculatePivotPreservingShift(identity, vector4(200, 100, 0, 0), "PIVOT_CENTER", 2);
+    expect(shift).toEqual(vector4(-100, -50, 0, 0));
+  });
+
+  it("should keep the bottom-right corner in place when scaling down around it", () => {
+    const shift = calculatePivotPreservingShift(identity, vector4(200, 100, 0, 0), "PIVOT_SE", 0.5);
+    expect(shift).toEqual(vector4(100, 50, 0, 0));
+  });
+
+  it("should follow the layer's rotation", () => {
+    const rotated90: TransformMatrix = [ [ 0, -1, 0 ], [ 1, 0, 0 ] ];
+    const shift = calculatePivotPreservingShift(rotated90, vector4(200, 100, 0, 0), "PIVOT_CENTER", 2);
+    expect(shift.x).toBeCloseTo(50);
+    expect(shift.y).toBeCloseTo(-100);
   });
 });
 

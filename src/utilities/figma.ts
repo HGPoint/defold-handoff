@@ -7,6 +7,7 @@ import { convertPaintToRGBA, isNonWhiteRGBColor, resolveBaseFill, resolveBaseTex
 import { syncComponentGUINodeDataToInstances, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { absFloor, vector4 } from "utilities/math";
 import { compareNames } from "utilities/nameComparison";
+import { calculatePivotPreservingShift } from "utilities/transform";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 
 /**
@@ -835,11 +836,22 @@ export function tryUpdateFigmaLayerName(layer: ExportableLayer, name?: string) {
   }
 }
 
-export function tryUpdateFigmaLayerScale(layer: ExportableLayer, scaleFactor: number, originalScaleFactor?: number) {
+/**
+ * Rescales the Figma layer when its scale factor changed, keeping its pivot point in place (Figma's rescale alone keeps the top-left corner).
+ * @param layer - The Figma layer to rescale.
+ * @param scaleFactor - The new scale factor.
+ * @param originalScaleFactor - The previous scale factor.
+ * @param pivot - The pivot point to scale around; the top-left corner by default.
+ */
+export function tryUpdateFigmaLayerScale(layer: ExportableLayer, scaleFactor: number, originalScaleFactor?: number, pivot: Pivot = "PIVOT_NW") {
   if (!originalScaleFactor || originalScaleFactor !== scaleFactor) {
     const normalizedOriginalScaleFactor = originalScaleFactor || 1;
     const rescaleFactor = scaleFactor / normalizedOriginalScaleFactor;
+    const size = vector4(layer.width, layer.height, 0, 0);
+    const shift = calculatePivotPreservingShift(layer.relativeTransform, size, pivot, rescaleFactor);
     layer.rescale(rescaleFactor);
+    layer.x += shift.x;
+    layer.y += shift.y;
   }
 }
 

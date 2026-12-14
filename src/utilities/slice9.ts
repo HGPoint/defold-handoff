@@ -8,9 +8,11 @@ import { updateGUINode } from "handoff/gui";
 import { resolvePluginDataKey } from "utilities/data";
 import { findClosestFigmaComponentInstance, findFigmaLayerReflection, findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaFrame, isLayerExportable, isLayerGameObject, isLayerGUINode, isLayerSprite, isVisible, removePluginData, setPluginData } from "utilities/figma";
 import { getGameObjectPluginData } from "utilities/gameCollection";
-import { getGUINodePluginData } from "utilities/gui";
+import config from "config/config.json";
+import { getGUINodePluginData, resolveGUIInheritedScaleFactor } from "utilities/gui";
 import { inferSizeMode } from "utilities/inference";
 import { areVectorsEqual, isZeroVector, vector4 } from "utilities/math";
+import { areScalesEqual, measureSlice9Scale, reconcileSlice9, scaleSlice9 } from "utilities/slice9Scale";
 
 export function ensureOriginalLayer(layer: BaseNode): BaseNode {
   if (isSlice9PlaceholderLayer(layer)) {
@@ -209,7 +211,9 @@ export async function findOriginalSlice9Layer(layer: SceneNode): Promise<WithNul
  */
 export async function createSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
   const placeholder = createSlice9PlaceholderFrame(layer);
-  await createSlice9ServiceFrames(placeholder, layer, slice9);
+  const displayedScale = resolveSlice9DisplayedScale(layer);
+  const displayedSlice9 = scaleSlice9(slice9, displayedScale);
+  await createSlice9ServiceFrames(placeholder, layer, displayedSlice9);
   layer.x = 0;
   layer.y = 0;
   layer.visible = false;
@@ -687,9 +691,15 @@ function unwrapSlice9Layer(layer: SceneNode, placeholder: FrameNode, parent: Bas
 async function updateSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
   const placeholder = findSlice9PlaceholderLayer(layer);
   if (placeholder) {
+    const overscale = measureSlice9PlaceholderOverscale(layer, slice9);
+    if (overscale !== null) {
+      resetSlice9InstanceScale(layer, overscale);
+    }
     removeSlice9ServiceFrames(placeholder);
     layer.visible = true;
-    await createSlice9ServiceFrames(placeholder, layer, slice9);
+    const displayedScale = resolveSlice9DisplayedScale(layer);
+    const displayedSlice9 = scaleSlice9(slice9, displayedScale);
+    await createSlice9ServiceFrames(placeholder, layer, displayedSlice9);
     layer.visible = false;
   }
 }
@@ -720,7 +730,8 @@ function tryRemoveSlice9ServiceFrame(layer: SceneNode) {
 export async function tryRestoreSlice9Placeholder(layer: SceneNode, pluginDataKey: "defoldGUINode" | "defoldGameObject") {
   const originalLayer = await findOriginalSlice9Layer(layer);
   if (originalLayer) {
-    const slice9 = parseSlice9Data(originalLayer);
+    const pluginData = getPluginData(originalLayer, pluginDataKey);
+    const slice9 = inferPlaceholderSlice9(originalLayer, pluginData?.slice9);
     if (slice9) {
       restoreSlice9LayerData(originalLayer, slice9, pluginDataKey);
       await tryRefreshSlice9Placeholder(originalLayer, slice9);
@@ -805,6 +816,89 @@ function parseSlice9LayerData(layer: SceneNode): Vector4 {
     return vector4(0, 0, width, height);
   }
   return vector4(0, 0, 0, 0);
+}
+
+/**
+ * Resolves the scale a slice 9 layer is shown at in Figma, which its placeholder's corner frames are drawn at.
+ * For a GUI node it is its own scale factor times the factors of its GUI node ancestors; game objects are shown unscaled.
+ * @param layer - The slice 9 layer (the instance inside the placeholder).
+ * @returns The scale the layer is shown at.
+ */
+function resolveSlice9DisplayedScale(layer: SceneNode): number {
+  let displayedScale = 1;
+  if (isLayerGUINode(layer)) {
+    const pluginData = getPluginData(layer, "defoldGUINode");
+    const ownScaleFactor = pluginData?.scale_factor || config.guiNodeDefaultSpecialValues.scale_factor;
+    const inheritedScaleFactor = resolveGUIInheritedScaleFactor(layer);
+    displayedScale = ownScaleFactor * inheritedScaleFactor;
+  }
+  return displayedScale;
+}
+
+/**
+ * Infers the slice 9 borders from the layer's placeholder. A placeholder scaled as a whole keeps the stored borders;
+ * otherwise the corner frames are read at the scale the layer is shown at.
+ * @param layer - The slice 9 layer (the instance inside the placeholder).
+ * @param storedSlice9 - The borders stored on the layer, if any.
+ * @returns The borders, or null if the layer has no placeholder.
+ */
+export function inferPlaceholderSlice9(layer: SceneNode, storedSlice9?: Vector4): WithNull<Vector4> {
+  const measuredSlice9 = parseSlice9Data(layer);
+  let slice9: WithNull<Vector4> = null;
+  if (measuredSlice9) {
+    const displayedScale = resolveSlice9DisplayedScale(layer);
+    const reconciled = reconcileSlice9(measuredSlice9, storedSlice9, displayedScale);
+    slice9 = reconciled.slice9;
+  }
+  return slice9;
+}
+
+/**
+ * Measures how much the placeholder is drawn larger than the scale its node is shown at, as it is after the Figma Scale tool:
+ * the corner frames are the stored borders at one uniform scale, but not at the node's scale.
+ * @param layer - The slice 9 instance inside the placeholder.
+ * @param slice9 - The stored borders.
+ * @returns The extra scale, or null when the placeholder is drawn at the node's scale or its frames don't match the borders uniformly.
+ */
+function measureSlice9PlaceholderOverscale(layer: InstanceNode, slice9: Vector4): WithNull<number> {
+  const measuredSlice9 = parseSlice9Data(layer);
+  const cornerScale = measuredSlice9 ? measureSlice9Scale(measuredSlice9, slice9) : null;
+  const displayedScale = resolveSlice9DisplayedScale(layer);
+  const overscaled = cornerScale !== null && !areScalesEqual(cornerScale, displayedScale);
+  return overscaled ? cornerScale / displayedScale : null;
+}
+
+/**
+ * Gives the slice 9 instance back the size it had before the placeholder was scaled with it.
+ * @param layer - The slice 9 instance.
+ * @param overscale - How much the placeholder was scaled.
+ */
+function resetSlice9InstanceScale(layer: InstanceNode, overscale: number) {
+  layer.rescale(1 / overscale);
+  layer.x = 0;
+  layer.y = 0;
+}
+
+/**
+ * Turns a Figma Scale of a slice 9 placeholder into a resize: the placeholder keeps its new size, while the instance and the corner frames
+ * go back to the scale the node is shown at. The Defold scale is only set with the plugin's Scale.
+ * @param layer - The scaled placeholder.
+ * @returns True if the placeholder was redrawn, false if it already matched its node's scale.
+ */
+export async function tryNormalizeSlice9Placeholder(layer: SceneNode): Promise<boolean> {
+  const originalLayer = ensureOriginalLayer(layer);
+  let normalized = false;
+  if (isFigmaComponentInstance(originalLayer) && isSlice9Layer(originalLayer)) {
+    const pluginDataKey = resolvePluginDataKey(originalLayer);
+    const pluginData = pluginDataKey ? getPluginData(originalLayer, pluginDataKey) : null;
+    const slice9 = pluginData?.slice9;
+    const overscale = slice9 && !isZeroVector(slice9) ? measureSlice9PlaceholderOverscale(originalLayer, slice9) : null;
+    if (slice9 && overscale !== null) {
+      await updateSlice9Placeholder(originalLayer, slice9);
+      normalized = true;
+    }
+  }
+  return normalized;
 }
 
 /**

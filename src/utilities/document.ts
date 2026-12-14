@@ -6,7 +6,7 @@
 import { hasNamePropertyChanged, hasScalePropertyChanged, hasSizePropertyChanged, hasVariantPropertyChanged, isDocumentCreateChange, isDocumentDeleteChange, isDocumentPropertyChange, isFigmaComponent, isFigmaComponentInstance, isFigmaRemoved } from "utilities/figma";
 import { removeGUINodeOverridesPluginData, tryRestoreGUINodeOverrides, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import delay from "utilities/delay";
-import { isSlice9Layer, isSlice9PlaceholderLayer, tryRefreshSlice9, tryRefreshSlice9SizeMode, tryUpdateSlice9LayerName, tryUpdateSlice9PlaceholderLayerName, tryWrapSlice9PlaceholderComponentRoot } from "utilities/slice9";
+import { isSlice9Layer, isSlice9PlaceholderLayer, tryNormalizeSlice9Placeholder, tryRefreshSlice9, tryRefreshSlice9SizeMode, tryUpdateSlice9LayerName, tryUpdateSlice9PlaceholderLayerName, tryWrapSlice9PlaceholderComponentRoot } from "utilities/slice9";
 import { tryRenameCreatedSpriteInstances } from "utilities/spriteRename";
 
 /**
@@ -67,16 +67,18 @@ function processPropertyChange(change: DocumentChange) {
   if (isDocumentPropertyChange(change)) {
     const { node } = change;
     if (node && !isFigmaRemoved(node)) {
+      // A scale also changes the size; the scale handler refreshes the size mode itself, after a slice 9 placeholder is redrawn.
+      const scaled = hasScalePropertyChanged(change);
       if (hasNamePropertyChanged(change)) {
         onNamePropertyChange(node);
       }
-      if (hasSizePropertyChanged(change)) {
+      if (hasSizePropertyChanged(change) && !scaled) {
         onSizePropertyChange(node);
       }
       if (hasVariantPropertyChanged(change)) {
         onVariantPropertyChange(node);
       }
-      if (hasScalePropertyChanged(change)) {
+      if (scaled) {
         onScalePropertyChange(node);
       }
     }
@@ -105,11 +107,36 @@ function onVariantPropertyChange(node: SceneNode) {
   }
 }
 
+/**
+ * Handler function for a node scaled with the Figma Scale tool. A Figma Scale is a resize; the Defold scale is only set with the plugin's Scale.
+ * A slice 9 placeholder keeps its new size and gets its corners and instance redrawn at its node's scale. Its hidden instance, scaled with it,
+ * only refreshes the size mode, so one Scale gives one message.
+ * @param node - The scaled node.
+ */
 function onScalePropertyChange(node: SceneNode) {
-  if (isSlice9Layer(node) || isSlice9PlaceholderLayer(node)) {
+  if (isSlice9PlaceholderLayer(node)) {
+    tryNormalizeSlice9Placeholder(node)
+      .then(normalized => onSlice9PlaceholderNormalized(node, normalized));
+  } else if (isSlice9Layer(node)) {
+    tryRefreshSlice9SizeMode(node);
+  } else {
+    figma.notify(`${node.name} was scaled. Use Scale in the Defold Handoff panel to resize this layer.`);
+  }
+}
+
+/**
+ * Handler function for a redrawn slice 9 placeholder: refreshes the size mode and explains the resize.
+ * The plugin's own Scale also rescales the placeholder, but then it already matches and nothing is reported.
+ * @param node - The scaled placeholder.
+ * @param normalized - Whether the placeholder was redrawn.
+ */
+function onSlice9PlaceholderNormalized(node: SceneNode, normalized: boolean) {
+  if (!isFigmaRemoved(node)) {
     tryRefreshSlice9SizeMode(node);
   }
-  figma.notify(`${node.name} was scaled. Use Scale in the Defold Handoff panel to resize this layer.`);
+  if (normalized) {
+    figma.notify(`${node.name} was resized; its slice 9 corners keep their size. Use Scale in the Defold Handoff panel to scale it in Defold.`);
+  }
 }
 
 function onSizePropertyChange(node: SceneNode) {
