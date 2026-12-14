@@ -160,6 +160,49 @@ describe("sprite collapse", () => {
     expect(merged.visible).toBe(true);
   });
 
+  it("should merge a covering colored box into an invisible container", () => {
+    const colored = createNode({ id: "background", color: vector4(0.2, 0.4, 0.6, 1), alpha: 0.5 });
+    const container = createContainer({ children: [ colored ] });
+    const [ merged ] = collapseGUINodes([ container ]);
+    expect(merged.id).toBe("title");
+    expect(merged.texture).toBeFalsy();
+    expect(merged.visible).toBe(true);
+    expect(merged.color).toEqual(vector4(0.2, 0.4, 0.6, 1));
+    expect(merged.alpha).toBe(0.5);
+    expect(merged.children ?? []).toHaveLength(0);
+  });
+
+  it("should move the colored box's children into the merged node", () => {
+    const icon = createNode({ id: "icon", texture: "ui/icon", size: vector4(20, 20, 0, 0), position: vector4(10, 5, 0, 0) });
+    const colored = createNode({ id: "background", children: [ icon ] });
+    const container = createContainer({ children: [ colored ] });
+    const [ merged ] = collapseGUINodes([ container ]);
+    expect(merged.children?.map(child => child.id)).toEqual([ "icon" ]);
+    expect(merged.children?.[0].parent).toBe("title");
+  });
+
+  it("should not merge a colored box into a visible, clipping or faded container", () => {
+    const colored = createNode({ id: "background" });
+    expect(canCollapseWithParent(createContainer({ visible: true }), colored, 0)).toBe(false);
+    expect(canCollapseWithParent(createContainer({ clipping_mode: "CLIPPING_MODE_STENCIL" }), colored, 0)).toBe(false);
+    expect(canCollapseWithParent(createContainer({ alpha: 0.5 }), colored, 0)).toBe(false);
+  });
+
+  it("should not merge a colored box that is not the first child or does not cover the container", () => {
+    const colored = createNode({ id: "background" });
+    const container = createContainer();
+    expect(canCollapseWithParent(container, colored, 1)).toBe(false);
+    const smaller = createNode({ id: "background", size: vector4(90, 40, 0, 0) });
+    expect(canCollapseWithParent(container, smaller, 0)).toBe(false);
+    const rotated = createNode({ id: "background", rotation: vector4(0, 0, 15, 0) });
+    expect(canCollapseWithParent(container, rotated, 0)).toBe(false);
+  });
+
+  it("should not merge a colored box marked to stay separate", () => {
+    const colored = createNode({ id: "background", fixed: true });
+    expect(canCollapseWithParent(createContainer(), colored, 0)).toBe(false);
+  });
+
   it("should not merge a sprite that only roughly covers the box", () => {
     const sprite = createNode({ id: "sprite", texture: "ui/button", size: vector4(101, 40, 0, 0) });
     const container = createContainer({ children: [ sprite ] });

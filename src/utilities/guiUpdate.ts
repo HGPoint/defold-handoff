@@ -8,6 +8,7 @@ import delay from "utilities/delay";
 import { isFigmaSceneNode, isLayerData, isLayerNode, selectFigmaLayer, setPluginData, tryUpdateFigmaLayerName, tryUpdateFigmaLayerScale } from "utilities/figma";
 import { getGUINodePluginData } from "utilities/gui";
 import { ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
+import { omitNullProperties } from "utilities/objectProperties";
 import { mirrorTemplateReplacement } from "utilities/templateReplacement";
 
 /**
@@ -44,7 +45,10 @@ export async function extractGUIOriginalData(layer: DataLayer) {
  * @returns The complete GUI node data.
  */
 export async function completeGUIData(layer: DataLayer, update: PluginGUINodeData, originalData: WithNull<PluginGUINodeData>) {
-  const completeData: PluginGUINodeData = { ...originalData, ...update };
+  // Null marks a setting that differs across a multiple selection, never a value to store: it is dropped, and so are nulls stored by earlier versions.
+  const storedData = originalData ? omitNullProperties(originalData) : {};
+  const updatedData = omitNullProperties(update);
+  const completeData = { ...storedData, ...updatedData } as PluginGUINodeData;
   const mirroredData = mirrorTemplateReplacement(completeData);
   return mirroredData;
 }

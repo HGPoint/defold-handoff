@@ -3,6 +3,8 @@
  * @packageDocumentation
  */
 
+export const POSITION_SNAP_TOLERANCE = 0.5;
+
 /**
  * Constructs a Vector4. If some components are omitted, they default to the value of the x component.
  * @param x - The x component of the vector.
@@ -197,6 +199,33 @@ export function readableVector(vector: Vector4): Vector4 {
   const z = readableNumber(vector.z);
   const w = readableNumber(vector.w);
   return vector4(x, y, z, w);
+}
+
+/**
+ * Snaps a number to the nearest whole number when it is within the tolerance of it.
+ * @param value - The number to snap.
+ * @param tolerance - The largest distance from the whole number that is snapped.
+ * @returns The whole number, or the original number when it is farther than the tolerance.
+ */
+export function snapNumberToInteger(value: number, tolerance: number): number {
+  const nearestInteger = Math.round(value);
+  const distance = Math.abs(value - nearestInteger);
+  const snapped = distance <= tolerance;
+  // Adding 0 turns -0 into 0, so a snapped coordinate never serializes as negative zero.
+  return snapped ? nearestInteger + 0 : value;
+}
+
+/**
+ * Snaps the x and y coordinates of a position to whole numbers when they are within the tolerance of them.
+ * The z and w components are kept, since z carries depth values that are deliberately fractional.
+ * @param position - The position to snap.
+ * @param tolerance - The largest distance from a whole number that is snapped.
+ * @returns The snapped position.
+ */
+export function snapPositionToIntegers(position: Vector4, tolerance: number = POSITION_SNAP_TOLERANCE): Vector4 {
+  const x = snapNumberToInteger(position.x, tolerance);
+  const y = snapNumberToInteger(position.y, tolerance);
+  return vector4(x, y, position.z, position.w);
 }
 
 export function readablePreciseNumber(number: number): number {

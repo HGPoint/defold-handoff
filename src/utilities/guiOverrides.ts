@@ -10,6 +10,7 @@
  */
 
 import config from "config/config.json";
+import { omitNullProperties } from "utilities/objectProperties";
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaRemoved, isFigmaSceneNode, isLayerSprite, removePluginData, setPluginData } from "utilities/figma";
 
 const GUI_NODE_OVERRIDES_DATA_KEY_PREFIX = "defoldGUINodeOverride-";
@@ -85,10 +86,11 @@ export function parseLayerIDFromGUINodeOverridesDataKey(key: PluginGUINodeDataOv
  * @returns The completed GUI node data.
  */
 function completeGUINodeData(data: Partial<PluginGUINodeData>): Partial<PluginGUINodeData> {
+  const storedData = omitNullProperties(data);
   return {
     ...config.guiNodeDefaultValues,
     ...config.guiNodeDefaultSpecialValues,
-    ...data,
+    ...storedData,
   };
 }
 

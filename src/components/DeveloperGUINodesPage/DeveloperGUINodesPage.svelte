@@ -6,6 +6,7 @@
   import Properties from "components/Properties";
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
+  import { omitNullProperties } from "utilities/objectProperties";
   import { postMessageToPlugin } from "utilities/ui";
 
   let { gui } = $selectionState;
@@ -43,11 +44,13 @@
   function updateData(_selection: SelectionUIData) {
     ({ gui } = $selectionState);
     massProperties = generateMassProperties(gui);
+    lastSentUpdate = JSON.stringify(massProperties);
   }
 
   function updatePlugin(updatedProperties: PluginGUINodesData) {
     if (shouldSendUpdate()) {
-      gui.forEach(guiNode => { Object.assign(guiNode, updatedProperties); });
+      const changedProperties = omitNullProperties(updatedProperties);
+      gui.forEach(guiNode => { Object.assign(guiNode, changedProperties); });
       postMessageToPlugin("updateGUI", { gui });
     }
   }
@@ -63,7 +66,7 @@
       <ToggleProperty label="On Screen" bind:value={massProperties.screen} />
       <ToggleProperty label="Skip Node, Keep Children" bind:value={massProperties.skip} />
       <ToggleProperty label="Keep as Separate Node" bind:value={massProperties.fixed} />
-      <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={massProperties.cloneable} />
+      <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={massProperties.cloneable} disabled={!!$selectionState.meta?.componentSettingsLocked} />
     {/if}
   </Properties>
   {#if !massProperties.exclude}

@@ -32,6 +32,8 @@
   let materials: Record<string, string>;
   let lastSentUpdate = JSON.stringify(guiNode);
 
+  $: componentSettingsLocked = !!originalValues;
+
   function shouldSendUpdate() {
     const guiNodeString = JSON.stringify(guiNode);
     if (guiNodeString !== lastSentUpdate) {
@@ -128,19 +130,19 @@
         </TextProperty>
         <ToggleProperty label="Skip Node, Keep Children" bind:value={guiNode.skip} originalValue={originalValues?.skip} />
         <ToggleProperty label="Keep as Separate Node" bind:value={guiNode.fixed} originalValue={originalValues?.fixed} />
-        <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={guiNode.cloneable} originalValue={originalValues?.cloneable} disabled={guiNode.replace_template || guiNode.replace_spine} />
-        <ToggleProperty label="Export as Template" bind:value={guiNode.template} originalValue={originalValues?.template} disabled={guiNode.replace_template || guiNode.replace_spine} />
+        <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={guiNode.cloneable} originalValue={originalValues?.cloneable} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
+        <ToggleProperty label="Export as Template" bind:value={guiNode.template} originalValue={originalValues?.template} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
         {#if guiNode.template && !guiNode.replace_template && !guiNode.replace_spine}
-          <TextProperty label="Template Name" bind:value={guiNode.template_name} originalValue={originalValues?.template_name} />
-          <TextProperty label="Template Path" bind:value={guiNode.template_path} originalValue={originalValues?.template_path} />
+          <TextProperty label="Template Name" bind:value={guiNode.template_name} originalValue={originalValues?.template_name} disabled={componentSettingsLocked} />
+          <TextProperty label="Template Path" bind:value={guiNode.template_path} originalValue={originalValues?.template_path} disabled={componentSettingsLocked} />
           {#if templateLastExportedAt}
             <InfoProperty label="Last Exported" value={formatTemplateExportTime(templateLastExportedAt)} />
           {/if}
         {/if}
-        <ToggleProperty label="Attach Script" bind:value={guiNode.script} originalValue={originalValues?.script} disabled={guiNode.replace_template || guiNode.replace_spine} />
+        <ToggleProperty label="Attach Script" bind:value={guiNode.script} originalValue={originalValues?.script} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
         {#if guiNode.script && !guiNode.replace_template && !guiNode.replace_spine}
-          <TextProperty label="Script Name" bind:value={guiNode.script_name} originalValue={originalValues?.script_name} />
-          <TextProperty label="Script Path" bind:value={guiNode.script_path} originalValue={originalValues?.script_path} />
+          <TextProperty label="Script Name" bind:value={guiNode.script_name} originalValue={originalValues?.script_name} disabled={componentSettingsLocked} />
+          <TextProperty label="Script Path" bind:value={guiNode.script_path} originalValue={originalValues?.script_path} disabled={componentSettingsLocked} />
         {/if}
         {#if !guiNode.template}
           <TextProperty label="Save to Folder" bind:value={guiNode.path} originalValue={originalValues?.path} />

@@ -1,4 +1,4 @@
-import { addVectors, areVectorsEqual, calculateCenter, calculateHypotenuse, clamp, copyVector, isOneScaleVector, isVector4, isZeroVector, readableNumber, subVectors, vector4 } from "utilities/math";
+import { addVectors, areVectorsEqual, calculateCenter, calculateHypotenuse, clamp, copyVector, isOneScaleVector, isVector4, isZeroVector, readableNumber, snapNumberToInteger, snapPositionToIntegers, subVectors, vector4 } from "utilities/math";
 import { describe, expect, it } from "vitest";
 
 describe("math", () => {
@@ -86,6 +86,20 @@ describe("math", () => {
     const center = calculateCenter(0, 0, 300, 200, -45);
     expect(center.x).toBeCloseTo(35.355);
     expect(center.y).toBeCloseTo(176.777);
+  });
+
+  it("should snap a number close to a whole number", () => {
+    expect(snapNumberToInteger(29.98, 0.05)).toBe(30);
+    expect(snapNumberToInteger(-0.038, 0.05)).toBe(0);
+    expect(Object.is(snapNumberToInteger(-0.038, 0.05), -0)).toBe(false);
+    expect(snapNumberToInteger(51.923, 0.05)).toBe(51.923);
+    expect(snapNumberToInteger(25.5, 0.05)).toBe(25.5);
+  });
+
+  it("should snap only the x and y coordinates of a position", () => {
+    const position = vector4(-0.038, 0.019, 0.004, 0);
+    const snappedPosition = snapPositionToIntegers(position);
+    expect(snappedPosition).toEqual(vector4(0, 0, 0.004, 0));
   });
 
   it("should calculate the hypotenuse of a right triangle", () => {

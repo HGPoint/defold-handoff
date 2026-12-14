@@ -537,11 +537,11 @@ function isPropertyText(key: keyof GUINodeData, value: GUINodeData[keyof GUINode
 }
 
 function isPropertyTemplate(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData], guiNodeData: GUINodeData): value is boolean {
-  return key === "template" && typeof value === "boolean" && value && !!guiNodeData.template_path && !!guiNodeData.template_name;
+  return key === "template" && typeof value === "boolean" && value && !!guiNodeData.template_name;
 }
 
 function isPropertyReplaceTemplate(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData], guiNodeData: GUINodeData): value is boolean {
-  return key === "replace_template" && typeof value === "boolean" && value && !!guiNodeData.replace_template_path && !!guiNodeData.replace_template_name;
+  return key === "replace_template" && typeof value === "boolean" && value && !!guiNodeData.replace_template_name;
 }
 
 

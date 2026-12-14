@@ -21,6 +21,11 @@ describe("mirrorTemplateReplacement", () => {
     expect(data.replace_template_path).toBe("/main/ui");
   });
 
+  it("should mirror an empty template path, so the reference points at the project root like the exported file", () => {
+    const data = mirrorTemplateReplacement(createData({ template: true, template_name: "big_button", template_path: "" }));
+    expect(data.replace_template_path).toBe("");
+  });
+
   it("should fall back to the node id for the name", () => {
     const data = mirrorTemplateReplacement(createData({ template: true, template_name: "" }));
     expect(data.replace_template_name).toBe("button");

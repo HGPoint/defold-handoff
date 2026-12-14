@@ -11,7 +11,7 @@ import { injectEmptyComponentDefaults, injectGameCollectionDefaults, injectLabel
 import { getPluginData, hasChildren, isFigmaBox, isFigmaPage, isFigmaSection, isFigmaSlice, isFigmaText, resolveExportChildren } from "utilities/figma";
 import { calculateGameObjectDepth, isGameObjectEmptyType, resolveFigmaLayerIndex, resolveGameCollectionName, resolveGameObjectDepthLayer, resolveGameObjectPluginData, resolveGameObjectZCoordinate } from "utilities/gameCollection";
 import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferSpriteComponentSprite, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking } from "utilities/inference";
-import { readableVector, vector4 } from "utilities/math";
+import { readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 import { TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
@@ -340,7 +340,8 @@ function applyGameObjectDepth(layer: ExportableLayer, position: Vector4, options
  */
 function convertGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
   const position = options.atRoot ? calculateRootPosition(layer, pivot, options, pluginData) : calculateChildPosition(layer, pivot, options, pluginData);
-  return applyGameObjectDepth(layer, position, options, pluginData);
+  const snappedPosition = snapPositionToIntegers(position);
+  return applyGameObjectDepth(layer, snappedPosition, options, pluginData);
 }
 
 /**

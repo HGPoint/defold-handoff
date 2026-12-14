@@ -84,8 +84,9 @@ function archiveGUI(guiNodes: SerializedGUIData[], assetsFolder: JSZip) {
  */
 function archiveGUINode({ name, data, template, templateName, templatePath, filePath }: SerializedGUIData, assetsFolder: JSZip) {
   name = ensureUniqueGUIName(name, assetsFolder);
-  const isTemplate = template && templateName && templatePath;
-  const guiFilePath = isTemplate ? generateTemplatePath(templatePath, templateName) : generateGUIPath(name, filePath);
+  const isTemplate = !!template && !!templateName;
+  const resolvedTemplatePath = templatePath ?? "";
+  const guiFilePath = isTemplate ? generateTemplatePath(resolvedTemplatePath, templateName) : generateGUIPath(name, filePath);
   const relativePath = ensureRelativePath(guiFilePath);
   assetsFolder.file(relativePath, data);
 }

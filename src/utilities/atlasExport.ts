@@ -32,28 +32,51 @@ export async function exportAtlasData({ layer, parameters: { scale, usedSprites 
 }
 
 /**
- * Exports sprite data.
+ * Exports sprite data. Every sprite that is not excluded is listed, so the atlas keeps all its images;
+ * when a list of used sprites is given, only those sprites carry image data.
  * @param images - The layers to export sprite data from.
  * @param directory - The directory where the sprite images are stored.
  * @param scale - The scale to export images at.
+ * @param usedSprites - The ids of the sprites whose images are exported, or an empty list to export every image.
  * @returns The sprite data.
  */
 async function exportSpriteData(images: readonly (SceneNode | SliceNode)[], directory: string, scale: number = 1, usedSprites: string[] = []): Promise<SpriteData[]> {
   const spriteData = [];
   for (const sprite of images) {
-    if (shouldExportSprite(sprite, usedSprites)) {
-      const exportedSprite = await exportSprite(sprite, directory, scale);
+    if (!isSpriteExcluded(sprite)) {
+      const exportedSprite = await exportListedSprite(sprite, directory, scale, usedSprites);
       if (exportedSprite) {
         spriteData.push(exportedSprite);
       }
     }
-  } 
+  }
   return spriteData;
 }
 
-function shouldExportSprite(layer: SceneNode, usedSprites: string[]) {
-  const isUsed = !usedSprites.length || usedSprites.includes(layer.id);
-  return isUsed && !isSpriteExcluded(layer);
+/**
+ * Determines whether the sprite image should be exported.
+ * @param layer - The sprite layer.
+ * @param usedSprites - The ids of the used sprites, or an empty list when every sprite counts as used.
+ * @returns True if the sprite image should be exported, otherwise false.
+ */
+function shouldExportSpriteImage(layer: SceneNode, usedSprites: string[]) {
+  return !usedSprites.length || usedSprites.includes(layer.id);
+}
+
+/**
+ * Exports the sprite with its image when it is used, otherwise as an atlas entry without image data.
+ * @param layer - The layer to export sprite data from.
+ * @param directory - The directory where the sprite image is stored.
+ * @param scale - The scale to export image at.
+ * @param usedSprites - The ids of the sprites whose images are exported.
+ * @returns The sprite data.
+ */
+async function exportListedSprite(layer: SceneNode, directory: string, scale: number, usedSprites: string[]): Promise<WithNull<SpriteData>> {
+  const exportImage = shouldExportSpriteImage(layer, usedSprites);
+  if (exportImage) {
+    return exportSprite(layer, directory, scale);
+  }
+  return exportSpriteEntry(layer, directory, scale);
 }
 
 /**
@@ -78,6 +101,32 @@ async function exportSprite(layer: SceneNode, directory: string, scale: number =
       directory,
       sprite,
       data,
+    };
+  }
+  return null;
+}
+
+/**
+ * Exports sprite data without rendering the image: the sprite is listed in the atlas, but no image file is written for it.
+ * The size check uses the layer's own size, since no image is rendered.
+ * @param layer - The layer to export sprite data from.
+ * @param directory - The directory where the sprite image is stored.
+ * @param scale - The scale the image would be exported at.
+ * @returns The sprite data without image data.
+ */
+async function exportSpriteEntry(layer: SceneNode, directory: string, scale: number = 1): Promise<WithNull<SpriteData>> {
+  const sprite = convertSpriteData();
+  const name = convertSpriteName(layer);
+  const parameters = await resolveExportParameters(layer, scale);
+  const { format } = parameters;
+  const size = { width: layer.width * scale, height: layer.height * scale };
+  if (checkMeaningfulSpriteSize(size)) {
+    return {
+      name,
+      format,
+      directory,
+      sprite,
+      data: null,
     };
   }
   return null;

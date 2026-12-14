@@ -85,9 +85,15 @@ export function isGUITemplateType(type: GUINodeType) {
   return type === "TYPE_TEMPLATE";
 }
 
+/**
+ * Determines whether the GUI node is replaced by a template reference.
+ * The path is optional: an empty path places the template at the project root.
+ * @param data - The GUI node data.
+ * @returns True if the node is replaced by a template, otherwise false.
+ */
 export function isGUIReplacedByTemplate(data: GUINodeData) {
-  const { replace_template: replace, replace_template_name: name, replace_template_path: path } = data;
-  return replace && !!name && !!path;
+  const { replace_template: replace, replace_template_name: name } = data;
+  return replace && !!name;
 }
 
 /**

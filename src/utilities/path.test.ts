@@ -38,6 +38,11 @@ describe("path", () => {
     expect(path).toBe("/templates/template1.gui");
   });
 
+  it("should place a template with an empty path at the project root", () => {
+    const path = generateTemplatePath("", "template1");
+    expect(path).toBe("/template1.gui");
+  });
+
   it("should generate the correct script path", () => {
     const path = generateScriptPath("/scripts", "settings_window");
     expect(path).toBe("/scripts/settings_window.gui_script");

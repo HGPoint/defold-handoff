@@ -10,7 +10,7 @@ import { generateContextData } from "utilities/context";
 import { injectGUIDefaults, injectGUINodeDefaults } from "utilities/defaults";
 import { getPluginData } from "utilities/figma";
 import { inferBackgroundColor, inferClippingVisible, inferColor, inferFigmaPosition, inferFigmaSize, inferFont, inferGUIBoxTexture, inferGUIBoxVisible, inferGUINodeType, inferGUITextSizeMode, inferGUITextVisible, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking, resolveGUITextSpriteNodeImpliedSprite } from "utilities/inference";
-import { divideVectorByValue, multiplyVectorByValue, readableNumber, readableVector, vector4 } from "utilities/math";
+import { divideVectorByValue, multiplyVectorByValue, readableNumber, readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
 import { generateScriptPath } from "utilities/path";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { calculateGUITextNodeScale } from "utilities/text";
@@ -337,13 +337,9 @@ function convertGUIBoxNodePivot(pluginData?: WithNull<PluginGUINodeData>) {
  * @returns The converted GUI node position.
  */
 function convertGUINodePosition(layer: SceneNode, pivot: Pivot, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
-  if (options.atRoot) {
-    const position = calculateRootPosition(layer, pivot, options, pluginData);
-    const readablePosition = readableVector(position);
-    return readablePosition;
-  }
-  const position = calculateChildPosition(layer, pivot, options, pluginData);
-  const readablePosition = readableVector(position);
+  const position = options.atRoot ? calculateRootPosition(layer, pivot, options, pluginData) : calculateChildPosition(layer, pivot, options, pluginData);
+  const snappedPosition = snapPositionToIntegers(position);
+  const readablePosition = readableVector(snappedPosition);
   return readablePosition;
 }
 
@@ -608,7 +604,7 @@ function convertGUINodeSpecialProperties(layer: ExportableLayer | RectangleNode,
     fixed: !!pluginData?.fixed,
     path: pluginData?.path || config.guiNodeDefaultSpecialValues.path,
     template: !!pluginData?.template,
-    template_path: pluginData?.template && pluginData?.template_path ? pluginData.template_path : config.guiNodeDefaultSpecialValues.template_path,
+    template_path: pluginData?.template ? pluginData.template_path ?? "" : config.guiNodeDefaultSpecialValues.template_path,
     template_name: pluginData?.template && pluginData?.template_name ? pluginData.template_name : id,
     script: !!pluginData?.script || false,
     script_path: pluginData?.script && pluginData?.script_path ? pluginData.script_path : config.guiNodeDefaultSpecialValues.script_path,

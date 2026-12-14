@@ -1,6 +1,7 @@
 /**
  * Collapses GUI nodes on export: a child that covers its parent is merged into the parent to reduce the number of nodes.
  * Sprites (textured boxes) merge into textureless boxes when they cover them exactly.
+ * Plain colored boxes (visible, no texture) merge into invisible container boxes when they cover them exactly.
  * Text merges into unscaled invisible container boxes when its displayed bounds (size × scale) fill the container within a tolerance.
  * @packageDocumentation
  */
@@ -190,6 +191,37 @@ function isTransparentContainer(node: GUINodeData): boolean {
 }
 
 /**
+ * Determines whether the GUI node is a plain colored box: drawn, but without a texture.
+ * @param node - The GUI node to check.
+ * @returns True if the node is a colored box, otherwise false.
+ */
+function isColoredBox(node: GUINodeData): boolean {
+  return isGUIBoxType(node.type) && node.visible && !node.texture;
+}
+
+/**
+ * Determines whether the colored box child can be merged into the parent container.
+ * Only the first child is merged, so siblings keep drawing above the colored box as before.
+ * The container has full alpha, so the merged node can take the box's alpha as it is.
+ * @param parent - The parent GUI node.
+ * @param child - The child GUI node.
+ * @param childIndex - The index of the child among the parent's children.
+ * @returns True if the colored box child can be collapsed, otherwise false.
+ */
+function canCollapseColoredBoxWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number): boolean {
+  const tolerance = vector4(BOX_COVER_TOLERANCE, BOX_COVER_TOLERANCE, 0, 0);
+  return (
+    childIndex === 0 &&
+    child.enabled &&
+    isColoredBox(child) &&
+    isTransparentContainer(parent) &&
+    canTakePartInCollapse(parent, child) &&
+    hasIdentityLocalTransformation(child) &&
+    coversParent(parent, child, tolerance)
+  );
+}
+
+/**
  * Determines whether the text keeps the container's coordinate space intact for its siblings.
  * The merged node takes the text's scale, so a scaled text may only be merged when it has no siblings.
  * @param parent - The container GUI node.
@@ -231,7 +263,11 @@ function canCollapseTextWithParent(parent: GUINodeData, child: GUINodeData, chil
  * @returns True if the child node can be collapsed into the parent, otherwise false.
  */
 export function canCollapseWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number): boolean {
-  return canCollapseBoxWithParent(parent, child) || canCollapseTextWithParent(parent, child, childIndex);
+  return (
+    canCollapseBoxWithParent(parent, child) ||
+    canCollapseColoredBoxWithParent(parent, child, childIndex) ||
+    canCollapseTextWithParent(parent, child, childIndex)
+  );
 }
 
 /**
@@ -290,6 +326,20 @@ function collapseBoxWithParent(parent: GUINodeData, child: GUINodeData, childInd
     grandchild.position = calculateCollapsedGrandchildPosition(child, grandchild);
   }
   adoptCollapsedChildren(parent, grandchildren, childIndex);
+}
+
+/**
+ * Collapses a colored box child GUI node into its invisible container: the container takes the box's look.
+ * The container has full alpha, so the merged node takes the box's alpha; it inherits alpha only when both nodes did.
+ * @param parent - The parent GUI node.
+ * @param child - The colored box child GUI node.
+ * @param childIndex - The index of the child node.
+ */
+function collapseColoredBoxWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
+  const inheritAlpha = parent.inherit_alpha && child.inherit_alpha;
+  collapseBoxWithParent(parent, child, childIndex);
+  parent.alpha = child.alpha;
+  parent.inherit_alpha = inheritAlpha;
 }
 
 /**
@@ -374,6 +424,8 @@ function collapseTextWithParent(parent: GUINodeData, child: GUINodeData, childIn
 function collapseWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
   if (isGUITextType(child.type)) {
     collapseTextWithParent(parent, child, childIndex);
+  } else if (isColoredBox(child)) {
+    collapseColoredBoxWithParent(parent, child, childIndex);
   } else {
     collapseBoxWithParent(parent, child, childIndex);
   }

@@ -26,6 +26,7 @@ type SelectionUIMetaData = {
   textScale?: Vector4,
   canPullSpriteNames?: boolean,
   templateLastExportedAt?: WithNull<string>,
+  componentSettingsLocked?: boolean,
   trimmedSlice9?: WithNull<Vector4>,
   inspection?: WithNull<LayerInspectionUIData>,
 }

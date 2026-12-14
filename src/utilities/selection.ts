@@ -13,6 +13,7 @@ import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigm
 import { inferGUITextNodeScale, resolvesGUINodeType } from "utilities/gui";
 import { inferGameObjectType, inferTextScale, resolveGameObjectPosition, resolveLabelComponentPosition } from "utilities/inference";
 import { ensureOriginalLayer, isSlice9ServiceLayer } from "utilities/slice9";
+import { omitNullProperties } from "utilities/objectProperties";
 import { canPullSpriteNames } from "utilities/spriteRename";
 import { readTemplateLastExport } from "utilities/templateExport";
 import { readTrimmedSlice9 } from "utilities/slice9TrimLayer";
@@ -231,13 +232,14 @@ function convertGUI(selection: SelectionData) {
  */
 function guiNodeConverter(data: PluginGUINodeData[], layer: Exclude<ExportableLayer, SliceLayer>): PluginGUINodeData[] {
   const pluginData = getPluginData(layer, "defoldGUINode");
+  const storedData = pluginData ? omitNullProperties(pluginData) : null;
   const { name: id } = layer;
   const type = resolvesGUINodeType(layer, pluginData);
   const template_name = pluginData?.template_name || id;
   const guiNodeData: PluginGUINodeData = {
     ...config.guiNodeDefaultValues,
     ...config.guiNodeDefaultSpecialValues,
-    ...pluginData,
+    ...storedData,
     template_name,
     id,
     type,
@@ -368,9 +370,10 @@ async function generateSelectionMetaData(selection: SelectionData): Promise<Sele
   const nodes = pickNodesFromSelectionData(selection);
   const canPullSpriteNamesForSelection = await canPullSpriteNames(nodes);
   const templateLastExportedAt = await resolveSelectedTemplateLastExport(selection);
+  const componentSettingsLocked = await hasComponentSettingsLockedGUINodes(selection);
   const trimmedSlice9 = await resolveSelectedTrimmedSlice9(nodes);
   const inspection = isCurrentUIModeMaintenance() ? await inspectSelectedLayers(figma.currentPage.selection) : null;
-  return { canTryMatch, originalValues, atlasSpriteCount, textScale, canPullSpriteNames: canPullSpriteNamesForSelection, templateLastExportedAt, trimmedSlice9, inspection };
+  return { canTryMatch, originalValues, atlasSpriteCount, textScale, canPullSpriteNames: canPullSpriteNamesForSelection, templateLastExportedAt, componentSettingsLocked, trimmedSlice9, inspection };
 }
 
 /**
@@ -444,23 +447,52 @@ export function checkForMatchingGUINodes(selection: SelectionData): boolean {
  * @returns The original GUI node data.
  */
 async function tryFindOriginalGUINodeData(selection: SelectionData): Promise<WithNull<PluginGUINodeData>> {
-  if (selection.gui.length === 1 && isFigmaComponentInstance(selection.gui[0])) {
+  let originalData: WithNull<PluginGUINodeData> = null;
+  if (selection.gui.length === 1) {
     const [ node ] = selection.gui;
-    if (!(await isLayerSprite(node))) {
-      const mainComponent = await findMainFigmaComponent(node);
-      if (mainComponent) {
-        const pluginData = getPluginData(mainComponent, "defoldGUINode");
-        if (pluginData) {
-          return {
-            ...config.guiNodeDefaultValues,
-            ...config.guiNodeDefaultSpecialValues,
-            ...pluginData,
-          };
-        }
-      }
+    const pluginData = await findFollowedMainComponentGUINodeData(node);
+    if (pluginData) {
+      originalData = {
+        ...config.guiNodeDefaultValues,
+        ...config.guiNodeDefaultSpecialValues,
+        ...pluginData,
+      };
     }
   }
-  return null;
+  return originalData;
+}
+
+/**
+ * Finds the GUI node data of the main component the layer follows.
+ * Only instances that are not sprites follow their main component, and only when it has GUI node data;
+ * such instances always take the component-level settings (Export Once, template, script) from it.
+ * @param layer - The layer to check.
+ * @returns The main component's raw GUI node data, or null if the layer does not follow a main component.
+ */
+async function findFollowedMainComponentGUINodeData(layer: SceneNode): Promise<WithNull<PluginGUINodeData>> {
+  let pluginData: WithNull<PluginGUINodeData> = null;
+  if (isFigmaComponentInstance(layer)) {
+    const isSprite = await isLayerSprite(layer);
+    const mainComponent = isSprite ? null : await findMainFigmaComponent(layer);
+    pluginData = mainComponent ? getPluginData(mainComponent, "defoldGUINode") ?? null : null;
+  }
+  return pluginData;
+}
+
+/**
+ * Determines whether any selected GUI node takes its component-level settings from a main component, so they cannot be changed on it.
+ * @param selection - The selection data.
+ * @returns True if at least one selected GUI node follows its main component, otherwise false.
+ */
+async function hasComponentSettingsLockedGUINodes(selection: SelectionData): Promise<boolean> {
+  let locked = false;
+  for (const node of selection.gui) {
+    if (!locked) {
+      const pluginData = await findFollowedMainComponentGUINodeData(node);
+      locked = !!pluginData;
+    }
+  }
+  return locked;
 }
 
 /**

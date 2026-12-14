@@ -221,7 +221,7 @@ Under **Export Settings** you decide how an element is exported, not how it look
 | Keep as Separate Node | Keeps the element as its own node. Normally, a node that exactly overlaps its parent and adds nothing is merged into it to keep the scene lean: a sprite into a frame without its own image, or a text into an invisible frame of the same size when the text is the frame's bottom layer (the frame takes the text's alignment) |
 | Export Once (Duplicated in Code) | For component instances: when the same component appears many times with the same settings, only the first is exported. Use it for list items or icons the game duplicates in code |
 | Also Export Variants | For component instances: also exports other variants of the component inside this node. Type pairs separated by commas, e.g. `Status=Multiple,Status=Disabled` |
-| Export as Template | Exports this component as its own reusable `.gui` template file, with the **Template Name** and **Template Path** you set, and places a reference to it |
+| Export as Template | Exports this component as its own reusable `.gui` template file, with the **Template Name** and **Template Path** you set, and places a reference to it. New nodes start with the path `/common/view`; leave it empty to put the template at the project root |
 | Attach Script | Attaches a GUI script with the given **Script Name** and **Script Path** |
 | Save to Folder | The folder the exported file is saved in |
 | Add Wrapper Node | Puts the node inside an extra invisible container, with the **Wrapper Padding** you set around it |
@@ -254,7 +254,7 @@ Under **Export Settings** you decide how an element is exported, not how it look
 **Bundle Export**, below the export buttons, exports a zip with the GUI plus every atlas and image it uses, in project folders, ready to drop into the Defold project. Pick the options, then click **Export Bundle**. The defaults give a plain bundle: all atlases included, template files written, text kept as text. The options are:
 
 - **Include Atlases** — put the atlases the GUI uses in the bundle.
-- **Used Sprites Only** — each atlas holds only the sprites this GUI actually uses.
+- **Used Sprites Only** — each `.atlas` file still lists all its sprites, but the bundle includes only the images of the sprites this GUI actually uses. Use it when the project already has the other images from an earlier export.
 - **Vectors as Sprites** — a single atlas, named after the exported node, is made just for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. No other atlas is exported. Nodes that export their variants get the sprites of every exported variant in that atlas too. It works like **Pull Out Atlas** on a temporary copy, so the Figma file is not changed. Graphics inside nested components are converted only if you pulled them out of the component before.
 - **Inline Templates** — templates become part of each GUI instead of separate template files.
 - **Write Template Files** — off: no template files are written; template nodes reference the files the game already has.
