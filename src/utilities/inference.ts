@@ -15,7 +15,7 @@ import { hasOwnGUINodeSettings } from "utilities/guiOverrides";
 import { injectEmptyComponentDefaults, injectGUINodeDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
 import { findMainFigmaComponent, getPluginData, hasAbsoluteRenderBounds, hasChildren, hasFont, hasParent, hasSolidNonWhiteFills, hasSolidStrokes, hasSolidVisibleFills, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerExportable, isLayerNode, isLayerSprite, isShadowEffect, resolveExportChildren, resolveFillColor, resolveTextOutlineColor, resolveTextShadowColor, setPluginData } from "utilities/figma";
 import { tryFindFont } from "utilities/font";
-import { resolveGameCollectionExportOptions } from "utilities/gameCollectionExport";
+import { resolveGameObjectFigmaParentOptions } from "utilities/gameCollectionExport";
 import { isZeroVector, readableNumber, readableVector, vector4 } from "utilities/math";
 import { calculateCenteredPosition, calculateChildPosition } from "utilities/pivot";
 import { ensureActionableLayer, findSlice9PlaceholderLayer, inferPlaceholderSlice9, isSlice9Layer } from "utilities/slice9";
@@ -243,7 +243,7 @@ async function inferSpriteSizeMode(layer: InstanceNode): Promise<SizeMode> {
       const { width: mainWidth, height: mainHeight } = mainComponent;
       const sizedLayer = isSlice9Layer(layer) ? findSlice9PlaceholderLayer(layer) : layer;
       if (sizedLayer) {
-        const { width, height } = sizedLayer;      
+        const { width, height } = sizedLayer;
         const isSameSize = mainWidth == width && mainHeight == height;
         const sizeMode = isSameSize ? "SIZE_MODE_AUTO" : "SIZE_MODE_MANUAL";
         return sizeMode;
@@ -294,7 +294,7 @@ export function inferTextPivot(layer: TextLayer): Pivot {
  * @param pluginData - The plugin data bound to the Figma layer.
  * @returns The inferred position for GUI node the game object.
  */
-function resolvePosition(pluginData ?: WithNull<PluginGameObjectData>) {
+function resolvePosition(pluginData?: WithNull<PluginGameObjectData>) {
   return pluginData?.position || config.gameObjectDefaultValues.position;
 }
 
@@ -914,7 +914,7 @@ export function resolveGameObjectPosition(layer: Exclude<ExportableLayer, TextLa
   const { parent } = layer;
   if (parent && isLayerExportable(parent)) {
     const size = inferSize(layer);
-    const options = resolveGameCollectionExportOptions(layer, pluginData);
+    const options = resolveGameObjectFigmaParentOptions(layer, pluginData);
     const { x, y } = calculateCenteredPosition(layer, size, options);
     const position = vector4(x, y, backupPosition.z, 0);
     return {
@@ -936,7 +936,7 @@ export function resolveLabelComponentPosition(layer: TextLayer, pluginData?: Wit
   const backupPosition = pluginData?.position || config.gameObjectDefaultValues.position;
   const { parent } = layer;
   if (parent && isLayerExportable(parent)) {
-    const options = resolveGameCollectionExportOptions(layer, pluginData);
+    const options = resolveGameObjectFigmaParentOptions(layer, pluginData);
     const pivot = inferTextPivot(layer);
     const pivotedPosition = calculateChildPosition(layer, pivot, options);
     const position = vector4(pivotedPosition.x, pivotedPosition.y, backupPosition.z, 0);

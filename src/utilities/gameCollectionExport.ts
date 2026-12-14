@@ -24,7 +24,7 @@ import { isTextExportedAsSprite } from "utilities/textSprite";
 export async function exportGameCollectionData(layer: ExportableLayer, resources?: PipelineResources): Promise<GameCollectionData> {
   const { name } = layer;
   const rootData = resolveGameObjectPluginData(layer);
-  const exportOptions = resolveGameCollectionExportOptions(layer, rootData);
+  const exportOptions = resolveGameCollectionRootExportOptions(layer, rootData);
   const collection = convertGameCollectionData(rootData);
   const filePath = resolveGameCollectionFilePath(rootData);
   const gameObjects = await generateGameObjectData(exportOptions);
@@ -42,13 +42,28 @@ export async function exportGameCollectionData(layer: ExportableLayer, resources
 }
 
 /**
- * Resolves game collection export options.
- * @param layer - The Figma layer to resolve game collection export options from.
- * @param data - The plugin data to resolve game collection export options from.
- * @returns The resolved game collection export options.
+ * Resolves the reference frame of a game collection export: the exported layer itself, whether it is skipped or not.
+ * Its center becomes the collection origin, so the export never depends on layers outside it (sections, wrapping frames).
+ * @param layer - The exported Figma layer.
+ * @returns The reference frame of the export.
  */
-export function resolveGameCollectionExportOptions(layer: ExportableLayer, data?: WithNull<PluginGameObjectData>): GameObjectDataExportOptions {
-  const parentTransformations = inferGameCollectionParentTransformations(layer);
+function resolveGameCollectionRootParentData(layer: ExportableLayer): Pick<ExportParentData, "parentSize" | "parentTransform"> {
+  const parentTransform = resolveLayerAbsoluteTransform(layer);
+  const parentSize = vector4(layer.width, layer.height, 0, 0);
+  return {
+    parentSize,
+    parentTransform,
+  };
+}
+
+/**
+ * Creates top-level game collection export options around the given reference frame.
+ * @param layer - The Figma layer the options are created for.
+ * @param parentData - The reference frame the layer is positioned relative to.
+ * @param data - The plugin data of the layer.
+ * @returns The game collection export options.
+ */
+function createGameCollectionExportOptions(layer: ExportableLayer, parentData: Pick<ExportParentData, "parentSize" | "parentTransform">, data?: WithNull<PluginGameObjectData>): GameObjectDataExportOptions {
   const depthAxisParameters = resolveDepthAxisParameters(data);
   return {
     layer,
@@ -57,8 +72,35 @@ export function resolveGameCollectionExportOptions(layer: ExportableLayer, data?
     parentId: "",
     parentPivot: config.gameObjectDefaultValues.pivot,
     parentScaleFactor: config.gameObjectDefaultSpecialValues.scale_factor,
-    ...parentTransformations,
+    ...parentData,
     ...depthAxisParameters,
+  };
+}
+
+/**
+ * Resolves export options that position the layer relative to its Figma parent.
+ * Used to infer the values shown for a single selected layer, not for collection export.
+ * @param layer - The Figma layer to resolve the options for.
+ * @param data - The plugin data of the layer.
+ * @returns The options relative to the layer's Figma parent.
+ */
+export function resolveGameObjectFigmaParentOptions(layer: ExportableLayer, data?: WithNull<PluginGameObjectData>): GameObjectDataExportOptions {
+  const parentData = inferGameCollectionParentTransformations(layer);
+  return createGameCollectionExportOptions(layer, parentData, data);
+}
+
+/**
+ * Resolves the export options of the exported layer: the layer is its own reference frame (see resolveGameCollectionRootParentData).
+ * @param layer - The exported Figma layer.
+ * @param data - The plugin data of the layer.
+ * @returns The root export options.
+ */
+export function resolveGameCollectionRootExportOptions(layer: ExportableLayer, data?: WithNull<PluginGameObjectData>): GameObjectDataExportOptions {
+  const parentData = resolveGameCollectionRootParentData(layer);
+  const options = createGameCollectionExportOptions(layer, parentData, data);
+  return {
+    ...options,
+    isExportRoot: true,
   };
 }
 

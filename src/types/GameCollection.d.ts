@@ -6,6 +6,7 @@ type GameObjectDepthOptions = {
 
 type GameObjectDataExportOptions = ExportHierarchyOptions & GameObjectDepthOptions & {
   layer: ExportableLayer,
+  isExportRoot?: boolean,
 }
 
 type GameCollectionData = {

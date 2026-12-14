@@ -8,7 +8,7 @@ import { convertSpriteName } from "utilities/atlasConversion";
 import { generateContextData } from "utilities/context";
 import { isLayerSkippable } from "utilities/data";
 import { injectEmptyComponentDefaults, injectGameCollectionDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
-import { getPluginData, hasChildren, isFigmaBox, isFigmaPage, isFigmaSection, isFigmaSlice, isFigmaText, resolveExportChildren } from "utilities/figma";
+import { getPluginData, hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, resolveExportChildren } from "utilities/figma";
 import { calculateGameObjectDepth, isGameObjectEmptyType, resolveFigmaLayerIndex, resolveGameCollectionName, resolveGameObjectDepthLayer, resolveGameObjectPluginData, resolveGameObjectZCoordinate } from "utilities/gameCollection";
 import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferSpriteComponentSprite, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking } from "utilities/inference";
 import { readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
@@ -331,6 +331,24 @@ function applyGameObjectDepth(layer: ExportableLayer, position: Vector4, options
 }
 
 /**
+ * Calculates the game object position in its export parent's space.
+ * The exported layer itself is the collection's reference frame, so it sits at the origin.
+ * @param layer - The Figma layer to calculate the position for.
+ * @param pivot - The pivot point of the game object.
+ * @param options - The export options.
+ * @param pluginData - The plugin data.
+ * @returns The game object position.
+ */
+function calculateGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>): Vector4 {
+  if (options.isExportRoot) {
+    return vector4(0);
+  } else if (options.atRoot) {
+    return calculateRootPosition(layer, pivot, options, pluginData);
+  }
+  return calculateChildPosition(layer, pivot, options, pluginData);
+}
+
+/**
  * Converts the game object position to a Defold-like data.
  * @param layer - The Figma layer to convert.
  * @param pivot - The pivot point of the game object.
@@ -339,7 +357,7 @@ function applyGameObjectDepth(layer: ExportableLayer, position: Vector4, options
  * @returns The converted game object position.
  */
 function convertGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
-  const position = options.atRoot ? calculateRootPosition(layer, pivot, options, pluginData) : calculateChildPosition(layer, pivot, options, pluginData);
+  const position = calculateGameObjectPosition(layer, pivot, options, pluginData);
   const snappedPosition = snapPositionToIntegers(position);
   return applyGameObjectDepth(layer, snappedPosition, options, pluginData);
 }
@@ -354,11 +372,6 @@ function convertGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options
  * @returns The converted label game object position.
  */
 function convertLabelComponentPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
-  const { atRoot } = options;
-  const { parent } = layer;
-  if (atRoot && (!parent || (isFigmaPage(parent) || isFigmaSection(parent)))) {
-    return vector4(0);
-  }
   return convertGameObjectPosition(layer, pivot, options, data);
 }
 
