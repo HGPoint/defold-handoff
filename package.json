@@ -11,6 +11,7 @@
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "npm run build -- --watch",
+    "watch:debug": "npm run build -- --watch --debug",
     "start": "npm run watch",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",

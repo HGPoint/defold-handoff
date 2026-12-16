@@ -84,11 +84,12 @@ input {
   border: 1px solid #3f444c;
   margin: 0;
   color: #b3b9c0;
-  background: inherit;
+  background: #292a2f;
 }
 
 input:hover,
-input:active {
+input:active,
+input:focus {
   padding: 1px 0.5em 0;
   border-bottom: 2px solid #fa6731;
   outline: none;
@@ -133,11 +134,12 @@ select {
   padding: 0 0 0 0.25em;
   border: 1px solid #3f444c;
   color: #b3b9c0;
-  background: #2c2f34;
+  background: #292a2f;
 }
 
 select:hover,
-select:active {
+select:active,
+select:focus {
   padding: 1px 0 0 0.25em;
   border-bottom: 2px solid #fa6731;
   outline: none;
@@ -169,10 +171,6 @@ select:hover:disabled {
 
 .widgetLabel-is-overridden {
   color: #5eb9ff;
-}
-
-.slice9Editor .widgetLabel {
-  grid-column: span 3;
 }
 
 .widgetContainer,
@@ -365,7 +363,7 @@ select:hover:disabled {
 .slice9ImageHolder {
   position: relative;
   overflow: hidden;
-  grid-row: 3;
+  grid-row: 2;
   grid-column: 2;
   position: relative;
   overflow: hidden;
@@ -392,8 +390,7 @@ select:hover:disabled {
 }
 
 .slice9Empty {
-  grid-row: 3;
-  grid-column: 2;
+  grid-column: 1 / -1;
   text-align: center;
   padding: 2.5em 0;
 }
@@ -410,23 +407,25 @@ select:hover:disabled {
   text-align: center;
 }
 
-.slice9Editor .widgetInput:nth-child(2) {
-  grid-row: 3;
+.slice9Editor .widgetInput:nth-child(1) {
+  grid-row: 2;
   grid-column: 1;
 }
 
-.slice9Editor .widgetInput:nth-child(3) {
+.slice9Editor .widgetInput:nth-child(2) {
   justify-self: center;
+  grid-row: 1;
   grid-column: 2;
 }
 
-.slice9Editor .widgetInput:nth-child(4) {
-  grid-row: 3;
+.slice9Editor .widgetInput:nth-child(3) {
+  grid-row: 2;
   grid-column: 3;
 }
 
-.slice9Editor .widgetInput:nth-child(5) {
+.slice9Editor .widgetInput:nth-child(4) {
   justify-self: center;
+  grid-row: 3;
   grid-column: 2;
 }
 
@@ -500,16 +499,16 @@ select:hover:disabled {
 
 .slice9Tools {
   display: grid;
+  grid-row: 4;
   grid-column: 1 / span 3;
   grid-template-columns: 1fr 1fr;
   gap: 5px;
 }
 
 .slice9Size {
-  position: absolute;
-  top: calc(10px + 5px + 1.5em + 0.5em + 1.25em - 0.75em);
-  left: 0;
+  grid-row: 1;
   grid-column: 1;
+  white-space: nowrap;
 }
 
 .restoreButton {
@@ -689,6 +688,53 @@ select:hover:disabled {
 .propertyTipToggle-is-active {
   color: #b3b9c0;
   background: #373c41;
+}
+
+.viewSwitch {
+  display: flex;
+  flex-shrink: 0;
+  align-self: center;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #373c41;
+}
+
+.viewSwitchButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  min-width: 0;
+  height: 18px;
+  padding: 0;
+  color: #8f9296;
+  background: transparent;
+}
+
+.viewSwitchButton:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.viewSwitchButton:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.viewSwitchButton:hover {
+  color: #b3b9c0;
+  background: #212428;
+}
+
+.viewSwitchButton-is-selected,
+.viewSwitchButton-is-selected:hover {
+  color: #b3b9c0;
+  background: #373c41;
+}
+
+.viewSwitchIcon {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
 }
 
 .tooltip {

@@ -15,8 +15,7 @@
   import Page from "components/Page";
   import Properties from "components/Properties";
   import ScaleProperty from "components/ScaleProperty";
-  import SidesProperty from "components/SidesProperty";
-  import Slice9Editor from "components/Slice9Editor";
+  import Slice9Property from "components/Slice9Property";
   import TextProperty from "components/TextProperty";
   import ToggleProperty from "components/ToggleProperty";
   import config from "config/config.json";
@@ -90,15 +89,11 @@
         {/if}
         {#if isGameObjectSpriteType(gameObject.type)}
           <OptionsProperty label="Size Mode" bind:value={gameObject.size_mode} options={config.sizeModes} />
-          <SidesProperty label="Slice 9" bind:value={gameObject.slice9} />
+          <Slice9Property imageLabel={gameObject.id} bind:value={gameObject.slice9} bind:isEditorShown={$uiState.slice9EditorShown} />
           {#if $selectionState.meta?.trimmedSlice9 && isZeroVector(gameObject.slice9)}
             <div class="propertiesButtonRow">
               <Button label="Use Trimmed Slice 9" onClick={onUseTrimmedSlice9Click} />
             </div>
-          {/if}
-          <ToggleProperty label="Slice 9 Editor" bind:value={$uiState.slice9EditorShown} />
-          {#if $uiState.slice9EditorShown}
-            <Slice9Editor label={gameObject.id} bind:value={gameObject.slice9} />
           {/if}
         {/if}
       </Properties>
@@ -129,7 +124,7 @@
         {#if isGameObjectSpriteType(gameObject.type) && !isZeroVector(gameObject.slice9)}
           <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
         {/if}
-        <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
+        <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
         <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
         <ActionButton label="Clear Game Object Settings" action="removeGameObjects" />
       </Actions>

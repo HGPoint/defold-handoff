@@ -6,6 +6,7 @@
   - `controlId` - Id of the labeled control.
   - `isOverridden` - Whether the value overrides the main component.
   - `tip` - Tooltip key.
+  Slot `controls`: extra controls at the end of the label row (e.g. a view switch).
 -->
 
 <script lang="ts">
@@ -110,4 +111,5 @@
         ?
     </button>
   {/if}
+  <slot name="controls" />
 </div>

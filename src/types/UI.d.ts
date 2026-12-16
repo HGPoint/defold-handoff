@@ -9,6 +9,20 @@
 type UIMode = "developer" | "designer" | "game-designer" | "maintenance";
 
 /**
+ * Option of a view switch: a view, its name and its icon.
+ */
+type ViewSwitchOption = {
+  value: string,
+  label: string,
+  iconPath: string,
+}
+
+/**
+ * Slice 9 property view: regular border inputs or the visual editor.
+ */
+type Slice9View = "regular" | "editor";
+
+/**
  * UI state.
  */
 type UIData = {

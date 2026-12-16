@@ -80,7 +80,7 @@
       {#if $selectionState.meta?.canPullSpriteNames}
         <ActionButton label="Pull Sprite Names from Atlases" action="pullSpriteNames" />
       {/if}
-      <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
+      <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
       <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
       <ActionButton label="Clear GUI Settings" action="removeGUI" />
     </Actions>

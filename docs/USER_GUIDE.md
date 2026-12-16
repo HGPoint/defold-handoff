@@ -97,11 +97,10 @@ The trimmed copy remembers its borders. Turn it into a sprite with **Create Atla
 
 ### Pull an atlas out of a GUI component or game object
 
-Select any GUI node or game object and click **Pull Out Atlas** in the tools. Everything it draws ends up in one new atlas placed next to it. The GUI itself is not changed: it keeps using its current sprites and graphics.
+Select any GUI node or game object and click **Extract Atlas** in the tools. Everything it draws ends up in one new atlas placed next to it. The GUI itself is not changed: it keeps using its current sprites and graphics.
 
 - **Sprites it already uses** are copied from their atlases into the new atlas, with their sprite settings. The original atlases stay as they are. Sprites inside slice 9 placeholders and masked content are copied too.
 - **Graphics** become new sprites.
-
 
 - **What you select:** a frame or component (its whole content), a component instance (what it shows: its main component, only the variant in use, and any instances swapped inside it), or a single graphic such as a vector, group or image rectangle. Only sprites the selection actually shows are moved; other variants and sprites swapped away are left out.
 - **What counts as a graphic:** vectors and shapes; groups made only of shapes (one sprite per group); rectangles with an image or gradient fill, a stroke, an effect or rounded corners; frame backgrounds that aren't a plain square colour; and masked content without auto layout (flattened into one sprite).
@@ -117,7 +116,7 @@ Select GUI nodes or game objects and click **Clone With Atlas** to make standalo
 
 - Each clone is placed to the right of its original and keeps its name and settings. Rename it yourself if you need to.
 - Every component instance inside the clone is detached, so later edits to those components don't reach it. Sprite instances stay instances.
-- One new atlas is pulled out of the clones, the same way as **Pull Out Atlas** does it, and the clones are switched to it. The atlas is placed next to the clones and named like a pulled-out atlas, which can be the same name as the clone.
+- One new atlas is pulled out of the clones, the same way as **Extract Atlas** does it, and the clones are switched to it. The atlas is placed next to the clones and named like a pulled-out atlas, which can be the same name as the clone.
 - The originals and their atlases are not changed. One **Ctrl+Z** undoes everything.
 
 For a normal copy that keeps its components and atlases, copy and paste the layer in Figma.
@@ -197,8 +196,7 @@ Select one element to see its Defold properties. Most are filled in automaticall
 | Enabled / Visible | Whether the node starts switched on, and whether it is drawn |
 | Export as Sprite | For text: exports an image of the text, exactly as drawn in Figma, instead of live text. The image goes into the shared `text_layers` atlas and the node becomes a box showing it. Use it for decorative text that never changes. Also available in GUI Designer Mode |
 | Font | Which of the project's fonts a text node uses (not used when the text is exported as a sprite). **Text Scale** below it shows how much the text is scaled |
-| Slice 9 | Border widths that stay unstretched when the node is resized (left, top, right, bottom) |
-| Slice 9 Editor | Shows the visual Slice 9 editor from GUI Designer Mode under the Slice 9 fields. Off by default; it stays on for the rest of the session once turned on |
+| Slice 9 | Border widths that stay unstretched when the node is resized (left, top, right, bottom). The switch next to the label changes between the regular fields and the visual editor from GUI Designer Mode. Regular fields by default; the choice stays for the rest of the session |
 | Inherit Alpha | Whether the node fades together with its parent |
 | Layer | The draw layer, from the list set on the section (see below) |
 | Blend Mode | How the node mixes with what's behind it: alpha, add, multiply or screen |
@@ -255,7 +253,7 @@ Under **Export Settings** you decide how an element is exported, not how it look
 
 - **Include Atlases** — put the atlases the GUI uses in the bundle.
 - **Used Sprites Only** — each `.atlas` file still lists all its sprites, but the bundle includes only the images of the sprites this GUI actually uses. Use it when the project already has the other images from an earlier export.
-- **Vectors as Sprites** — a single atlas, named after the exported node, is made just for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. No other atlas is exported. Nodes that export their variants get the sprites of every exported variant in that atlas too. It works like **Pull Out Atlas** on a temporary copy, so the Figma file is not changed. Graphics inside nested components are converted only if you pulled them out of the component before.
+- **Vectors as Sprites** — a single atlas, named after the exported node, is made just for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. No other atlas is exported. Nodes that export their variants get the sprites of every exported variant in that atlas too. It works like **Extract Atlas** on a temporary copy, so the Figma file is not changed. Graphics inside nested components are converted only if you pulled them out of the component before.
 - **Inline Templates** — templates become part of each GUI instead of separate template files.
 - **Write Template Files** — off: no template files are written; template nodes reference the files the game already has.
 - **All Text as Sprites** — every text node is exported as a sprite.
@@ -328,8 +326,7 @@ Game Designer Mode turns a Figma layout, such as a level, a map or a board, into
 | Scale | Read from Figma; shown for reference |
 | Blend Mode | How a sprite or label mixes with what's behind it |
 | Size Mode | Automatic (sprite's own size) or manual (size from Figma), for sprites |
-| Slice 9 | Unstretched border widths, for sprites |
-| Slice 9 Editor | Shows the visual Slice 9 editor under the Slice 9 fields. Off by default |
+| Slice 9 | Unstretched border widths, for sprites. The switch next to the label changes between the regular fields and the visual editor. Regular fields by default |
 | Export as Sprite | For text: exports a sprite with an image of the text from the shared `text_layers` atlas, instead of a label |
 | Text Scale | How much a label's text is scaled, shown for reference |
 

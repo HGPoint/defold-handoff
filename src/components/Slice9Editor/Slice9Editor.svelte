@@ -1,8 +1,9 @@
 <!--
   @component
-  Visual slice 9 border editor over the sprite image.
+  Visual slice 9 border editor over the sprite image. Renders no label of its own: pair it with a property label.
+  - `id` - Id of the first input, for the property label.
   - `value` - Slice 9 borders.
-  - `label` - Editor label.
+  - `label` - Alternative text of the sprite image.
   - `disabled` - Whether the editor is disabled.
 -->
 
@@ -12,6 +13,7 @@
   import { vector4 } from "utilities/math";
   import { generateRandomId } from "utilities/ui";
 
+  export let id: string = generateRandomId();
   export let value: Vector4 | undefined;
   export let label: string;
   export let disabled = false;
@@ -24,8 +26,6 @@
   let maxTop: number;
   let maxRight: number;
   let maxBottom: number;
-
-  const id = generateRandomId();
 
   function copySlice9(slice9: Vector4 | undefined): Vector4 {
     return slice9 ? { ...slice9 } : vector4(0);
@@ -103,11 +103,6 @@
 </script>
 
 <div class="slice9Editor">
-  <label
-    class="widgetLabel"
-    for={id}>
-      Slice 9
-  </label>
   {#if image}
     <NumberInput
       {id}

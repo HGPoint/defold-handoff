@@ -11,13 +11,16 @@
   import InfoProperty from "components/InfoProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
+  import PropertyLabel from "components/PropertyLabel";
   import ScaleProperty from "components/ScaleProperty";
   import Slice9Editor from "components/Slice9Editor";
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
   import { isGUIBoxType, isGUITemplateType, isGUITextType } from "utilities/gui";
   import { isZeroVector } from "utilities/math";
-  import { formatScale, postMessageToPlugin } from "utilities/ui";
+  import { formatScale, generateRandomId, postMessageToPlugin } from "utilities/ui";
+
+  const slice9EditorId = generateRandomId();
 
   let { gui: [ guiNode ] } = $selectionState;
   let textScale = $selectionState.meta?.textScale;
@@ -78,7 +81,8 @@
           <Button label="Use Trimmed Slice 9" onClick={onUseTrimmedSlice9Click} />
         </div>
       {/if}
-      <Slice9Editor label={guiNode.id} bind:value={guiNode.slice9} />
+      <PropertyLabel id={slice9EditorId} label="Slice 9" />
+      <Slice9Editor id={slice9EditorId} label={guiNode.id} bind:value={guiNode.slice9} />
     </Properties>
     <Slice9Trim />
     <Actions title="Tools" collapseKey="guiNodeToolsCollapsed">
@@ -91,7 +95,7 @@
       {#if (isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)}
         <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
       {/if}
-      <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
+      <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
       <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
       <ActionButton label="Export GUI as Spine" action="exportGUISpine" />
       <ActionButton label="Export GUI as Spine Attachments" action="exportGUISpineAttachments" />

@@ -14,8 +14,7 @@
   import Page from "components/Page";
   import Properties from "components/Properties";
   import ScaleProperty from "components/ScaleProperty";
-  import SidesProperty from "components/SidesProperty";
-  import Slice9Editor from "components/Slice9Editor";
+  import Slice9Property from "components/Slice9Property";
   import TextProperty from "components/TextProperty";
   import ToggleProperty from "components/ToggleProperty";
   import config from "config/config.json";
@@ -99,15 +98,11 @@
         {/if}
         <OptionsProperty label="Material" bind:value={guiNode.material} originalValue={originalValues?.material} options={materials} disabled={true} />
         {#if isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)}
-          <SidesProperty label="Slice 9" bind:value={guiNode.slice9} originalValue={originalValues?.slice9} />
+          <Slice9Property imageLabel={guiNode.id} bind:value={guiNode.slice9} originalValue={originalValues?.slice9} bind:isEditorShown={$uiState.slice9EditorShown} />
           {#if $selectionState.meta?.trimmedSlice9 && isZeroVector(guiNode.slice9)}
             <div class="propertiesButtonRow">
               <Button label="Use Trimmed Slice 9" onClick={onUseTrimmedSlice9Click} />
             </div>
-          {/if}
-          <ToggleProperty label="Slice 9 Editor" bind:value={$uiState.slice9EditorShown} />
-          {#if $uiState.slice9EditorShown}
-            <Slice9Editor label={guiNode.id} bind:value={guiNode.slice9} />
           {/if}
         {/if}
         <ToggleProperty label="Inherit Alpha" bind:value={guiNode.inherit_alpha} originalValue={originalValues?.inherit_alpha} />
@@ -195,7 +190,7 @@
         {#if guiNode.template && !guiNode.replace_template}
           <ActionButton label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
         {/if}
-        <ActionButton label="Pull Out Atlas" action="pullAtlasOutOfGUI" />
+        <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
         <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
         <ActionButton label="Clear GUI Settings" action="removeGUI" />
       </Actions>
