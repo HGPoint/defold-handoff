@@ -3,10 +3,10 @@
  * @packageDocumentation
  */
 
-import { resolveProjectDesignScreenSize } from "handoff/project";
 import { isFigmaPage, isFigmaSection } from "utilities/figma";
 import { inferLayerRelativeTransform, inferSize } from "utilities/inference";
 import { addVectors, divideVectorByValue, flipVector, isZeroVector, vector4 } from "utilities/math";
+import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
 import { applyRotationAndScale, calculatePivotOffset, calculateTransformedCenter, convertFigmaPointToCenteredPosition, decomposeTransform } from "utilities/transform";
 
 export { isPivotEast, isPivotHorizontalCenter, isPivotNorth, isPivotSouth, isPivotVerticalCenter, isPivotWest } from "utilities/pivotDirection";

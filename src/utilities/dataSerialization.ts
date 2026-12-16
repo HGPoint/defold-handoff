@@ -4,9 +4,24 @@
  */
 
 import config from "config/config.json";
-import { PROJECT_CONFIG } from "handoff/project";
 import { areVectorsEqual, isVector4, readableNumber, readableQuaternion, readableVector, vector4 } from "utilities/math";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { formattedNumber } from "utilities/text";
+
+/**
+ * Key of a vector component.
+ */
+type VectorComponent = "x" | "y" | "z" | "w"
+
+/**
+ * Rounds a vector for output.
+ */
+type VectorRounding = (vector: Vector4) => Vector4
+
+/**
+ * Vector components in serialization order.
+ */
+const VECTOR_COMPONENTS: readonly VectorComponent[] = [ "x", "y", "z", "w" ];
 
 /**
  * Appends a serialized property.
@@ -120,7 +135,7 @@ function serializeQuotedProperty<T>(property: keyof T, value: string): string {
 }
 
 /**
- * Serializes a Vector4 property.
+ * Serializes a Vector4 property, rounded to three decimals.
  * @param property - Property key.
  * @param value - Value.
  * @param format - Whether to format numbers.
@@ -128,123 +143,73 @@ function serializeQuotedProperty<T>(property: keyof T, value: string): string {
  * @returns Serialized property.
  */
 export function serializeVector4Property<T>(property: keyof T, value: Vector4, format: boolean = true, defaultValue: Vector4 = vector4(0)): string {
-  const serializedValue = PROJECT_CONFIG.omitDefaultValues ? serializeOmittedVector4Value(value, defaultValue, format) : serializeVector4Value(value, format); 
-  if (!serializedValue) {
-    return "";
-  }
-  return `${property.toString()} ${serializedValue}`;
+  return serializeRoundedVectorProperty(property, value, readableVector, format, defaultValue);
 }
 
 /**
- * Serializes a Vector4 value.
- * @param value - Value.
- * @param format - Whether to format numbers.
- * @returns Serialized value.
- */
-function serializeVector4Value(value: Vector4, format: boolean = true): string {
-  const { x, y, z, w } = readableVector(value);
-  const resolvedX = format ? formattedNumber(x) : x;
-  const resolvedY = format ? formattedNumber(y) : y;
-  const resolvedZ = format ? formattedNumber(z) : z;
-  const resolvedW = format ? formattedNumber(w) : w;
-  return `{\n  x: ${resolvedX}\n  y: ${resolvedY}\n  z: ${resolvedZ}\n  w: ${resolvedW}\n}`;
-}
-
-/**
- * Serializes a Vector4 value, omitting it or its default components.
- * @param value - Value.
- * @param defaultValue - Default value.
- * @param format - Whether to format numbers.
- * @returns Serialized value, or empty if default.
- */
-function serializeOmittedVector4Value(value: Vector4, defaultValue: Vector4 = vector4(0), format: boolean = true): string {
-  const vector = readableVector(value);
-  if (areVectorsEqual(vector, defaultValue)) {
-    return "";
-  }
-  const { x, y, z, w } = vector;
-  let serializedValue = "{\n";
-  if (x !== defaultValue.x) {
-    const formattedX = format ? formattedNumber(x) : x;
-    serializedValue += `  x: ${formattedX}\n`;
-  }
-  if (y !== defaultValue.y) {
-    const formattedY = format ? formattedNumber(y) : y;
-    serializedValue += `  y: ${formattedY}\n`;
-  }
-  if (z !== defaultValue.z) {
-    const formattedZ = format ? formattedNumber(z) : z;
-    serializedValue += `  z: ${formattedZ}\n`;
-  }
-  if (w !== defaultValue.w) {
-    const formattedW = format ? formattedNumber(w) : w;
-    serializedValue += `  w: ${formattedW}\n`;
-  }
-  serializedValue += "}";
-  return serializedValue;
-}
-
-/**
- * Serializes a quaternion property.
+ * Serializes a quaternion property, rounded to five decimals.
  * @param property - Property key.
- * @param value - Quaternion.
+ * @param value - Value.
  * @param format - Whether to format numbers.
  * @param defaultValue - Default omitted when default values are omitted.
  * @returns Serialized property.
  */
 export function serializeQuaternionProperty<T>(property: keyof T, value: Vector4, format: boolean = true, defaultValue: Vector4 = vector4(0)): string {
-  const serializedValue = PROJECT_CONFIG.omitDefaultValues ? serializeOmittedQuaternionValue(value, defaultValue, format) : serializeQuaternionValue(value, format);
-  if (!serializedValue) {
-    return "";
-  }
-  return `${property.toString()} ${serializedValue}`;
+  return serializeRoundedVectorProperty(property, value, readableQuaternion, format, defaultValue);
 }
 
 /**
- * Serializes a quaternion value.
- * @param value - Quaternion.
+ * Serializes a vector property after rounding it.
+ * @param property - Property key.
+ * @param value - Value.
+ * @param roundVector - Rounding applied before serializing and comparing with the default.
  * @param format - Whether to format numbers.
- * @returns Serialized value.
+ * @param defaultValue - Default omitted when default values are omitted.
+ * @returns Serialized property, or an empty string when omitted.
  */
-function serializeQuaternionValue(value: Vector4, format: boolean = true): string {
-  const { x, y, z, w } = readableQuaternion(value);
-  const resolvedX = format ? formattedNumber(x) : x;
-  const resolvedY = format ? formattedNumber(y) : y;
-  const resolvedZ = format ? formattedNumber(z) : z;
-  const resolvedW = format ? formattedNumber(w) : w;
-  return `{\n  x: ${resolvedX}\n  y: ${resolvedY}\n  z: ${resolvedZ}\n  w: ${resolvedW}\n}`;
+function serializeRoundedVectorProperty<T>(property: keyof T, value: Vector4, roundVector: VectorRounding, format: boolean, defaultValue: Vector4): string {
+  const roundedValue = roundVector(value);
+  const serializedValue = PROJECT_CONFIG.omitDefaultValues ? serializeOmittedVectorValue(roundedValue, defaultValue, format) : serializeVectorValue(roundedValue, format);
+  return serializedValue ? `${property.toString()} ${serializedValue}` : "";
 }
 
 /**
- * Serializes a quaternion value, or nothing if it is the default.
- * @param value - Quaternion.
- * @param defaultValue - Default value.
+ * Serializes every vector component.
+ * @param vector - Rounded vector.
  * @param format - Whether to format numbers.
- * @returns Serialized value, or empty if default.
+ * @returns Serialized vector.
  */
-function serializeOmittedQuaternionValue(value: Vector4, defaultValue: Vector4 = vector4(0), format: boolean = true): string {
-  const quaternion = readableVector(value);
-  if (areVectorsEqual(quaternion, defaultValue)) {
-    return "";
+function serializeVectorValue(vector: Vector4, format: boolean): string {
+  const lines = VECTOR_COMPONENTS.map(component => serializeVectorComponent(vector, component, format));
+  return `{\n${lines.join("")}}`;
+}
+
+/**
+ * Serializes the vector components that differ from the default.
+ * @param vector - Rounded vector.
+ * @param defaultValue - Default vector.
+ * @param format - Whether to format numbers.
+ * @returns Serialized vector, or an empty string when it equals the default.
+ */
+function serializeOmittedVectorValue(vector: Vector4, defaultValue: Vector4, format: boolean): string {
+  let serializedValue = "";
+  if (!areVectorsEqual(vector, defaultValue)) {
+    const changedComponents = VECTOR_COMPONENTS.filter(component => vector[component] !== defaultValue[component]);
+    const lines = changedComponents.map(component => serializeVectorComponent(vector, component, format));
+    serializedValue = `{\n${lines.join("")}}`;
   }
-  const { x, y, z, w } = quaternion;
-  let serializedValue = "{\n";
-  if (x !== defaultValue.x) {
-    const formattedX = format ? formattedNumber(x) : x;
-    serializedValue += `  x: ${formattedX}\n`;
-  }
-  if (y !== defaultValue.y) {
-    const formattedY = format ? formattedNumber(y) : y;
-    serializedValue += `  y: ${formattedY}\n`;
-  }
-  if (z !== defaultValue.z) {
-    const formattedZ = format ? formattedNumber(z) : z;
-    serializedValue += `  z: ${formattedZ}\n`;
-  }
-  if (w !== defaultValue.w) {
-    const formattedW = format ? formattedNumber(w) : w;
-    serializedValue += `  w: ${formattedW}\n`;
-  }
-  serializedValue += "}";
   return serializedValue;
+}
+
+/**
+ * Serializes one vector component as an indented line.
+ * @param vector - Rounded vector.
+ * @param component - Component key.
+ * @param format - Whether to format numbers.
+ * @returns Serialized line.
+ */
+function serializeVectorComponent(vector: Vector4, component: VectorComponent, format: boolean): string {
+  const value = vector[component];
+  const resolvedValue = format ? formattedNumber(value) : value;
+  return `  ${component}: ${resolvedValue}\n`;
 }

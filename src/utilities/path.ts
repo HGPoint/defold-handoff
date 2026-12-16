@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 
 /**
  * Brands an untyped string as a resource path.

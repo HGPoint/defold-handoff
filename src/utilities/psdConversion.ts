@@ -3,11 +3,11 @@
  * @packageDocumentation
  */
 
-import { resolveProjectDesignScreenSize } from "handoff/project";
 import { calculateTextSpriteAdjustment, isFigmaText } from "utilities/figma";
 import { hasExportableLayer, hasGUITexture } from "utilities/gui";
 import { addVectors, flipVectorY, multiplyVectorByValue, vector4 } from "utilities/math";
 import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivot";
+import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
 import { resolvePSDLayerSize } from "utilities/psd";
 
 /**

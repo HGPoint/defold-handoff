@@ -7,7 +7,7 @@ import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATL
 import { packAtlases } from "utilities/atlasExport";
 import { keepAtlasLayers } from "utilities/atlasExtractionPlan";
 import { combineAtlases, spreadAtlasGroups } from "utilities/atlasProcessing";
-import { resolveProjectTargetScaleRatio } from "handoff/project";
+import { resolveProjectTargetScaleRatio } from "utilities/projectSettings";
 import { resolveAtlasImageExportScale } from "utilities/targetScale";
 import { isFigmaComponentInstance } from "utilities/figma";
 import { GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE } from "utilities/gameCollection";

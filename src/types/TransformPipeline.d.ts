@@ -11,7 +11,6 @@ type TransformPipeline<TData, TTransformedData> = {
   beforeTransform?: TransformPipelineBeforeTransform<TData>,
   transform: TransformPipelineTransform<TData, TTransformedData>,
   afterTransform?: TransformPipelineAfterTransform<TTransformedData>,
-  transformValidator?: TransformValidator<TTransformedData>,
 }
 
 /**
@@ -33,11 +32,6 @@ type TransformPipelineTransform<TData, TTransformedData> = (input: TData, resour
  * Post-processes output.
  */
 type TransformPipelineAfterTransform<TTransformedData> = (input: TTransformedData) => Promise<TTransformedData>
-
-/**
- * Checks whether output is valid.
- */
-type TransformValidator<TTransformedData> = (data: TTransformedData) => Promise<boolean>
 
 /**
  * Resources collected for a transform.

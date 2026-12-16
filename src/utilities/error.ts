@@ -4,9 +4,18 @@
  */
 
 /**
- * Processes an error.
- * @param error - The error to process.
- * @returns The deciphered error message.
+ * Figma's error when reading variant properties of a component set with conflicting variants.
+ */
+const COMPONENT_SET_ERRORS_MESSAGE = "in get_variantProperties: Component set for node has existing errors";
+
+/**
+ * Readable replacement for the component set error. Atlases are component sets, so duplicate sprite names cause it.
+ */
+const COMPONENT_SET_ERRORS_HINT = "A component set has errors, probably duplicate variant names (in an atlas: duplicate sprite names)";
+
+/**
+ * Logs an error and shows it as a Figma notification.
+ * @param error - Error to process.
  */
 export function processError(error: Error) {
   const text = decipherError(error);
@@ -16,15 +25,11 @@ export function processError(error: Error) {
 }
 
 /**
- * Attempts to convert Figma's error messages to a user-friendly and readable form.
+ * Converts Figma's error messages to a readable form.
  * @param error - Error to decipher.
- * @returns Deciphered error message.
+ * @returns Readable error message.
  */
-function decipherError(error: Error): string {
-  if (error.message === "in get_variantProperties: Component set for node has existing errors") {
-    if (error.stack?.includes("at resolveAtlasTexture")) {
-      return "Atlas has some errors, probably duplicate sprite names";
-    }
-  }
-  return error.message;
+export function decipherError(error: Error): string {
+  const isComponentSetError = error.message === COMPONENT_SET_ERRORS_MESSAGE;
+  return isComponentSetError ? COMPONENT_SET_ERRORS_HINT : error.message;
 }

@@ -1,6 +1,6 @@
-import { PROJECT_CONFIG } from "handoff/project";
 import { generateAtlasesFileName, generateAtlasFileName, generateAtlasPath, generateBundleFileName, generateFontFileName, generateFontPath, generateGameCollectionFileName, generateGameCollectionPath, generateGameCollectionsFileName, generateGUIFileName, generateGUINodesFileName, generateGUIPath, generateImageAssetsPath, generateScriptFileName, generateScriptPath, generateSpriteFileName, generateSpritePath, generateSpritesFileName, generateTemplatePath, sanitizeGUIFileName, toResourcePath } from "utilities/path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 
 describe("path", () => {
   beforeEach(() => {

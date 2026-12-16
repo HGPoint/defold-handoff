@@ -4,13 +4,13 @@
  */
 
 import config from "config/config.json";
-import { updateGUINode } from "handoff/gui";
 import { findLayerPage, findMainFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet, isFigmaSceneNode, isFigmaSection, isLayerAtlas, isLayerNode, resolveFigmaNodeId } from "utilities/figma";
-import { getGUINodePluginData } from "utilities/gui";
+import { getGUINodePluginData, GUI_UPDATE_PIPELINE } from "utilities/gui";
 import { clearGUINodeOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, purgeUnusedGUIOverridesPluginData, resolveGUINodeOverriddenKeys, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { buildMaintenanceReport, findLeftovers, formatPluginDataValue, formatSettingName, hasBothNodeData, resolvePluginDataLabel } from "utilities/maintenance";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
-import { formatOverrideValue } from "utilities/ui";
+import { formatOverrideValue } from "utilities/overrideValue";
+import { runUpdatePipeline } from "utilities/updatePipeline";
 
 /**
  * Plugin data keys by node data kind.
@@ -120,7 +120,7 @@ export async function resetGUINodeOverride(instance: InstanceNode, key: keyof Pl
     const data = getGUINodePluginData(instance);
     const mainData = getGUINodePluginData(mainComponent);
     const update = { ...data, [key]: mainData[key] };
-    await updateGUINode(instance, update);
+    await runUpdatePipeline(GUI_UPDATE_PIPELINE, instance, update);
   }
 }
 

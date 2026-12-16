@@ -23,7 +23,7 @@ export async function runVariantPipeline<TData extends { layer: SceneNode }, TPr
 }
 
 /**
- * Runs a pipeline over every exported variant, then restores the initial variant.
+ * Runs a pipeline over every exported variant.
  * @param input - Pipeline input.
  * @param variants - Exported variants.
  * @param pipeline - Variant pipeline.
@@ -32,36 +32,44 @@ export async function runVariantPipeline<TData extends { layer: SceneNode }, TPr
  */
 async function processVariants<TData extends { layer: SceneNode }, TProcessedData>(input: TData, variants: Record<string, string[]>, pipeline: VariantPipeline<TData, TProcessedData>, data: TProcessedData) {
   const { layer } = input;
+  let collectedData = data;
   if (isFigmaComponentInstance(layer)) {
-    const initialVariant = resolveInitialVariantValues(layer, variants);
     const variantPairs = Object.entries(variants);
+    const mergeVariantData = async (dataSoFar: TProcessedData) => {
+      const variantData = await pipeline.process(input);
+      return { ...dataSoFar, ...variantData };
+    };
     for (const [ variantName, variantValues ] of variantPairs) {
-      data = await processVariantGroup<TData, TProcessedData>(input, variantName, variantValues, pipeline, data);
-      await switchVariantLayer(layer, variantName, initialVariant[variantName]);
+      collectedData = await reduceVariantValues(layer, variantName, variantValues, collectedData, mergeVariantData);
     }
   }
-  return data;
+  return collectedData;
 }
 
 /**
- * Runs a pipeline over each value of a variant property.
- * @param input - Pipeline input.
+ * Switches an instance through the values of a variant property and collects a result for each,
+ * restoring the initial value afterwards even if a step fails.
+ * @param layer - Instance.
  * @param variantName - Variant property.
- * @param variantValues - Values to export.
- * @param pipeline - Variant pipeline.
- * @param data - Data so far.
- * @returns Collected data.
+ * @param variantValues - Values to switch through.
+ * @param initialAccumulator - Result before the first value.
+ * @param step - Work done with the instance switched to a value.
+ * @returns Result after the last value.
  */
-async function processVariantGroup<TData extends { layer: SceneNode }, TProcessedData>(input: TData, variantName: string, variantValues: string[], pipeline: VariantPipeline<TData, TProcessedData>, data: TProcessedData) {
-  const { layer } = input;
-  if (isFigmaComponentInstance(layer)) {
+export async function reduceVariantValues<TAccumulator>(layer: InstanceNode, variantName: string, variantValues: readonly string[], initialAccumulator: TAccumulator, step: (accumulator: TAccumulator, variantValue: string) => Promise<TAccumulator>): Promise<TAccumulator> {
+  const initialValue = layer.variantProperties?.[variantName];
+  let accumulator = initialAccumulator;
+  try {
     for (const variantValue of variantValues) {
       await switchVariantLayer(layer, variantName, variantValue);
-      const variantData = await pipeline.process(input);
-      data = { ...data, ...variantData };
+      accumulator = await step(accumulator, variantValue);
+    }
+  } finally {
+    if (initialValue !== undefined) {
+      await switchVariantLayer(layer, variantName, initialValue);
     }
   }
-  return data;
+  return accumulator;
 }
 
 /**
@@ -105,24 +113,6 @@ function extractedExportVariantReducer(exportVariants: Record<string, string[]>,
     exportVariants[variantName].push(variantValue);
   }
   return exportVariants;
-}
-
-/**
- * Reads an instance's current values for the exported properties.
- * @param layer - Instance.
- * @param variants - Exported variants.
- * @returns Current values.
- */
-export function resolveInitialVariantValues(layer: SceneNode, variants: Record<string, string[]>) {
-  const initialVariant: Record<string, string> = {};
-  if (isFigmaComponentInstance(layer)) {
-    for (const variantName of Object.keys(variants)) {
-      if (layer.variantProperties && !!layer.variantProperties[variantName]) {
-        initialVariant[variantName] = layer.variantProperties[variantName];
-      }
-    }
-  }
-  return initialVariant;
 }
 
 /**

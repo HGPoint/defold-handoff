@@ -16,14 +16,14 @@
   <Properties collapseKey="atlasPropertiesCollapsed">
     <AtlasesBundleSettings />
   </Properties>
-  <Actions title="Tools" collapseKey="atlasesActionsCollapsed">
+  <Actions title="Tools" collapseKey="atlasesToolsCollapsed">
     <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
     <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
     <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
     <ActionButton label="Fit Atlases" action="fitAtlases" />
     <ActionButton label="Unmark Atlases" action="removeAtlases" />
   </Actions>
-  <Actions title="Export" collapseKey="atlasesToolsCollapsed">
+  <Actions title="Export" collapseKey="atlasesActionsCollapsed">
     <ActionButton label="Export Atlases" action="exportAtlases" />
     <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
   </Actions>

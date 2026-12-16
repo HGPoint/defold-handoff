@@ -3,11 +3,12 @@
  * @packageDocumentation
  */
 
-import { resolveProjectTargetScaleRatio } from "handoff/project";
 import { isGameObjectEmptyType, isGameObjectLabelType, isGameObjectSpriteType } from "utilities/gameCollection";
 import { inferGameObject } from "utilities/inference";
+import { resolveProjectTargetScaleRatio } from "utilities/projectSettings";
 import { tryRestoreSlice9LayerData } from "utilities/slice9";
 import { scaleGameObjects } from "utilities/targetScale";
+import { resolveUniqueId } from "utilities/uniqueId";
 
 /**
  * Properties kept on empty game objects.
@@ -88,55 +89,48 @@ export function postprocessGameCollectionData(gameCollection: GameCollectionData
 }
 
 /**
- * Makes game object ids unique.
- * @param gameObjects - Game objects.
+ * Makes game object ids unique across the whole collection.
+ * @param gameObjects - Root game objects.
  */
 function sanitizeGameObjectIDs(gameObjects: GameObjectData[]) {
-  gameObjects.forEach((gameObject) => { sanitizeGameObjectID(gameObject, gameObjects); });
+  const usedIds = new Set<string>();
+  gameObjects.forEach((gameObject) => { sanitizeGameObjectID(gameObject, gameObjects, usedIds); });
 }
 
 /**
- * Renames a game object if its id is taken.
+ * Renames a game object if its id is taken and updates its parent's children.
  * @param gameObject - Game object.
- * @param gameObjects - All game objects.
- * @param usedIDs - Ids taken so far.
+ * @param siblings - Game objects on the same level.
+ * @param usedIds - Ids taken so far.
  */
-function sanitizeGameObjectID(gameObject: GameObjectData, gameObjects: GameObjectData[], usedIDs: string[] = []) {
-  const { id } = gameObject;
-  let newGameObjectID: string;
-  if (usedIDs.includes(id)) {
-    let gameObjectIndex = 1;
-    newGameObjectID = resolveGameObjectID(id, gameObjectIndex);
-    while (usedIDs.includes(newGameObjectID)) {
-      gameObjectIndex += 1;
-      newGameObjectID = resolveGameObjectID(id, gameObjectIndex);
-    }
-    gameObject.id = newGameObjectID;
-    for (const otherGameObject of gameObjects) {
-      if (otherGameObject !== gameObject && otherGameObject.children && otherGameObject.figma_children) {
-        const childIndex = otherGameObject.figma_children.indexOf(gameObject.exportable_layer_id);
-        if (childIndex !== -1) {
-          otherGameObject.children[childIndex] = gameObject.id;
-          break;
-        }
+function sanitizeGameObjectID(gameObject: GameObjectData, siblings: GameObjectData[], usedIds: Set<string>) {
+  const uniqueId = resolveUniqueId(gameObject.id, usedIds);
+  if (uniqueId !== gameObject.id) {
+    gameObject.id = uniqueId;
+    updateRenamedChildReference(gameObject, siblings);
+  }
+  usedIds.add(gameObject.id);
+  const { components } = gameObject;
+  if (components) {
+    components.forEach((component) => { sanitizeGameObjectID(component, components, usedIds); });
+  }
+}
+
+/**
+ * Updates the children list that refers to a renamed game object.
+ * @param gameObject - Renamed game object.
+ * @param siblings - Game objects on the same level.
+ */
+function updateRenamedChildReference(gameObject: GameObjectData, siblings: GameObjectData[]) {
+  for (const sibling of siblings) {
+    if (sibling !== gameObject && sibling.children && sibling.figma_children) {
+      const childIndex = sibling.figma_children.indexOf(gameObject.exportable_layer_id);
+      if (childIndex !== -1) {
+        sibling.children[childIndex] = gameObject.id;
+        break;
       }
     }
   }
-  usedIDs.push(gameObject.id);
-  const { components } = gameObject;
-  if (components) {
-    components.forEach((component) => { sanitizeGameObjectID(component, components, usedIDs); });
-  }
-}
-
-/**
- * Appends an index to an id.
- * @param originalID - Original id.
- * @param index - Index.
- * @returns Indexed id.
- */
-function resolveGameObjectID(originalID: string, index: number): string {
-  return `${originalID}_${index}`;
 }
 
 /**

@@ -3,12 +3,12 @@
  * @packageDocumentation
  */
 
-import { resolveProjectDesignScreenSize } from "handoff/project";
 import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
 import { getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData } from "utilities/gui";
 import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, hasOwnGUINodeSettings, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
 import { DEFAULT_PACK_OPTIONS, packGUI, packGUINode } from "utilities/guiExport";
 import { inferGUI, inferGUIText } from "utilities/inference";
+import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
 import { ensureOriginalLayer, findSlice9PlaceholderLayer, isSlice9Layer } from "utilities/slice9";
 import { runTransformPipeline, runTransformPipelines } from "utilities/transformPipeline";
 import { runUpdatePipeline, runUpdatePipelines } from "utilities/updatePipeline";
@@ -190,17 +190,17 @@ export async function resetGUITreeOverrides(layers: SceneNode[]): Promise<number
  * Infers GUI data for layers.
  * @param layers - Layers to fix.
  */
-export function fixGUI(layers: SceneNode[]): void {
-  inferGUI(layers, true, true);
+export async function fixGUI(layers: SceneNode[]): Promise<void> {
+  await inferGUI(layers, true, true);
 }
 
 /**
  * Infers text node GUI data for a layer, if it is text.
  * @param layer - Layer to fix.
  */
-export function tryFixGUIText(layer: SceneNode): void {
+export async function tryFixGUIText(layer: SceneNode): Promise<void> {
   if (isFigmaText(layer)) {
-    inferGUIText(layer);
+    await inferGUIText(layer);
   }
 }
 

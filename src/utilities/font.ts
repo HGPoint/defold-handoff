@@ -3,9 +3,9 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
 import { hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaText, isLayerExportable, resolveExportChildren } from "utilities/figma";
 import { generateFontPath } from "utilities/path";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
 /**

@@ -4,12 +4,12 @@
  */
 
 import config from "config/config.json";
-import { PROJECT_CONFIG } from "handoff/project";
 import { propertySerializer, serializeQuaternionProperty, serializeVector4Property } from "utilities/dataSerialization";
 import { indentLines, processLines, wrapLinesInQuotes } from "utilities/defold";
 import { isGameObjectLabelType, isGameObjectSpriteType } from "utilities/gameCollection";
 import { areVectorsEqual, convertRotationToQuaternion, copyVector, isVector4, vector4 } from "utilities/math";
 import { generateAtlasPath } from "utilities/path";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { formattedNumber } from "utilities/text";
 
 /**

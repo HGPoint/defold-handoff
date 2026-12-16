@@ -3,16 +3,16 @@
  * @packageDocumentation
  */
 
-import { updateGameObject } from "handoff/gameCollection";
-import { updateGUINode } from "handoff/gui";
 import { resolvePluginDataKey } from "utilities/data";
 import { findClosestFigmaComponentInstance, findFigmaLayerReflection, findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaFrame, isLayerExportable, isLayerGameObject, isLayerGUINode, isLayerSprite, isVisible, removePluginData, setPluginData } from "utilities/figma";
-import { getGameObjectPluginData } from "utilities/gameCollection";
+import { GAME_OBJECT_UPDATE_PIPELINE, getGameObjectPluginData } from "utilities/gameCollection";
 import config from "config/config.json";
-import { getGUINodePluginData, resolveGUIInheritedScaleFactor } from "utilities/gui";
+import { getGUINodePluginData, GUI_UPDATE_PIPELINE, resolveGUIInheritedScaleFactor } from "utilities/gui";
 import { inferSizeMode } from "utilities/inference";
 import { areVectorsEqual, isZeroVector, vector4 } from "utilities/math";
+import { parseSlice9CellBorders, resolveSlice9CellPlans, SLICE9_SERVICE_FRAME_PREFIX, type Slice9CellPlan } from "utilities/slice9Cells";
 import { areScalesEqual, measureSlice9Scale, reconcileSlice9, scaleSlice9 } from "utilities/slice9Scale";
+import { runUpdatePipeline } from "utilities/updatePipeline";
 
 /**
  * Gets the slice 9 layer for a placeholder, or the layer itself.
@@ -92,79 +92,7 @@ export function maybeSlice9PlaceholderLayer(layer: BaseNode) {
  * @returns Whether the layer is a slice9 service frame.
  */
 export function isSlice9ServiceLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.startsWith("slice9Frame-");
-}
-
-/**
- * Checks whether a layer is a slice9 service left top frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service left top layer.
- */
-function isSlice9ServiceLeftTopLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("leftTop");
-}
-
-/**
- * Checks whether a layer is a slice9 service center top frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service center top frame.
- */
-function isSlice9ServiceCenterTopLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("centerTop");
-}
-
-/**
- * Checks whether a layer is a slice9 service right top frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service right top frame.
- */
-function isSlice9ServiceRightTopLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("rightTop");
-}
-
-/**
- * Checks whether a layer is a slice9 service left center frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service left center frame.
- */
-function isSlice9ServiceLeftCenterLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("leftCenter");
-}
-
-/**
- * Checks whether a layer is a slice9 service center frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service center frame.
- */
-function isSlice9ServiceRightCenterLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("rightCenter");
-}
-
-/**
- * Checks whether a layer is a slice9 service left bottom frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service left bottom frame.
- */
-function isSlice9ServiceLeftBottomLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("leftBottom");
-}
-
-/**
- * Checks whether a layer is a slice9 service center bottom frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service center bottom frame.
- */
-function isSlice9ServiceCenterBottomLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("centerBottom");
-}
-
-/**
- * Checks whether a layer is a slice9 service right bottom frame by its name.
- * @param layer - Layer to check.
- * @returns Whether the layer is a slice9 service right bottom frame.
- */
-function isSlice9ServiceRightBottomLayer(layer: SceneNode): layer is FrameNode {
-  return layer.name.endsWith("rightBottom");
+  return layer.name.startsWith(SLICE9_SERVICE_FRAME_PREFIX);
 }
 
 /**
@@ -267,341 +195,46 @@ function createSlice9PlaceholderFrame(layer: InstanceNode) {
 }
 
 /**
- * Creates slice9 service frames for a slice9 placeholder frame.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
+ * Creates the slice 9 service frames of a placeholder.
+ * @param placeholder - Slice 9 placeholder frame.
+ * @param layer - Slice 9 layer the frames show.
+ * @param slice9 - Borders at the displayed scale.
  */
 async function createSlice9ServiceFrames(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const promises = [
-    createSlice9LeftTopServiceFrame(placeholder, layer, slice9),
-    createSlice9CenterTopServiceFrame(placeholder, layer, slice9),
-    createSlice9RightTopServiceFrame(placeholder, layer, slice9),
-    createSlice9LeftCenterServiceFrame(placeholder, layer, slice9),
-    createSlice9CenterServiceFrame(placeholder, layer, slice9),
-    createSlice9RightCenterServiceFrame(placeholder, layer, slice9),
-    createSlice9LeftBottomServiceFrame(placeholder, layer, slice9),
-    createSlice9CenterBottomServiceFrame(placeholder, layer, slice9),
-    createSlice9RightBottomServiceFrame(placeholder, layer, slice9),
-  ];
-  await Promise.all(promises);
+  const plans = resolveSlice9CellPlans(slice9, layer, placeholder);
+  const creations = plans.map(plan => createSlice9ServiceFrame(placeholder, layer, plan));
+  await Promise.all(creations);
 }
 
 /**
- * Creates a slice9 service frame for the left top slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
+ * Creates one service frame: renders the layer into an image fill, then fits the frame to the placeholder.
+ * @param placeholder - Slice 9 placeholder frame.
+ * @param layer - Slice 9 layer the frame shows.
+ * @param plan - Frame plan.
+ * @returns Service frame.
  */
-async function createSlice9LeftTopServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { x: left, y: top } = slice9;
-  if (left && top) {
-    const width = left;
-    const height = top;
-    const frame = figma.createFrame();
-    frame.x = 0;
-    frame.y = 0;
-    frame.resize(width, height);
-    frame.constraints = { horizontal: "MIN", vertical: "MIN" };
-    const clone = layer.clone();
-    clone.x = 0;
-    clone.y = 0;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "TILE", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-leftTop";
-    frame.locked = true;
-    return frame;
-  }
-  return null;
-}
-
-/**
- * Creates a slice9 service frame for the center top slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9CenterTopServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { x: left, y: top, z: right } = slice9;
-  if (top) {
-    const width = layer.width - left - right;
-    const height = top;
-    const frame = figma.createFrame();
-    frame.x = left;
-    frame.y = 0;
-    frame.resize(width, height);
-    frame.constraints = { horizontal: "STRETCH", vertical: "MIN" };
-    const clone = layer.clone();
-    clone.x = (width - layer.width - left + right) / 2;
-    clone.y = 0;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "CROP", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-centerTop";
-    frame.locked = true;
-    const frameWidth = placeholder.width - left - right;
-    frame.resize(frameWidth, height);
-    return frame;
-  }
-  return null;
-}
-
-/**
- * Creates a slice9 service frame for the right top slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9RightTopServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { z: right, y: top } = slice9;
-  if (right && top) {
-    const width = right;
-    const height = top;
-    const frame = figma.createFrame();
-    frame.resize(width, height);
-    frame.x = layer.width - right;
-    frame.y = 0;
-    frame.constraints = { horizontal: "MAX", vertical: "MIN" };
-    const clone = layer.clone();
-    clone.x = width - layer.width;
-    clone.y = 0;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "TILE", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-rightTop";
-    frame.locked = true;
-    const frameX = placeholder.width - right;
-    frame.x = frameX;
-    return frame;
-  }
-  return null;
-}
-
-/**
- * Creates a slice9 service frame for the left center slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9LeftCenterServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { x: left, y: top, w: bottom } = slice9;
-  if (left) {
-    const width = left;
-    const height = layer.height - top - bottom;
-    const frame = figma.createFrame();
-    frame.resize(width, height);
-    frame.x = 0;
-    frame.y = top;
-    frame.constraints = { horizontal: "MIN", vertical: "STRETCH" };
-    const clone = layer.clone();
-    clone.x = 0;
-    clone.y = (height - layer.height - top + bottom) / 2;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "TILE", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-leftCenter";
-    frame.locked = true;
-    const frameHeight = placeholder.height - top - bottom;
-    frame.resize(width, frameHeight);
-    return frame;
-  }
-  return null;
-}
-
-/**
- * Creates a slice9 service frame for the center slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9CenterServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { x: left, y: top, z: right, w: bottom } = slice9;
-  const width = layer.width - left - right;
-  const height = layer.height - top - bottom;
+async function createSlice9ServiceFrame(placeholder: FrameNode, layer: InstanceNode, plan: Slice9CellPlan) {
+  const { name, horizontal, vertical, scaleMode } = plan;
   const frame = figma.createFrame();
-  frame.resize(width, height);
-  frame.x = left;
-  frame.y = top;
-  frame.constraints = { horizontal: "STRETCH", vertical: "STRETCH" };
+  frame.resize(horizontal.size, vertical.size);
+  frame.x = horizontal.offset;
+  frame.y = vertical.offset;
+  frame.constraints = { horizontal: horizontal.constraint, vertical: vertical.constraint };
   const clone = layer.clone();
-  clone.x = (width - layer.width - left + right) / 2;
-  clone.y = (height - layer.height - top + bottom) / 2;
+  clone.x = horizontal.cloneOffset;
+  clone.y = vertical.cloneOffset;
   frame.appendChild(clone);
   const bytes = await clone.exportAsync({ format: "PNG" });
   const fillImage = figma.createImage(bytes);
-  frame.fills = [{ type: "IMAGE", scaleMode: "CROP", imageHash: fillImage.hash }];
+  frame.fills = [{ type: "IMAGE", scaleMode, imageHash: fillImage.hash }];
   clone.remove();
   placeholder.appendChild(frame);
-  frame.name = "slice9Frame-center";
+  frame.name = name;
   frame.locked = true;
-  const frameWidth = placeholder.width - left - right;
-  const frameHeight = placeholder.height - top - bottom;
-  frame.resize(frameWidth, frameHeight);
+  frame.resize(horizontal.finalSize, vertical.finalSize);
+  frame.x = horizontal.finalOffset;
+  frame.y = vertical.finalOffset;
   return frame;
-}
-
-/**
- * Creates a slice9 service frame for the right center slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9RightCenterServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { z: right, y: top, w: bottom } = slice9;
-  if (right) {
-    const width = right;
-    const height = layer.height - top - bottom;
-    const frame = figma.createFrame();
-    frame.resize(width, height);
-    frame.x = layer.width - right;
-    frame.y = top;
-    frame.constraints = { horizontal: "MAX", vertical: "STRETCH" };
-    const clone = layer.clone();
-    clone.x = width - layer.width;
-    clone.y = (height - layer.height - top + bottom) / 2;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "TILE", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-rightCenter";
-    frame.locked = true;
-    const frameHeight = placeholder.height - top - bottom;
-    const frameX = placeholder.width - right;
-    frame.resize(width, frameHeight);
-    frame.x = frameX;
-    return frame;
-  }
-  return null;
-}
-
-/**
- * Creates a slice9 service frame for the left bottom slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9LeftBottomServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { x: left, w: bottom } = slice9;
-  if (left && bottom) {
-    const width = left;
-    const height = bottom;
-    const frame = figma.createFrame();
-    frame.resize(width, height);
-    frame.x = 0;
-    frame.y = layer.height - bottom;
-    frame.constraints = { horizontal: "MIN", vertical: "MAX" };
-    const clone = layer.clone();
-    clone.x = 0;
-    clone.y = height - layer.height;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "TILE", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-leftBottom";
-    frame.locked = true;
-    const frameY = placeholder.height - bottom;
-    frame.y = frameY;
-    return frame;
-  }
-  return null;
-}
-
-/**
- * Creates a slice9 service frame for the center bottom slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9CenterBottomServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { x: left, z: right, w: bottom } = slice9;
-  if (bottom) {
-    const width = layer.width - left - right;
-    const height = bottom;
-    const frame = figma.createFrame();
-    frame.resize(width, height);
-    frame.x = left;
-    frame.y = layer.height - bottom;
-    frame.constraints = { horizontal: "STRETCH", vertical: "MAX" };
-    const clone = layer.clone();
-    clone.x = (width - layer.width - left + right) / 2;
-    clone.y = height - layer.height;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "CROP", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-centerBottom";
-    frame.locked = true;
-    const frameWidth = placeholder.width - left - right;
-    const frameY = placeholder.height - bottom;
-    frame.resize(frameWidth, height);
-    frame.y = frameY;
-    return frame;
-  }
-  return null;
-}
-
-/**
- * Creates a slice9 service frame for the right bottom slice.
- * @param placeholder - Slice9 placeholder frame.
- * @param layer - Layer to create the slice for.
- * @param slice9 - Slice9 values.
- * @returns Slice9 service layer.
- */
-async function createSlice9RightBottomServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
-  const { z: right, w: bottom } = slice9;
-  if (right && bottom) {
-    const width = right;
-    const height = bottom;
-    const frame = figma.createFrame();
-    frame.resize(width, height);
-    frame.x = layer.width - right;
-    frame.y = layer.height - bottom;
-    frame.constraints = { horizontal: "MAX", vertical: "MAX" };
-    const clone = layer.clone();
-    clone.x = width - layer.width;
-    clone.y = height - layer.height;
-    frame.appendChild(clone);
-    const bytes = await clone.exportAsync({ format: "PNG" });
-    const fillImage = figma.createImage(bytes);
-    frame.fills = [{ type: "IMAGE", scaleMode: "TILE", imageHash: fillImage.hash }];
-    clone.remove();
-    placeholder.appendChild(frame);
-    frame.name = "slice9Frame-rightBottom";
-    frame.locked = true;
-    const frameX = placeholder.width - right;
-    const frameY = placeholder.height - bottom;
-    frame.x = frameX;
-    frame.y = frameY;
-    return frame;
-  }
-  return null;
 }
 
 /**
@@ -800,7 +433,7 @@ export function parseSlice9Data(layer: SceneNode): WithNull<Vector4> {
       const { children } = placeholder;
       for (const child of children) {
         if (isSlice9ServiceLayer(child)) {
-          const { x, y, z, w } = parseSlice9LayerData(child);
+          const { x, y, z, w } = parseSlice9CellBorders(child.name, child);
           slice9.x = x || slice9.x;
           slice9.y = y || slice9.y;
           slice9.z = z || slice9.z;
@@ -811,33 +444,6 @@ export function parseSlice9Data(layer: SceneNode): WithNull<Vector4> {
     }
   }
   return null;
-}
-
-/**
- * Parses the slice9 frame data from the service layer name and dimensions.
- * @param layer - Slice9 service layer.
- * @returns Vector containing the slice9 values.
- */
-function parseSlice9LayerData(layer: SceneNode): Vector4 {
-  const { width, height } = layer;
-  if (isSlice9ServiceLeftTopLayer(layer)) {
-    return vector4(width, height, 0, 0);
-  } else if (isSlice9ServiceCenterTopLayer(layer)) {
-    return vector4(0, height, 0, 0);
-  } else if (isSlice9ServiceRightTopLayer(layer)) {
-    return vector4(0, height, width, 0);
-  } else if (isSlice9ServiceLeftCenterLayer(layer)) {
-    return vector4(width, 0, 0, 0);
-  } else if (isSlice9ServiceRightCenterLayer(layer)) {
-    return vector4(0, 0, width, 0);
-  } else if (isSlice9ServiceLeftBottomLayer(layer)) {
-    return vector4(width, 0, 0, height);
-  } else if (isSlice9ServiceCenterBottomLayer(layer)) {
-    return vector4(0, 0, 0, height);
-  } else if (isSlice9ServiceRightBottomLayer(layer)) {
-    return vector4(0, 0, width, height);
-  }
-  return vector4(0, 0, 0, 0);
 }
 
 /**
@@ -1002,11 +608,11 @@ export async function tryRefreshSlice9SizeMode(layer: SceneNode) {
     if (isLayerGUINode(originalLayer)) {
       const data = getGUINodePluginData(originalLayer);
       const update = { ...data, size_mode: sizeMode };
-      updateGUINode(originalLayer, update);
+      runUpdatePipeline(GUI_UPDATE_PIPELINE, originalLayer, update);
     } else if (isLayerGameObject(originalLayer)) {
       const data = await getGameObjectPluginData(originalLayer);
       const update = { ...data, size_mode: sizeMode };
-      updateGameObject(originalLayer, update);
+      runUpdatePipeline(GAME_OBJECT_UPDATE_PIPELINE, originalLayer, update);
     }
   }
 }

@@ -9,7 +9,7 @@
   import selectionState from "state/selection";
   import slice9TrimSourceState from "state/slice9Trim";
   import uiState from "state/ui";
-  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, isUIMode, onPluginMessage, shouldResetImage, shouldResetScroll } from "utilities/ui";
+  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, onPluginMessage, shouldResetImage, shouldResetScroll } from "utilities/ui";
 
   function onMessage(event: MessageEvent) {
     if (isPluginMessage(event)) {
@@ -17,8 +17,6 @@
       if (isPluginMessagePayload(data)) {
         if (type === "selectionChanged") {
           onSelectionChanged(data);
-        } else if (type === "modeChanged") {
-          onModeChanged(data);
         } else if (type === "imageExtracted") {
           onImageExtracted(data);
         } else if (type === "slice9TrimSourceExtracted") {
@@ -40,13 +38,6 @@
         $imageState = null;
       }
       $selectionState = selection;
-    }
-  }
-
-  function onModeChanged(data: PluginMessagePayload) {
-    const { mode } = data;
-    if (mode && isUIMode(mode)) {
-      $uiState.mode = mode;
     }
   }
 

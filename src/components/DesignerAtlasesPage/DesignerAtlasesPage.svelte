@@ -15,7 +15,7 @@
   <Properties collapseKey="atlasPropertiesCollapsed">
     <AtlasesBundleSettings />
   </Properties>
-  <Actions title="Tools" collapseKey="atlasesActionsCollapsed">
+  <Actions title="Tools" collapseKey="atlasesToolsCollapsed">
     <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
     <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
     <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />

@@ -6,7 +6,7 @@
 import config from "config/config.json";
 import { convertSpriteName } from "utilities/atlasConversion";
 import { generateContextData } from "utilities/context";
-import { isLayerSkippable } from "utilities/data";
+import { isLayerSkipped } from "utilities/data";
 import { injectEmptyComponentDefaults, injectGameCollectionDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
 import { getPluginData, hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, resolveExportChildren, resolveFigmaNodeId } from "utilities/figma";
 import { calculateGameObjectDepth, isGameObjectEmptyType, resolveFigmaLayerIndex, resolveGameCollectionName, resolveGameObjectDepthLayer, resolveGameObjectPluginData, resolveGameObjectZCoordinate } from "utilities/gameCollection";
@@ -182,7 +182,7 @@ async function convertEmptyComponentChildren(layer: BoxLayer) {
         const type = await inferGameObjectType(child);
         const childData = resolveGameObjectPluginData(child);
         if (isGameObjectEmptyType(type)) {
-          if (!childData || !isLayerSkippable(child, childData)) {
+          if (!isLayerSkipped(child, childData)) {
             children.push(child.name);
             const figmaChildId = resolveFigmaNodeId(child);
             figmaChildren.push(figmaChildId);

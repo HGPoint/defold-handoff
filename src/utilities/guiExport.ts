@@ -4,10 +4,8 @@
  */
 
 import config from "config/config.json";
-import { resolveProjectTargetScaleRatio } from "handoff/project";
 import { findAtlases, reduceAtlasIdsFromResources } from "utilities/atlas";
-import { canProcessChildLayer, isLayerSkippable } from "utilities/data";
-import delay from "utilities/delay";
+import { canProcessChildLayer, isLayerSkipped } from "utilities/data";
 import { areEqualComponentPropertySets, equalExposedComponentProperties, findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerData, isLayerSprite, isVisible, resolveExportChildren } from "utilities/figma";
 import { extractFontData } from "utilities/font";
 import { isGUITemplate, resolveGUIFilePath, resolveGUINodeForcedName, resolveGUINodeNamePrefix, resolveGUINodePluginData } from "utilities/gui";
@@ -16,6 +14,7 @@ import { captureGUINodeDataSnapshot, restoreGUINodeDataSnapshot, trySyncFollowin
 import { inferGUIBox, inferGUIText, resolveGUIInferenceTarget, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { extractLayerData } from "utilities/layer";
 import { vector4 } from "utilities/math";
+import { resolveProjectTargetScaleRatio } from "utilities/projectSettings";
 import { resolvePSDFilePath, resolvePSDFileSize } from "utilities/psd";
 import { generatePSDLayerData } from "utilities/psdExport";
 import { isSlice9ServiceLayer, isUsedSlice9Layer } from "utilities/slice9";
@@ -24,7 +23,7 @@ import { generateSpineBoneData, generateSpineSkinData, generateSpineSlotData } f
 import { extractSpineData } from "utilities/spineResource";
 import { extractTextureData, generateAtlasesTextureData } from "utilities/texture";
 import { isTextExportedAsSprite } from "utilities/textSprite";
-import { extractExportVariants, resolveInitialVariantValues } from "utilities/variantPipeline";
+import { extractExportVariants, reduceVariantValues } from "utilities/variantPipeline";
 
 /**
  * Default GUI pack options.
@@ -158,7 +157,7 @@ async function generateGUIBoxNodeData(data: GUIVariantPipelineData) {
           options.clones.push(cloneData);
         }
       }
-      const shouldSkip = shouldSkipEmpty(layer, guiNodeData, options) || await isLayerSkippable(layer, guiNodeData);
+      const shouldSkip = shouldSkipEmpty(layer, guiNodeData, options) || isLayerSkipped(layer, guiNodeData);
       if (!shouldSkip) {
         guiNodesData.push(guiNodeData);
       }
@@ -233,7 +232,7 @@ async function generateGUITextNodeData(layer: TextNode, options: GUINodeDataExpo
   const guiNodesData: GUINodeData[] = [];
   const guiNodeData = convertTextGUINodeData(layer, options);
   if (!guiNodeData.exclude) {
-    const shouldSkip = await isLayerSkippable(layer, guiNodeData);
+    const shouldSkip = isLayerSkipped(layer, guiNodeData);
     if (!shouldSkip) {
       guiNodesData.push(guiNodeData);
     }
@@ -252,7 +251,7 @@ async function generateGUITextSpriteNodeData(layer: TextNode, options: GUINodeDa
   const guiNodesData: GUINodeData[] = [];
   const guiNodeData = await convertTextSpriteGUINodeData(layer, options);
   if (!guiNodeData.exclude) {
-    const shouldSkip = await isLayerSkippable(layer, guiNodeData);
+    const shouldSkip = isLayerSkipped(layer, guiNodeData);
     if (!shouldSkip) {
       guiNodesData.push(guiNodeData);
     }
@@ -272,7 +271,7 @@ async function tryInferGUINode(layer: ExportableLayer) {
       if (isFigmaBox(target)) {
         await inferGUIBox(target);
       } else if (isFigmaText(target)) {
-        inferGUIText(target);
+        await inferGUIText(target);
       }
     }
   }
@@ -456,29 +455,39 @@ function canProcessGUIBoxNodeVariants(layer: BoxLayer, guiNodeData: GUINodeData,
  */
 async function processGUIBoxNodeVariants(layer: InstanceNode, guiNodeData: GUINodeData, options: GUINodeDataExportOptions, shouldSkip: boolean) {
   const variants = extractExportVariants(layer);
-  const results = [];
+  let results: GUINodeData[] = [];
   if (variants) {
     const dataSnapshot = await captureGUINodeDataSnapshot(layer);
-    const initialVariant = resolveInitialVariantValues(layer, variants);
     const variantPairs = Object.entries(variants);
+    const collectVariant = async (collected: GUINodeData[], variantValue: string) => {
+      const variantResults = await processGUIBoxNodeVariant(layer, guiNodeData, options, shouldSkip, variantValue);
+      return [ ...collected, ...variantResults ];
+    };
     try {
       for (const [variantName, variantValues] of variantPairs) {
-        for (const variantValue of variantValues) {
-          layer.setProperties({ [variantName]: variantValue });
-          await delay(100);
-          await tryInferGUINode(layer);
-          options.variantPrefix = variantValue;
-          const result = await processGUIBoxNodeChildren(layer, guiNodeData, options, shouldSkip);
-          results.push(...result);
-          layer.setProperties({ [variantName]: initialVariant[variantName] });
-          options.variantPrefix = "";
-        }
+        results = await reduceVariantValues(layer, variantName, variantValues, results, collectVariant);
       }
     } finally {
       restoreGUINodeDataSnapshot(layer, dataSnapshot);
     }
   }
   return results;
+}
+
+/**
+ * Exports an instance's children for the variant value it is switched to.
+ * @param layer - Instance switched to the variant value.
+ * @param guiNodeData - GUI node.
+ * @param options - Export options.
+ * @param shouldSkip - Whether the layer is skipped.
+ * @param variantValue - Current variant value, used as the id suffix.
+ * @returns GUI nodes.
+ */
+async function processGUIBoxNodeVariant(layer: InstanceNode, guiNodeData: GUINodeData, options: GUINodeDataExportOptions, shouldSkip: boolean, variantValue: string) {
+  await tryInferGUINode(layer);
+  const variantOptions = { ...options, variantPrefix: variantValue };
+  const variantResults = await processGUIBoxNodeChildren(layer, guiNodeData, variantOptions, shouldSkip);
+  return variantResults;
 }
 
 /**

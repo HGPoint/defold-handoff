@@ -4,9 +4,9 @@
  */
 
 import config from "config/config.json";
-import { PROJECT_CONFIG } from "handoff/project";
 import { resolveAtlasName } from "utilities/atlas";
 import { convertSpriteName } from "utilities/atlasConversion";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 import { resolveBaseBackgroundColor, resolveBaseColor, resolveBaseTextOutline, resolveBaseTextShadowColor } from "utilities/color";
 import { generateContextData } from "utilities/context";
@@ -28,10 +28,9 @@ import { calculateRelativeTransform, createIdentityTransform, decomposeTransform
  * @param inferChildren - Whether to include children.
  * @param forceInfer - Whether to re-infer already inferred layers.
  */
-export function inferGUI(layers: readonly SceneNode[], inferChildren = true, forceInfer = false) {
-  for (const layer of layers) {
-    inferGUINode(layer, inferChildren, forceInfer);
-  }
+export async function inferGUI(layers: readonly SceneNode[], inferChildren = true, forceInfer = false) {
+  const inferencePromises = layers.map((layer) => inferGUINode(layer, inferChildren, forceInfer));
+  await Promise.all(inferencePromises);
 }
 
 /**
@@ -45,13 +44,14 @@ export async function inferGUINode(layer: SceneNode, inferChildren = true, force
   const shouldInfer = !isLayerInferred(target, "defoldGUINode") || forceInfer;
   if (isFigmaBox(target)) {
     if (shouldInfer) {
-      inferGUIBox(target);
+      await inferGUIBox(target);
     }
     if (inferChildren && target.children) {
-      inferGUI(resolveExportChildren(target), inferChildren, forceInfer);
+      const children = resolveExportChildren(target);
+      await inferGUI(children, inferChildren, forceInfer);
     }
   } else if (isFigmaText(target) && shouldInfer) {
-    inferGUIText(target);
+    await inferGUIText(target);
   }
 }
 
@@ -73,7 +73,7 @@ export async function resolveGUIInferenceTarget(layer: SceneNode): Promise<Scene
  * Infers properties for the GUI text node and bounds the inferred data to the layer.
  * @param layer - Layer to infer properties from.
  */
-export function inferGUIText(layer: TextNode) {
+export async function inferGUIText(layer: TextNode) {
   const pluginData = getPluginData(layer, "defoldGUINode");
   const inferredData = inferGUITextData(layer, pluginData);
   const defaults = injectGUINodeDefaults();
@@ -86,7 +86,7 @@ export function inferGUIText(layer: TextNode) {
     figma_node_id: resolveFigmaNodeId(layer)
   };
   const guiNodeData = { defoldGUINode: data };
-  setPluginData(layer, guiNodeData);
+  await setPluginData(layer, guiNodeData);
   inferTextStrokeWeight(layer);
 }
 
@@ -131,7 +131,7 @@ export async function inferGUIBox(layer: BoxLayer) {
     figma_node_id: resolveFigmaNodeId(layer)
   };
   const guiNodeData = { defoldGUINode: data };
-  setPluginData(layer, guiNodeData);
+  await setPluginData(layer, guiNodeData);
 }
 
 /**
@@ -786,19 +786,23 @@ export async function inferGameObjects(layers: readonly SceneNode[], inferChildr
 export async function inferGameObject(layer: SceneNode, inferChildren = true, forceInfer = false) {
   const shouldInfer = !isLayerInferred(layer, "defoldGameObject") || forceInfer;
   if (isFigmaBox(layer)) {
-    if (shouldInfer && await isLayerSprite(layer)) {
-      inferSpriteComponent(layer);
+    const isSprite = await isLayerSprite(layer);
+    if (isSprite) {
+      if (shouldInfer) {
+        await inferSpriteComponent(layer);
+      }
     } else {
       if (shouldInfer) {
-        inferEmptyComponent(layer);
+        await inferEmptyComponent(layer);
       }
       if (inferChildren && hasChildren(layer)) {
-        inferGameObjects(resolveExportChildren(layer), inferChildren, forceInfer);
+        const children = resolveExportChildren(layer);
+        await inferGameObjects(children, inferChildren, forceInfer);
       }
     }
   } else if (isFigmaText(layer)) {
     if (shouldInfer) {
-      inferLabelComponent(layer);
+      await inferLabelComponent(layer);
     }
   }
 }
@@ -807,7 +811,7 @@ export async function inferGameObject(layer: SceneNode, inferChildren = true, fo
  * Infers empty game object data and stores it on the layer.
  * @param layer - Layer to infer properties from.
  */
-function inferEmptyComponent(layer: BoxLayer) {
+async function inferEmptyComponent(layer: BoxLayer) {
   const pluginData = getPluginData(layer, "defoldGameObject");
   const inferredData = inferEmptyComponentData(layer, pluginData);
   const defaults = injectEmptyComponentDefaults();
@@ -820,7 +824,7 @@ function inferEmptyComponent(layer: BoxLayer) {
     figma_node_id: resolveFigmaNodeId(layer)
   };
   const gameObjectData = { defoldGameObject: data };
-  setPluginData(layer, gameObjectData);
+  await setPluginData(layer, gameObjectData);
 }
 
 /**
@@ -857,7 +861,7 @@ async function inferSpriteComponent(layer: BoxLayer) {
     figma_node_id: resolveFigmaNodeId(layer)
   };
   const gameObjectData = { defoldGameObject: data };
-  setPluginData(layer, gameObjectData);
+  await setPluginData(layer, gameObjectData);
 }
 
 /**
@@ -881,7 +885,7 @@ async function inferSpriteComponentData(layer: BoxLayer, pluginData?: WithNull<P
  * Infers properties for the label game object and bounds the inferred data to the layer.
  * @param layer - Layer to infer properties from.
  */
-export function inferLabelComponent(layer: TextNode) {
+export async function inferLabelComponent(layer: TextNode) {
   const pluginData = getPluginData(layer, "defoldGameObject");
   const inferredData = inferLabelComponentData(layer, pluginData);
   const defaults = injectLabelComponentDefaults();
@@ -894,7 +898,7 @@ export function inferLabelComponent(layer: TextNode) {
     figma_node_id: resolveFigmaNodeId(layer)
   };
   const gameObjectData = { defoldGameObject: data };
-  setPluginData(layer, gameObjectData);
+  await setPluginData(layer, gameObjectData);
   inferTextStrokeWeight(layer);
 }
 

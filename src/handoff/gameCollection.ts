@@ -73,6 +73,6 @@ export function removeGameObject(layer: DataLayer): void {
  * Infers game object data for layers.
  * @param layers - Layers to fix.
  */
-export function fixGameObjects(layers: SceneNode[]): void {
-  inferGameObjects(layers, true, true);
+export async function fixGameObjects(layers: SceneNode[]): Promise<void> {
+  await inferGameObjects(layers, true, true);
 }

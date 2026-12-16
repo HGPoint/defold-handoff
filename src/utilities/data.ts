@@ -3,8 +3,8 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
 import { getPluginData, isFigmaComponentInstance, isFigmaRectangle, isLayerData, isLayerExportable, isLayerGUINode, isLayerGameObject, isLayerSprite } from "utilities/figma";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { isSlice9PlaceholderLayer, isSlice9ServiceLayer } from "utilities/slice9";
 
 /**
@@ -20,16 +20,6 @@ export function isLayerInferred(layer: SceneNode, pluginDataKey: "defoldGUINode"
     return inferred;
   }
   return false;
-}
-
-/**
- * Checks whether a layer is skipped on export.
- * @param layer - Layer.
- * @param data - Plugin data.
- * @returns Whether it is skipped.
- */
-export async function isLayerSkippable(layer: ExportableLayer, data: GUINodeData | GameObjectData | PluginGUINodeData | PluginGameObjectData): Promise<boolean> {
-  return isLayerSkipped(layer, data);
 }
 
 /**

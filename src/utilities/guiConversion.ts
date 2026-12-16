@@ -4,7 +4,6 @@
  */
 
 import config from "config/config.json";
-import { PROJECT_CONFIG } from "handoff/project";
 import { resolveBaseColor, splitColor } from "utilities/color";
 import { generateContextData } from "utilities/context";
 import { injectGUIDefaults, injectGUINodeDefaults } from "utilities/defaults";
@@ -13,6 +12,7 @@ import { inferBackgroundColor, inferClippingVisible, inferColor, inferFigmaPosit
 import { divideVectorByValue, multiplyVectorByValue, readableNumber, readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
 import { generateScriptPath, toResourcePath } from "utilities/path";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { calculateGUITextNodeScale } from "utilities/text";
 
 /**

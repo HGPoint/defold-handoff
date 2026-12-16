@@ -193,22 +193,34 @@ type PluginDataKey = keyof PluginData
  * Message received from the plugin.
  */
 type UIMessage = {
-  pluginMessage: PluginMessage,
+  pluginMessage: UIUpdateMessage,
 }
 
 /**
- * Message exchanged between the plugin and the UI.
+ * Message the plugin sends to the UI.
  */
-type PluginMessage = {
-  type: PluginMessageAction,
+type UIUpdateMessage = {
+  type: UIUpdateAction,
   data?: PluginMessagePayload,
 }
+
+/**
+ * Message the UI sends to the plugin.
+ */
+type PluginRequestMessage = {
+  type: PluginRequestAction,
+  data?: PluginMessagePayload,
+}
+
+/**
+ * Plugin-side handler of a UI message.
+ */
+type UIMessageHandler = (data: PluginMessagePayload) => void
 
 /**
  * Message data.
  */
 type PluginMessagePayload = {
-  mode?: UIMode,
   project?: Partial<ProjectData>,
   selection?: SelectionUIData,
   bundle?: BundleData,
@@ -228,6 +240,7 @@ type PluginMessagePayload = {
   scheme?: string,
   image?: Uint8Array,
   option?: number | string | boolean,
+  errorMessage?: string,
 }
 
 /**
@@ -247,11 +260,34 @@ type PluginMessageAction =
   PluginMessagesLayerAction
 
 /**
+ * Message types the plugin sends to the UI.
+ */
+type UIUpdateAction =
+  "selectionChanged" |
+  "fileScanned" |
+  "guiExported" |
+  "guiCopied" |
+  "guiSchemeCopied" |
+  "gameCollectionsExported" |
+  "gameCollectionCopied" |
+  "atlasesExported" |
+  "spritesExported" |
+  "spinesExported" |
+  "psdExported" |
+  "bundleExported" |
+  "slice9TrimSourceExtracted" |
+  "imageExtracted"
+
+/**
+ * Message types the UI sends to the plugin.
+ */
+type PluginRequestAction = Exclude<PluginMessageAction, UIUpdateAction>
+
+/**
  * UI message types.
  */
 type PluginMessageUIAction =
-  "refreshPlugin" |
-  "modeChanged" |
+  "showUIError" |
   "collapseUI" |
   "expandUI"
 
@@ -298,8 +334,7 @@ type PluginMessageGUIAction =
   "matchGUINodeToGUIParent" |
   "matchGUINodeToGUIChild" |
   "resizeGUIToScreen" |
-  "forceGUIChildrenOnScreen" |
-  "validateGUI"
+  "forceGUIChildrenOnScreen"
 
 /**
  * Game object message types.
@@ -311,8 +346,7 @@ type PluginMessagesGameObjectAction =
   "gameCollectionCopied" |
   "updateGameObject" |
   "removeGameObjects" |
-  "fixGameObjects" |
-  "validateGameObjects"
+  "fixGameObjects"
 
 /**
  * Atlas and sprite message types.
@@ -334,7 +368,6 @@ type PluginMessagesAtlasAction =
   "sortAtlasesAlphabet" |
   "sortAtlasesSize" |
   "fitAtlases" |
-  "validateAtlases" |
   "copyAtlases" |
   "pullAtlasOutOfGUI" |
   "cloneWithAtlas" |

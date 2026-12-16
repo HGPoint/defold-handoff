@@ -4,7 +4,6 @@
  */
 
 import config from "config/config.json";
-import { PROJECT_CONFIG } from "handoff/project";
 import { copyArray, removeDoubles } from "utilities/array";
 import { countAtlasSprites } from "utilities/atlas";
 import { convertSpriteToPluginSpriteData, isAtlasSpriteComponent } from "utilities/atlasSprite";
@@ -12,13 +11,14 @@ import { findSectionWithContextData, generateContextData } from "utilities/conte
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaSection, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerAtlasSprite, isLayerGameObject, isLayerGUINode, isLayerNode, isLayerSprite, resolveFigmaNodeId } from "utilities/figma";
 import { inferGUITextNodeScale, resolvesGUINodeType } from "utilities/gui";
 import { inferGameObjectType, inferTextScale, resolveGameObjectPosition, resolveLabelComponentPosition } from "utilities/inference";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { ensureOriginalLayer, isSlice9ServiceLayer } from "utilities/slice9";
 import { omitNullProperties } from "utilities/objectProperties";
 import { canPullSpriteNames } from "utilities/spriteRename";
 import { readTemplateLastExport } from "utilities/templateExport";
 import { readTrimmedSlice9 } from "utilities/slice9TrimLayer";
 import { inspectSelectedLayers } from "utilities/maintenanceScan";
-import { isCurrentUIModeDesigner, isCurrentUIModeDeveloper, isCurrentUIModeGameDesigner, isCurrentUIModeMaintenance } from "utilities/ui";
+import { isCurrentUIModeDesigner, isCurrentUIModeDeveloper, isCurrentUIModeGameDesigner, isCurrentUIModeMaintenance } from "utilities/uiMode";
 
 /**
  * Checks whether a layer is selectable.

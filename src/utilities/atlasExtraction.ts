@@ -7,9 +7,9 @@ import { createAtlasLayer, createSpriteLayer, packSpritesBySize } from "utilitie
 import { convertLayerNameToSpriteName, createGraphicKey, groupByKey, hashBytes, hasNonPlainVisuals, resolveMovedInstanceName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
 import { copyMissingPluginData, removeTemporaryLayers } from "utilities/exportCopies";
 import { findMainFigmaComponent, isFigmaBox, isFigmaSceneNode, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaRectangle, isFigmaSlice, isFigmaSlot, isFigmaText, isLayerSprite } from "utilities/figma";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { isSlice9PlaceholderLayer, isSlice9ServiceLayer } from "utilities/slice9";
 import { parseSpriteName } from "utilities/spriteName";
-import { PROJECT_CONFIG } from "handoff/project";
 
 /**
  * Graphic layer with its identity key.

@@ -14,7 +14,7 @@
 
   export let label: string;
   export let value: number;
-  export let action: PluginMessageAction;
+  export let action: PluginRequestAction;
   export let disabled = false;
 
   function onClick() {

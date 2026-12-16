@@ -51,15 +51,6 @@ export function isPluginMessage(event: MessageEvent): event is MessageEvent<UIMe
 }
 
 /**
- * Checks whether an event holds a UI message.
- * @param event - Message event.
- * @returns Whether it holds a UI message.
- */
-export function isUIMessage(event: MessageEvent): event is MessageEvent<UIMessage> {
-  return !!event?.data?.UIMessage;
-}
-
-/**
  * Checks whether the data contains a valid plugin message payload.
  * @param data - Data to check.
  * @returns Whether the data contains a valid plugin message payload.
@@ -99,128 +90,6 @@ export function isSelectionUIData(selection?: SelectionUIData): selection is Sel
     "project" in selection &&
     "context" in selection &&
     "meta" in selection;
-}
-
-/**
- * Checks whether the UI mode is valid.
- * @param mode - UI mode to check.
- * @returns Whether the UI mode is valid.
- */
-export function isUIMode(mode: string): mode is UIMode {
-  return isUIModeDeveloper(mode) ||
-    isUIModeDesigner(mode) ||
-    isUIModeGameDesigner(mode) ||
-    isUIModeMaintenance(mode);
-}
-
-/**
- * Checks whether the UI mode is "developer".
- * @param mode - UI mode to check.
- * @returns Whether the UI mode is "developer".
- */
-export function isUIModeDeveloper(mode: string): mode is "developer" {
-  return mode === "developer";
-}
-
-/**
- * Checks whether the UI mode is "designer".
- * @param mode - UI mode to check.
- * @returns Whether the UI mode is "designer".
- */
-export function isUIModeDesigner(mode: string): mode is "designer" {
-  return mode === "designer";
-}
-
-/**
- * Checks whether the UI mode is "game designer".
- * @param mode - UI mode to check.
- * @returns Whether the UI mode is "game designer".
- */
-export function isUIModeGameDesigner(mode: string): mode is "game-designer" {
-  return mode === "game-designer";
-}
-
-/**
- * Checks whether the UI mode is "maintenance".
- * @param mode - UI mode to check.
- * @returns Whether the UI mode is "maintenance".
- */
-export function isUIModeMaintenance(mode: string): mode is "maintenance" {
-  return mode === "maintenance";
-}
-
-/**
- * Retrieves the current UI mode.
- * @returns Current UI mode.
- */
-export function getCurrentUIMode(): string {
-  return figma.command;
-}
-
-/**
- * Checks whether the current UI mode is "developer".
- * @returns Whether the current UI mode is "developer".
- */
-export function isCurrentUIModeDeveloper(): boolean {
-  const mode = getCurrentUIMode();
-  return isUIModeDeveloper(mode);
-}
-
-/**
- * Checks whether the current UI mode is "designer".
- * @returns Whether the current UI mode is "designer".
- */
-export function isCurrentUIModeDesigner(): boolean {
-  const mode = getCurrentUIMode();
-  return isUIModeDesigner(mode);
-}
-
-/**
- * Checks whether the current UI mode is "game designer".
- * @returns Whether the current UI mode is "game designer".
- */
-export function isCurrentUIModeGameDesigner(): boolean {
-  const mode = getCurrentUIMode();
-  return isUIModeGameDesigner(mode);
-}
-
-/**
- * Checks whether the current UI mode is "maintenance".
- * @returns Whether the current UI mode is "maintenance".
- */
-export function isCurrentUIModeMaintenance(): boolean {
-  const mode = getCurrentUIMode();
-  return isUIModeMaintenance(mode);
-}
-
-/**
- * Formats the original (main component) value of an overridden property for display.
- * @param value - Value to format.
- * @returns Formatted value.
- */
-export function formatOverrideValue<T extends PluginGUINodeData[keyof PluginGUINodeData]>(value: WithNull<T>): string {
-  if (value === null || value === undefined || value === "") {
-    return "none";
-  }
-  if (typeof value === "boolean") {
-    return value ? "on" : "off";
-  }
-  if (typeof value === "object") {
-    return Object.values(value).join(", ");
-  }
-  return `${value}`;
-}
-
-/**
- * Copies a value so restored data never shares objects with the original.
- * @param value - Value to copy.
- * @returns Copied value.
- */
-export function copyOverrideValue<T extends PluginGUINodeData[keyof PluginGUINodeData]>(value: T): T {
-  if (typeof value === "object" && value !== null) {
-    return { ...value };
-  }
-  return value;
 }
 
 /**
@@ -282,7 +151,7 @@ export function shouldResetScroll(selection: SelectionUIData, currentSelection: 
  * @param type - Type of plugin message.
  * @param data - Data associated with the message.
  */
-export function postMessageToPlugin(type: PluginMessageAction, data?: PluginMessagePayload): void {
+export function postMessageToPlugin(type: PluginRequestAction, data?: PluginMessagePayload): void {
   parent.postMessage({ pluginMessage: { type, data } }, "*");
 }
 
@@ -291,7 +160,7 @@ export function postMessageToPlugin(type: PluginMessageAction, data?: PluginMess
  * @param type - Type of plugin message.
  * @param data - Data associated with the message.
  */
-export function onPluginMessage(type: PluginMessageAction, data?: PluginMessagePayload): void {
+export function onPluginMessage(type: UIUpdateAction, data?: PluginMessagePayload): void {
   if (data) {
     if (type === "guiExported") {
       onGUIExported(data);
@@ -318,11 +187,23 @@ export function onPluginMessage(type: PluginMessageAction, data?: PluginMessageP
 }
 
 /**
+ * Reports a failed download to the plugin, which shows it as a notification.
+ * @param error - Download error.
+ */
+function onDownloadFailed(error: unknown): void {
+  console.error(error);
+  const reason = error instanceof Error ? error.message : String(error);
+  const errorMessage = `Download failed: ${reason}`;
+  postMessageToPlugin("showUIError", { errorMessage });
+}
+
+/**
  * Downloads exported GUI.
  * @param data - Message payload.
  */
 function onGUIExported(data: PluginMessagePayload): void {
-  exportGUI(data);
+  exportGUI(data)
+    .catch(onDownloadFailed);
 }
 
 /**
@@ -346,7 +227,8 @@ function onGUISchemeCopied(data: PluginMessagePayload): void {
  * @param data - Message payload.
  */
 function onGameCollectionsExported(data: PluginMessagePayload): void {
-  exportGameCollection(data);
+  exportGameCollection(data)
+    .catch(onDownloadFailed);
 }
 
 /**
@@ -362,7 +244,8 @@ function onGameCollectionCopied(data: PluginMessagePayload): void {
  * @param data - Message payload.
  */
 function onAtlasesExported(data: PluginMessagePayload): void {
-  exportAtlases(data);
+  exportAtlases(data)
+    .catch(onDownloadFailed);
 }
 
 /**
@@ -370,7 +253,8 @@ function onAtlasesExported(data: PluginMessagePayload): void {
  * @param data - Message payload.
  */
 function onSpritesExported(data: PluginMessagePayload): void {
-  exportSprites(data);
+  exportSprites(data)
+    .catch(onDownloadFailed);
 }
 
 /**
@@ -378,7 +262,8 @@ function onSpritesExported(data: PluginMessagePayload): void {
  * @param data - Message payload.
  */
 function onSpinesExported(data: PluginMessagePayload): void {
-  exportSpines(data);
+  exportSpines(data)
+    .catch(onDownloadFailed);
 }
 
 /**
@@ -386,7 +271,8 @@ function onSpinesExported(data: PluginMessagePayload): void {
  * @param data - Message payload.
  */
 function onPSDExported(data: PluginMessagePayload): void {
-  exportPSD(data);
+  exportPSD(data)
+    .catch(onDownloadFailed);
 }
 
 /**
@@ -394,7 +280,8 @@ function onPSDExported(data: PluginMessagePayload): void {
  * @param data - Message payload.
  */
 function onBundleExported(data: PluginMessagePayload): void {
-  exportBundle(data);
+  exportBundle(data)
+    .catch(onDownloadFailed);
 }
 
 /**

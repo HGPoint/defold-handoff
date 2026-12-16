@@ -8,15 +8,15 @@ import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, ex
 import { exportBundle } from "handoff/bundle";
 import { copyGameCollection, exportGameCollections, fixGameObjects, removeGameObjects, updateGameObject } from "handoff/gameCollection";
 import { copyGUI, copyGUIScheme, exportGUI, fixGUI, logGUI, removeGUI, resetGUIOverrides, resetGUITreeOverrides, resizeGUIToScreen, tryFixGUIText, tryForceGUIChildrenOnScreen, tryMatchGUINodeToGUIChild, tryMatchGUINodeToGUIParent, updateGUI, updateGUINode } from "handoff/gui";
-import { initializeProject, PROJECT_CONFIG, resolveProjectTargetScaleRatio, updateProject } from "handoff/project";
+import { initializeProject, updateProject } from "handoff/project";
 import { exportGUIPSD } from "handoff/psd";
 import { packSectionAtlases, removeSections, sortSectionAtlasesByName, updateSection } from "handoff/section";
 import { exportGUISpineAttachments, exportGUISpines } from "handoff/spine";
-import delay from "utilities/delay";
 import { processDocumentChanges } from "utilities/document";
 import { formatAtlasExtractionMessage } from "utilities/atlasExtractionPlan";
 import { resolvePluginDataLabel } from "utilities/maintenance";
 import { cleanUpLeftovers, keepNodeData, keepNodeDataEverywhere, removeLayerPluginData, resetGUINodeOverride, scanCurrentPage } from "utilities/maintenanceScan";
+import { PROJECT_CONFIG, resolveProjectTargetScaleRatio } from "utilities/projectSettings";
 import { filterSwitchableTemplateOwners, findExportedTemplateLayers, recordTemplateExports, resolveTemplateOwners, switchTemplatesToReplacement } from "utilities/templateExport";
 import { formatTemplatesWrittenMessage, resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 import { processError } from "utilities/error";
@@ -41,6 +41,78 @@ let SELECTION_VERSION = 0;
  * Id of the layer whose image was last sent to the UI.
  */
 let LAST_EXTRACTED_IMAGE_LAYER_ID: string | null = null;
+
+/**
+ * Handler of each message the UI sends; the compiler requires one for every request type.
+ */
+const UI_MESSAGE_HANDLERS: Record<PluginRequestAction, UIMessageHandler> = {
+  updateProject: ({ project }) => callIfSet(project, onUpdateProject),
+  scanFile: onScanFile,
+  cleanUpLeftovers: onCleanUpLeftovers,
+  selectLayerById: ({ maintenanceTarget }) => callIfSet(maintenanceTarget?.layerId, onSelectLayerById),
+  removeLayerPluginData: ({ maintenanceTarget }) => callIfSet(maintenanceTarget?.key, onRemoveLayerPluginData),
+  resetGUINodeOverride: ({ maintenanceTarget }) => callIfSet(maintenanceTarget?.key, onResetGUINodeOverride),
+  keepNodeData: ({ maintenanceTarget }) => callIfSet(maintenanceTarget, onKeepNodeDataTarget),
+  keepNodeDataEverywhere: ({ maintenanceTarget }) => callIfSet(maintenanceTarget?.keep, onKeepNodeDataEverywhere),
+  unmarkAtlasById: ({ maintenanceTarget }) => callIfSet(maintenanceTarget?.layerId, onUnmarkAtlasById),
+  logGUI: onLogGUI,
+  exportGUI: onExportGUI,
+  exportGUISpine: onExportGUISpines,
+  exportGUISpineAttachments: onExportGUISpineAttachments,
+  copyGUI: onCopyGUI,
+  copyGUIScheme: onCopyGUIScheme,
+  updateGUI: ({ gui }) => callIfSet(gui, onUpdateGUI),
+  updateGUINode: ({ guiNode }) => callIfSet(guiNode, onUpdateGUINode),
+  removeGUI: onRemoveGUI,
+  removeGUIOverrides: onRemoveGUIOverrides,
+  removeGUITreeOverrides: onRemoveGUITreeOverrides,
+  switchTemplatesToReplacement: onSwitchTemplatesToReplacement,
+  fixGUI: onFixGUI,
+  fixGUIText: onFixGUIText,
+  matchGUINodeToGUIParent: onMatchGUINodeToGUIParent,
+  matchGUINodeToGUIChild: onMatchGUINodeToGUIChild,
+  resizeGUIToScreen: onResizeGUIToScreen,
+  forceGUIChildrenOnScreen: onForceGUIChildrenOnScreen,
+  exportGameCollections: onExportGameCollections,
+  copyGameCollection: onCopyGameCollection,
+  updateGameObject: ({ gameObject }) => callIfSet(gameObject, onUpdateGameObject),
+  removeGameObjects: onRemoveGameObjects,
+  fixGameObjects: onFixGameObjects,
+  exportAtlases: onExportAtlases,
+  exportGUIAtlases: onExportGUIAtlases,
+  exportGameCollectionAtlases: onExportGameCollectionAtlases,
+  exportSprites: ({ option }) => callIfSet(option, onExportSpritesOption),
+  createAtlas: onCreateAtlas,
+  restoreAtlases: onRestoreAtlases,
+  addSprites: onAddSprites,
+  updateAtlas: ({ atlas }) => callIfSet(atlas, onUpdateAtlas),
+  updateAtlases: ({ atlasesSettings }) => callIfSet(atlasesSettings, onUpdateAtlases),
+  removeAtlases: onRemoveAtlases,
+  fixAtlases: onFixAtlases,
+  sortAtlasesSize: onSortAtlasesBySize,
+  sortAtlasesAlphabet: onSortAtlasesAlphabetically,
+  fitAtlases: onFitAtlases,
+  copyAtlases: onCopyAtlases,
+  pullAtlasOutOfGUI: onPullAtlasOutOfGUI,
+  cloneWithAtlas: onCloneWithAtlas,
+  updateSprite: ({ sprite }) => callIfSet(sprite, onUpdateSprite),
+  updateSprites: ({ spritesSettings }) => callIfSet(spritesSettings, onUpdateSprites),
+  fixSprites: onFixSprites,
+  updateSection: ({ section }) => callIfSet(section, onUpdateSection),
+  removeSections: onRemoveSections,
+  sortSectionAtlasesName: onSortSectionAtlasesByName,
+  packSectionAtlases: onPackSectionAtlases,
+  exportBundle: ({ bundleExportOptions }) => onExportBundle(bundleExportOptions),
+  exportGUIPSD: onExportGUIPSD,
+  restoreSlice9: onRestoreSlice9,
+  requestSlice9TrimSource: onRequestSlice9TrimSource,
+  createSlice9TrimmedCopy: ({ slice9TrimResult }) => callIfSet(slice9TrimResult, onCreateSlice9TrimmedCopy),
+  pullSpriteNames: onPullSpriteNames,
+  requestImage: onRequestImage,
+  showUIError: ({ errorMessage }) => callIfSet(errorMessage, onShowUIError),
+  collapseUI: onCollapseUI,
+  expandUI: onExpandUI,
+};
 
 /**
  * Starts the plugin.
@@ -99,7 +171,7 @@ function onDocumentChange(event: DocumentChangeEvent): void {
  * Handles a message from the UI.
  * @param message - UI message.
  */
-function onUIMessage(message: PluginMessage): void {
+function onUIMessage(message: PluginRequestMessage): void {
   try {
     processUIMessage(message);
   } catch (error) {
@@ -112,7 +184,7 @@ function onUIMessage(message: PluginMessage): void {
  * @param type - Message type.
  * @param data - Message data.
  */
-function tryPostMessageToUI(type: PluginMessageAction, data: PluginMessagePayload): void {
+function tryPostMessageToUI(type: UIUpdateAction, data: PluginMessagePayload): void {
   if (isUIAvailable()) {
     figma.ui.postMessage({ type, data });
   }
@@ -136,9 +208,17 @@ function resizeUI({ width, height }: { width: number, height: number }): void {
 }
 
 /**
+ * Refreshes the selection in the background; failures are reported, not thrown.
+ */
+function updateSelection(): void {
+  refreshSelection()
+    .catch(processError);
+}
+
+/**
  * Rebuilds the selection data and sends it to the UI.
  */
-async function updateSelection(): Promise<void> {
+async function refreshSelection(): Promise<void> {
   SELECTION_VERSION += 1;
   const version = SELECTION_VERSION;
   SELECTION = reduceSelectionDataFromSelection();
@@ -210,139 +290,52 @@ function resetLastExtractedImage(): void {
  * Dispatches a UI message to its handler.
  * @param message - UI message.
  */
-function processUIMessage(message: PluginMessage): void {
-  const { type, data } = message;
-  if (type === "updateProject" && data?.project) {
-    onUpdateProject(data.project);
-  } else if (type === "scanFile") {
-    onScanFile();
-  } else if (type === "cleanUpLeftovers") {
-    onCleanUpLeftovers();
-  } else if (type === "selectLayerById" && data?.maintenanceTarget?.layerId) {
-    onSelectLayerById(data.maintenanceTarget.layerId);
-  } else if (type === "removeLayerPluginData" && data?.maintenanceTarget?.key) {
-    onRemoveLayerPluginData(data.maintenanceTarget.key);
-  } else if (type === "resetGUINodeOverride" && data?.maintenanceTarget?.key) {
-    onResetGUINodeOverride(data.maintenanceTarget.key);
-  } else if (type === "keepNodeData" && data?.maintenanceTarget?.layerId && data.maintenanceTarget.keep) {
-    onKeepNodeData(data.maintenanceTarget.layerId, data.maintenanceTarget.keep);
-  } else if (type === "keepNodeDataEverywhere" && data?.maintenanceTarget?.keep) {
-    onKeepNodeDataEverywhere(data.maintenanceTarget.keep);
-  } else if (type === "unmarkAtlasById" && data?.maintenanceTarget?.layerId) {
-    onUnmarkAtlasById(data.maintenanceTarget.layerId);
-  } else if (type === "logGUI") {
-    onLogGUI();
-  } else if (type === "exportGUI") {
-    onExportGUI();
-  } else if (type === "exportGUISpine") {
-    onExportGUISpines();
-  } else if (type === "exportGUISpineAttachments") {
-    onExportGUISpineAttachments();
-  } else if (type === "copyGUI") {
-    onCopyGUI();
-  } else if (type === "copyGUIScheme") {
-    onCopyGUIScheme();
-  } else if (type === "updateGUI" && data?.gui) {
-    onUpdateGUI(data.gui);
-  } else if (type === "updateGUINode" && data?.guiNode) {
-    onUpdateGUINode(data.guiNode);
-  } else if (type === "removeGUI") {
-    onRemoveGUI();
-  } else if (type === "removeGUIOverrides") {
-    onRemoveGUIOverrides();
-  } else if (type === "removeGUITreeOverrides") {
-    onRemoveGUITreeOverrides();
-  } else if (type === "switchTemplatesToReplacement") {
-    onSwitchTemplatesToReplacement();
-  } else if (type === "fixGUI") {
-    onFixGUI();
-  } else if (type === "fixGUIText") {
-    onFixGUIText();
-  } else if (type === "matchGUINodeToGUIParent") {
-    onMatchGUINodeToGUIParent();
-  } else if (type === "matchGUINodeToGUIChild") {
-    onMatchGUINodeToGUIChild();
-  } else if (type === "resizeGUIToScreen") {
-    onResizeGUIToScreen();
-  } else if (type === "forceGUIChildrenOnScreen") {
-    onForceGUIChildrenOnScreen();
-  } else if (type === "exportGameCollections") {
-    onExportGameCollections();
-  } else if (type === "copyGameCollection") {
-    onCopyGameCollection();
-  } else if (type === "updateGameObject" && data?.gameObject) {
-    onUpdateGameObject(data.gameObject);
-  } else if (type === "removeGameObjects") {
-    onRemoveGameObjects();
-  } else if (type === "fixGameObjects") {
-    onFixGameObjects();
-  } else if (type === "exportAtlases") {
-    onExportAtlases();
-  } else if (type === "exportGUIAtlases") {
-    onExportGUIAtlases();
-  } else if (type === "exportGameCollectionAtlases") {
-    onExportGameCollectionAtlases();
-  } else if (type === "exportSprites" && data?.option && typeof data.option === "number") {
-    onExportSprites(data.option);
-  } else if (type === "createAtlas") {
-    onCreateAtlas();
-  } else if (type === "restoreAtlases") {
-    onRestoreAtlases();
-  } else if (type === "addSprites") {
-    onAddSprites();
-  } else if (type === "updateAtlas" && data?.atlas) {
-    onUpdateAtlas(data.atlas);
-  } else if (type === "updateAtlases" && data?.atlasesSettings) {
-    onUpdateAtlases(data.atlasesSettings);
-  } else if (type === "removeAtlases") {
-    onRemoveAtlases();
-  } else if (type === "fixAtlases") {
-    onFixAtlases();
-  } else if (type === "sortAtlasesSize") {
-    onSortAtlasesBySize();
-  } else if (type === "sortAtlasesAlphabet") {
-    onSortAtlasesAlphabetically();
-  } else if (type === "fitAtlases") {
-    onFitAtlases();
-  } else if (type === "copyAtlases")  {
-    onCopyAtlases();
-  } else if (type === "pullAtlasOutOfGUI") {
-    onPullAtlasOutOfGUI();
-  } else if (type === "cloneWithAtlas") {
-    onCloneWithAtlas();
-  } else if (type === "updateSprite" && data?.sprite) {
-    onUpdateSprite(data.sprite);
-  } else if (type === "updateSprites" && data?.spritesSettings) {
-    onUpdateSprites(data.spritesSettings);
-  } else if (type === "fixSprites") {
-    onFixSprites();
-  } else if (type === "updateSection" && data?.section) {
-    onUpdateSection(data.section);
-  } else if (type === "removeSections") {
-    onRemoveSections();
-  } else if (type === "sortSectionAtlasesName") {
-    onSortSectionAtlasesByName();
-  } else if (type === "packSectionAtlases") {
-    onPackSectionAtlases();
-  } else if (type === "exportBundle") {
-    onExportBundle(data?.bundleExportOptions);
-  } else if (type === "exportGUIPSD") {
-    onExportGUIPSD();
-  } else if (type === "restoreSlice9") {
-    onRestoreSlice9();
-  } else if (type === "requestSlice9TrimSource") {
-    onRequestSlice9TrimSource();
-  } else if (type === "createSlice9TrimmedCopy" && data?.slice9TrimResult) {
-    onCreateSlice9TrimmedCopy(data.slice9TrimResult);
-  } else if (type === "pullSpriteNames") {
-    onPullSpriteNames();
-  } else if (type === "requestImage") {
-    onRequestImage();
-  } else if (type === "collapseUI") {
-    onCollapseUI();
-  } else if (type === "expandUI") {
-    onExpandUI();
+function processUIMessage(message: PluginRequestMessage): void {
+  const { type, data = {} } = message;
+  const handler = UI_MESSAGE_HANDLERS[type];
+  if (handler) {
+    handler(data);
   }
+}
+
+/**
+ * Calls a handler with a message value when the value is set.
+ * @param value - Message value, possibly missing.
+ * @param handler - Handler to call.
+ */
+function callIfSet<TValue>(value: TValue | null | undefined, handler: (value: TValue) => void): void {
+  if (value) {
+    handler(value);
+  }
+}
+
+/**
+ * Handles a sprite export request whose option is the scale.
+ * @param option - Message option.
+ */
+function onExportSpritesOption(option: number | string | boolean): void {
+  if (typeof option === "number") {
+    onExportSprites(option);
+  }
+}
+
+/**
+ * Handles keeping one kind of node data on a layer chosen in Maintenance Mode.
+ * @param target - Maintenance target.
+ */
+function onKeepNodeDataTarget(target: MaintenanceTargetData): void {
+  const { layerId, keep } = target;
+  if (layerId && keep) {
+    onKeepNodeData(layerId, keep);
+  }
+}
+
+/**
+ * Shows an error reported by the UI, such as a failed download.
+ * @param errorMessage - Error message.
+ */
+function onShowUIError(errorMessage: string): void {
+  figma.notify(errorMessage, { error: true });
 }
 
 /**
@@ -696,7 +689,8 @@ function onGUISchemeCopied(guiData: SerializedGUIData): void {
  */
 function onUpdateGUI(data: PluginGUINodeData[]): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  updateGUI(gui, data);
+  updateGUI(gui, data)
+    .catch(processError);
 }
 
 /**
@@ -705,7 +699,8 @@ function onUpdateGUI(data: PluginGUINodeData[]): void {
  */
 function onUpdateGUINode(data: PluginGUINodeData): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
-  updateGUINode(layer, data);
+  updateGUINode(layer, data)
+    .catch(processError);
 }
 
 /**
@@ -724,7 +719,8 @@ function onRemoveGUI(): void {
 function onRemoveGUIOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   resetGUIOverrides(gui)
-    .then(onGUIOverridesRemoved);
+    .then(onGUIOverridesRemoved)
+    .catch(processError);
 }
 
 /**
@@ -733,7 +729,8 @@ function onRemoveGUIOverrides(): void {
 function onRemoveGUITreeOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   resetGUITreeOverrides(gui)
-    .then(onGUITreeOverridesRemoved);
+    .then(onGUITreeOverridesRemoved)
+    .catch(processError);
 }
 
 /**
@@ -759,15 +756,15 @@ function onGUIOverridesRemoved(): void {
  */
 function onFixGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  fixGUI(gui);
-  delay(200)
-    .then(onGUFixed);
+  fixGUI(gui)
+    .then(onGUIFixed)
+    .catch(processError);
 }
 
 /**
  * Reports inferred GUI data.
  */
-function onGUFixed(): void {
+function onGUIFixed(): void {
   updateSelection();
   figma.notify("Properties inferred from Figma");
 }
@@ -777,7 +774,15 @@ function onGUFixed(): void {
  */
 function onFixGUIText(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
-  tryFixGUIText(layer);
+  tryFixGUIText(layer)
+    .then(onGUITextFixed)
+    .catch(processError);
+}
+
+/**
+ * Reports a re-read text style.
+ */
+function onGUITextFixed(): void {
   updateSelection();
   figma.notify("Text style re-read");
 }
@@ -868,7 +873,8 @@ function onGameCollectionCopied(gameObject: SerializedGameCollectionData): void 
  */
 function onUpdateGameObject(data: PluginGameObjectData): void {
   const layer = pickFirstGameObjectFromSelectionData(SELECTION);
-  updateGameObject(layer, data);
+  updateGameObject(layer, data)
+    .catch(processError);
 }
 
 /**
@@ -886,9 +892,9 @@ function onRemoveGameObjects(): void {
  */
 function onFixGameObjects(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
-  fixGameObjects(gameObjects);
-  delay(200)
-    .then(onGameObjectsFixed);
+  fixGameObjects(gameObjects)
+    .then(onGameObjectsFixed)
+    .catch(processError);
 }
 
 /**
@@ -908,9 +914,8 @@ function onExportAtlases(): void {
   exportAtlases(atlases, scale)
     .then(onAtlasesExported)
     .catch(processError);
-  }
+}
 
-  
 /**
  * Handles exporting the atlases used by the selected GUI.
  */
@@ -1001,7 +1006,8 @@ function onAddSprites(): void {
  */
 function onUpdateAtlas(data: PluginAtlasData): void {
   const atlas = pickFirstAtlasFromSelectionData(SELECTION);
-  updateAtlas(atlas, data);
+  updateAtlas(atlas, data)
+    .catch(processError);
 }
 
 /**
@@ -1379,4 +1385,5 @@ function onExpandUI(): void {
   resizeUI(expanded);
 }
 
-initializePlugin();
+initializePlugin()
+  .catch(processError);

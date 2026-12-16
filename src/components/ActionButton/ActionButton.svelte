@@ -11,7 +11,7 @@
   import { postMessageToPlugin } from "utilities/ui";
 
   export let label: string;
-  export let action: PluginMessageAction;
+  export let action: PluginRequestAction;
   export let disabled = false;
 
   function onClick() {

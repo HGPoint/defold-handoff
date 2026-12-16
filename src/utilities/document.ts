@@ -6,6 +6,7 @@
 import { hasNamePropertyChanged, hasScalePropertyChanged, hasSizePropertyChanged, hasVariantPropertyChanged, isDocumentCreateChange, isDocumentDeleteChange, isDocumentPropertyChange, isFigmaComponent, isFigmaComponentInstance, isFigmaRemoved } from "utilities/figma";
 import { removeGUINodeOverridesPluginData, tryRestoreGUINodeOverrides, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import delay from "utilities/delay";
+import { processError } from "utilities/error";
 import { isSlice9Layer, isSlice9PlaceholderLayer, tryNormalizeSlice9Placeholder, tryRefreshSlice9, tryRefreshSlice9SizeMode, tryUpdateSlice9LayerName, tryUpdateSlice9PlaceholderLayerName, tryWrapSlice9PlaceholderComponentRoot } from "utilities/slice9";
 import { tryRenameCreatedSpriteInstances } from "utilities/spriteRename";
 
@@ -43,10 +44,12 @@ function processNodeChange(change: DocumentChange) {
   if (isDocumentCreateChange(change)) {
     const { node } = change;
     if (!isFigmaRemoved(node) && isFigmaComponent(node)) {
-      tryWrapSlice9PlaceholderComponentRoot(node);
+      tryWrapSlice9PlaceholderComponentRoot(node)
+        .catch(processError);
     }
     if (!isFigmaRemoved(node) && isFigmaComponentInstance(node)) {
-      trySyncGUINodeOverrides(node);
+      trySyncGUINodeOverrides(node)
+        .catch(processError);
     }
   }
 }
@@ -103,7 +106,8 @@ function onNamePropertyChange(node: SceneNode) {
  */
 function onVariantPropertyChange(node: SceneNode) {
   if (isSlice9Layer(node) && isFigmaComponentInstance(node)) {
-    tryRefreshSlice9(node);
+    tryRefreshSlice9(node)
+      .catch(processError);
   }
 }
 
@@ -114,9 +118,11 @@ function onVariantPropertyChange(node: SceneNode) {
 function onScalePropertyChange(node: SceneNode) {
   if (isSlice9PlaceholderLayer(node)) {
     tryNormalizeSlice9Placeholder(node)
-      .then(normalized => onSlice9PlaceholderNormalized(node, normalized));
+      .then(normalized => onSlice9PlaceholderNormalized(node, normalized))
+      .catch(processError);
   } else if (isSlice9Layer(node)) {
-    tryRefreshSlice9SizeMode(node);
+    tryRefreshSlice9SizeMode(node)
+      .catch(processError);
   } else {
     figma.notify(`${node.name} was scaled. Use Scale in the Defold Handoff panel to resize this layer.`);
   }
@@ -129,7 +135,8 @@ function onScalePropertyChange(node: SceneNode) {
  */
 function onSlice9PlaceholderNormalized(node: SceneNode, normalized: boolean) {
   if (!isFigmaRemoved(node)) {
-    tryRefreshSlice9SizeMode(node);
+    tryRefreshSlice9SizeMode(node)
+      .catch(processError);
   }
   if (normalized) {
     figma.notify(`${node.name} was resized; its slice 9 corners keep their size. Use Scale in the Defold Handoff panel to scale it in Defold.`);
@@ -142,7 +149,8 @@ function onSlice9PlaceholderNormalized(node: SceneNode, normalized: boolean) {
  */
 function onSizePropertyChange(node: SceneNode) {
   if (isSlice9Layer(node) || isSlice9PlaceholderLayer(node)) {
-    tryRefreshSlice9SizeMode(node);
+    tryRefreshSlice9SizeMode(node)
+      .catch(processError);
   }
 }
 
@@ -198,7 +206,8 @@ function processComponentInstanceChanges(instances: InstanceNode[]) {
 function tryProcessCreatedLayers(changes: DocumentChange[]) {
   const createdLayers = findLocallyCreatedLayers(changes);
   if (createdLayers.length) {
-    onLayersCreated(createdLayers);
+    onLayersCreated(createdLayers)
+      .catch(processError);
   }
 }
 

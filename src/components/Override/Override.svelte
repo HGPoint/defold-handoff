@@ -7,7 +7,8 @@
 -->
 
 <script lang="ts" generics="T extends PluginGUINodeData[keyof PluginGUINodeData]">
-  import { copyOverrideValue, formatOverrideValue, isValueOverridden } from "utilities/ui";
+  import { copyOverrideValue, formatOverrideValue } from "utilities/overrideValue";
+  import { isValueOverridden } from "utilities/ui";
 
   export let value: WithNull<T>;
   export let originalValue: WithNull<T>;

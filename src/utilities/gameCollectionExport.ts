@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import { findAtlases, reduceAtlasIdsFromResources } from "utilities/atlas";
-import { canProcessChildLayer, isLayerSkippable } from "utilities/data";
+import { canProcessChildLayer, isLayerSkipped } from "utilities/data";
 import { hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, isLayerSprite, isVisible, resolveExportChildren } from "utilities/figma";
 import { resolveDepthAxisParameters, resolveGameCollectionFilePath, resolveGameComponentTypeId, resolveGameObjectForcedName, resolveGameObjectNamePrefix, resolveGameObjectPluginData } from "utilities/gameCollection";
 import { convertEmptyComponentData, convertGameCollectionData, convertLabelComponentData, convertSpriteComponentData, convertTextSpriteComponentData } from "utilities/gameCollectionConversion";
@@ -141,7 +141,7 @@ async function generateSpriteComponentData(layer: ExportableLayer, options: Game
   if (isFigmaBox(layer) || isFigmaSlice(layer)) {
     const componentData = await convertSpriteComponentData(layer, options);
     if (!componentData.exclude) {
-      const shouldSkip = await isLayerSkippable(layer, componentData);
+      const shouldSkip = isLayerSkipped(layer, componentData);
       if (!shouldSkip) {
         if (componentData.implied_game_object) {
           const impliedGameObject = wrapInImpliedGameObject(componentData);
@@ -174,7 +174,7 @@ async function generateTextSpriteComponentData(layer: TextNode, options: GameObj
   const componentData = convertTextSpriteComponentData(layer, options);
   const gameObjectsData: GameObjectData[] = [];
   if (!componentData.exclude) {
-    const shouldSkip = await isLayerSkippable(layer, componentData);
+    const shouldSkip = isLayerSkipped(layer, componentData);
     if (!shouldSkip) {
       const gameObjectData = componentData.implied_game_object ? wrapInImpliedGameObject(componentData) : componentData;
       gameObjectsData.push(gameObjectData);
@@ -202,7 +202,7 @@ async function generateLabelComponentData(layer: TextNode, options: GameObjectDa
   const componentData = await convertLabelComponentData(layer, options);
   const gameObjectsData: GameObjectData[] = [];
   if (!componentData.exclude) {
-    const shouldSkip = await isLayerSkippable(layer, componentData);
+    const shouldSkip = isLayerSkipped(layer, componentData);
     if (!shouldSkip) {
       if (componentData.implied_game_object) {
         const impliedGameObject = wrapInImpliedGameObject(componentData);
@@ -234,7 +234,7 @@ async function generateEmptyComponentData(layer: BoxLayer, options: GameObjectDa
   const componentData = await convertEmptyComponentData(layer, options);
   const gameObjectsData: GameObjectData[] = [];
   if (!componentData.exclude) {
-    const shouldSkip = await isLayerSkippable(layer, componentData);
+    const shouldSkip = isLayerSkipped(layer, componentData);
     if (!shouldSkip) {
       gameObjectsData.push(componentData);
     }

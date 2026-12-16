@@ -3,11 +3,11 @@
  * @packageDocumentation
  */
 
-import { updateGUINode } from "handoff/gui";
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isLayerData, isLayerNode, setPluginData } from "utilities/figma";
-import { getGUINodePluginData } from "utilities/gui";
+import { getGUINodePluginData, GUI_UPDATE_PIPELINE } from "utilities/gui";
 import { packGUI } from "utilities/guiExport";
 import { canSwitchTemplateToReplacement, switchTemplateToReplacement } from "utilities/templateReplacement";
+import { runUpdatePipeline } from "utilities/updatePipeline";
 
 /**
  * Finds the layers an export writes as separate template files.
@@ -83,7 +83,7 @@ export async function switchTemplatesToReplacement(owners: DataLayer[]): Promise
       const data = getGUINodePluginData(owner);
       if (canSwitchTemplateToReplacement(data)) {
         const switchedData = switchTemplateToReplacement(data);
-        await updateGUINode(owner, switchedData);
+        await runUpdatePipeline(GUI_UPDATE_PIPELINE, owner, switchedData);
         switchedCount += 1;
       }
     }

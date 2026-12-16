@@ -12,6 +12,7 @@ import { applyRotationAndScale, calculatePivotOffset } from "utilities/transform
 import { tryRestoreSlice9LayerData } from "utilities/slice9";
 import { scaleGUINodes } from "utilities/targetScale";
 import { resolveDefaultRootSpineBone } from "utilities/spine";
+import { resolveUniqueId } from "utilities/uniqueId";
 
 /**
  * Prepares the GUI node layer before export.
@@ -154,46 +155,26 @@ function resolveWrapperSize(node: GUINodeData) {
  * @param nodes - GUI nodes.
  */
 function sanitizeGUINodeIDs(nodes: GUINodeData[]) {
-  const used: { [id: string]: true } = {};
-  nodes.forEach((node) => { sanitizeGUINodeID(node, "", used); });
+  const usedIds = new Set<string>();
+  nodes.forEach((node) => { sanitizeGUINodeID(node, "", usedIds); });
 }
 
 /**
  * Renames a GUI node if its id is taken and updates its parent.
  * @param node - GUI node.
  * @param newParentID - New parent id.
- * @param used - Ids taken so far.
+ * @param usedIds - Ids taken so far.
  */
-function sanitizeGUINodeID(node: GUINodeData, newParentID: string = "", used: { [id: string]: true }) {
-  const id = node.id;
-  let newNodeID: string;
+function sanitizeGUINodeID(node: GUINodeData, newParentID: string, usedIds: Set<string>) {
   if (newParentID) {
     node.parent = newParentID;
   }
-  if (used[node.id]) {
-    let nodeIndex = 1;
-    newNodeID = resolveGUINodeID(id, nodeIndex);
-    while (used[newNodeID]) {
-      nodeIndex += 1;
-      newNodeID = resolveGUINodeID(id, nodeIndex);
-    }
-    node.id = newNodeID;
-  }
-  used[node.id] = true;
+  node.id = resolveUniqueId(node.id, usedIds);
+  usedIds.add(node.id);
   const parentForChildren = node.id;
   if (node.children && node.children.length) {
-    node.children.forEach((child) => sanitizeGUINodeID(child, parentForChildren, used));
+    node.children.forEach((child) => sanitizeGUINodeID(child, parentForChildren, usedIds));
   }
-}
-
-/**
- * Appends an index to an id.
- * @param originalID - Original id.
- * @param index - Index.
- * @returns Indexed id.
- */
-function resolveGUINodeID(originalID: string, index: number): string {
-  return `${originalID}_${index}`;
 }
 
 /**

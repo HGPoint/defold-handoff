@@ -144,9 +144,9 @@ export async function exportPSD({ bundle }: PluginMessagePayload) {
     if (isSerializedPSDData(psd)) {
       if (psd && psd.length) {
         if (psd.length > 1) {
-          exportPSDFiles(psd);
+          await exportPSDFiles(psd);
         } else {
-          exportPSDFile(psd);
+          await exportPSDFile(psd);
         }
       }
     }
@@ -186,7 +186,7 @@ export async function exportGUI(data: PluginMessagePayload) {
     const { gui } = bundle;
     if (gui && gui.length) {
       if (gui.length > 1) {
-        exportGUINodes(data);
+        await exportGUINodes(data);
       } else {
         exportGUINode(data);
       }
@@ -231,13 +231,13 @@ export function exportGUINode({ bundle }: PluginMessagePayload) {
  * Downloads game collections, zipped if there are several.
  * @param data - Plugin message payload.
  */
-export function exportGameCollection(data: PluginMessagePayload) {
+export async function exportGameCollection(data: PluginMessagePayload) {
   const { bundle } = data;
   if (isBundleData(bundle)) {
     const { gameObjects } = bundle;
     if (gameObjects) {
       if (gameObjects.length > 1) {
-        exportGameObjects(data);
+        await exportGameObjects(data);
       } else if (gameObjects.length === 1) {
         exportGameObject(data);
       }

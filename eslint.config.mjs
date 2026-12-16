@@ -48,6 +48,7 @@ export default defineConfig(
     },
     rules: {
       ...figmaPlugin.flatConfigs.recommended.rules,
+      "@typescript-eslint/no-misused-promises": "error",
     },
   },
   {

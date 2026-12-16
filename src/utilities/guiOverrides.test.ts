@@ -2,7 +2,7 @@ import config from "config/config.json";
 import { toFigmaNodeId } from "utilities/figma";
 import { applyComponentGUINodeSettings, hasGUINodeDataOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, resolveGUINodeOverriddenKeys, resolveGUINodeOverridesDataKey } from "utilities/guiOverrides";
 import { vector4 } from "utilities/math";
-import { copyOverrideValue, formatOverrideValue } from "utilities/ui";
+import { copyOverrideValue, formatOverrideValue } from "utilities/overrideValue";
 import { describe, expect, it } from "vitest";
 
 function createGUINodeData(overrides: Partial<PluginGUINodeData> = {}): PluginGUINodeData {

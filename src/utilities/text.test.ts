@@ -1,5 +1,5 @@
-import { PROJECT_CONFIG } from "handoff/project";
 import { vector4 } from "utilities/math";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { calculateTextScale } from "utilities/text";
 import { describe, expect, it } from "vitest";
 

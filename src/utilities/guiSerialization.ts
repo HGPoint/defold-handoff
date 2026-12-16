@@ -3,12 +3,12 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
 import { propertySerializer, serializeProperty, serializeVector4Property } from "utilities/dataSerialization";
 import { indentLines } from "utilities/defold";
 import { isGUIReplacedBySpine, isGUIReplacedByTemplate, isGUITemplateType } from "utilities/gui";
 import { areVectorsEqual, isVector4, vector4 } from "utilities/math";
 import { generateTemplatePath, toResourcePath } from "utilities/path";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { extractScheme } from "utilities/scheme";
 import { resolveTextForm } from "utilities/text";
 

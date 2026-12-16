@@ -3,8 +3,8 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
 import { divideVectorByValue, readableNumber, vector4 } from "utilities/math";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 
 /**
  * Calculates a text scale from its font size and the project font size.

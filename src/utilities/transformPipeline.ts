@@ -91,11 +91,6 @@ async function runTransformPipelineSteps<TData, TTransformedData>(pipeline: Tran
 async function runPostProcessingPipelineSteps<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TTransformedData) {
   if (pipeline.afterTransform) {
     const postProcessedData = await pipeline.afterTransform(data);
-    if (pipeline.transformValidator) {
-      if (!await pipeline.transformValidator(postProcessedData)) {
-        throw new Error("Data is invalid.");
-      }
-    }
     return postProcessedData;
   }
   return data;

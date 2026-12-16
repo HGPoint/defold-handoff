@@ -3,10 +3,10 @@
  * @packageDocumentation
  */
 
-import { resolveProjectDesignScreenSize } from "handoff/project";
 import { calculateTextSpriteAdjustment, isFigmaText } from "utilities/figma";
 import { addVectors, flipVector, flipVectorY, isZeroVector, subVectors, vector4 } from "utilities/math";
 import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivot";
+import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
 
 /**
  * Gets a bone name from a GUI node.

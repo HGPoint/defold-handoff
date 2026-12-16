@@ -3,10 +3,10 @@
  * @packageDocumentation
  */
 
-import { PROJECT_CONFIG } from "handoff/project";
 import { propertySerializer, serializeProperty } from "utilities/dataSerialization";
 import { indentLines } from "utilities/defold";
 import { generateImageAssetsPath, generateSpritePath, resolveSpriteExtension } from "utilities/path";
+import { PROJECT_CONFIG } from "utilities/projectSettings";
 
 /**
  * Serializes an atlas into a Defold atlas file.
