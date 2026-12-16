@@ -1,9 +1,22 @@
-.vscode/
+# Editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
 .DS_Store
+Thumbs.db
 
 # Node
+node_modules/
 *.log
 *.log.*
-node_modules
+*.tgz
+.eslintcache
 
+# Build and test output
 dist/
+coverage/
+
+# Local environment
+.env
+.env.*

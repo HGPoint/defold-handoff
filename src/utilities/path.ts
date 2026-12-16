@@ -6,11 +6,21 @@
 import { PROJECT_CONFIG } from "handoff/project";
 
 /**
+ * Marks a string as a Defold resource path where one arrives untyped: plugin settings, saved data, test fixtures.
+ * @param path - The string holding a resource path.
+ * @returns The resource path.
+ */
+export function toResourcePath(path: string): ResourcePath {
+  const resourcePath = path as ResourcePath;
+  return resourcePath;
+}
+
+/**
  * Generates the path to the image assets for the atlas.
  * @param atlas - The name of the atlas.
  * @returns The path to the image assets.
  */
-export function generateImageAssetsPath(atlas: string): string {
+export function generateImageAssetsPath(atlas: string): ResourcePath {
   const { assetsPath, imageAssetsPath } = PROJECT_CONFIG.paths;
   const path = resolveFilePathFromSegments(assetsPath, imageAssetsPath, atlas);
   return path;
@@ -21,7 +31,7 @@ export function generateImageAssetsPath(atlas: string): string {
  * @param atlas - The name of the atlas.
  * @returns The path to the atlas.
  */
-export function generateAtlasPath(atlas: string, extension: string = "atlas"): string {
+export function generateAtlasPath(atlas: string, extension: string = "atlas"): ResourcePath {
   const { assetsPath, atlasAssetsPath } = PROJECT_CONFIG.paths;
   const fileName = generateAtlasFileName(atlas, extension);
   const path = resolveFilePathFromSegments(assetsPath, atlasAssetsPath, fileName);
@@ -34,7 +44,7 @@ export function generateAtlasPath(atlas: string, extension: string = "atlas"): s
  * @param spriteName - The name of the sprite.
  * @returns The path to the sprite.
  */
-export function generateSpritePath(atlasPath: string, spriteName: string, spriteExtension = "png"): string {
+export function generateSpritePath(atlasPath: ResourcePath, spriteName: string, spriteExtension = "png"): ResourcePath {
   const fileName = generateSpriteFileName(spriteName, spriteExtension);
   const path = resolveFilePathFromPathName(atlasPath, fileName);
   return path;
@@ -45,14 +55,14 @@ export function generateSpritePath(atlasPath: string, spriteName: string, sprite
  * @param font - The name of the font.
  * @returns The path to the font.
  */
-export function generateFontPath(font: ProjectFontData): string {
+export function generateFontPath(font: ProjectFontData): ResourcePath {
   const { assetsPath, fontAssetsPath } = PROJECT_CONFIG.paths;
   const fileName = generateFontFileName(font.name);
   const path = resolveFilePathFromSegments(assetsPath, fontAssetsPath, fileName);
   return path;
 }
 
-export function generateSpineScenePath(spinePath: string, spineName: string): string {
+export function generateSpineScenePath(spinePath: string, spineName: string): ResourcePath {
   const { assetsPath, spineAssetsPath } = PROJECT_CONFIG.paths;
   const fileName = generateSpineSceneFileName(spineName);
   const path = resolveFilePathFromSegments(assetsPath, spineAssetsPath, spinePath, fileName);
@@ -65,7 +75,7 @@ export function generateSpineScenePath(spinePath: string, spineName: string): st
  * @param templateName - The name of the template.
  * @returns The template path.
  */
-export function generateTemplatePath(templatePath: string, templateName: string): string {
+export function generateTemplatePath(templatePath: ResourcePath, templateName: string): ResourcePath {
   const fileName = generateGUIFileName(templateName);
   const path = resolveFilePathFromPathName(templatePath, fileName);
   return path;
@@ -77,7 +87,7 @@ export function generateTemplatePath(templatePath: string, templateName: string)
  * @param scriptName - The name of the script.
  * @returns The script path.
  */
-export function generateScriptPath(scriptPath: string, scriptName: string): string {
+export function generateScriptPath(scriptPath: ResourcePath, scriptName: string): ResourcePath {
   const fileName = generateScriptFileName(scriptName);
   const path = resolveFilePathFromPathName(scriptPath, fileName);
   return path;
@@ -314,7 +324,7 @@ function resolveFileNamePrefix<T extends { name: string }>(data: T[]): string {
     const { length } = data;
     return `${length}`;
   }
-  const [ { name } ] = data; 
+  const [{ name }] = data;
   return name;
 }
 
@@ -373,9 +383,10 @@ function calculateBundleSize(gui?: SerializedGUIData[], gameObjects?: Serialized
  * @param pathSegments - The path segments.
  * @returns The full file path.
  */
-function resolveFilePathFromPathName(path: string, fileName: string): string {
-  const pathSegments: string[] = [path, fileName]; 
-  const filePath = joinPathSegments(pathSegments);
+function resolveFilePathFromPathName(path: ResourcePath, fileName: string): ResourcePath {
+  const pathSegments: string[] = [path, fileName];
+  const joinedPath = joinPathSegments(pathSegments);
+  const filePath = toResourcePath(joinedPath);
   return filePath;
 }
 
@@ -384,8 +395,9 @@ function resolveFilePathFromPathName(path: string, fileName: string): string {
  * @param pathSegments - The path segments.
  * @returns The full file path.
  */
-function resolveFilePathFromSegments(...pathSegments: string[]): string {
-  const filePath = joinPathSegments(pathSegments);
+function resolveFilePathFromSegments(...pathSegments: string[]): ResourcePath {
+  const joinedPath = joinPathSegments(pathSegments);
+  const filePath = toResourcePath(joinedPath);
   return filePath;
 }
 

@@ -11,6 +11,26 @@ import { calculatePivotPreservingShift } from "utilities/transform";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 
 /**
+ * Resolves the Figma node id of the node.
+ * @param node - The Figma node.
+ * @returns The Figma node id.
+ */
+export function resolveFigmaNodeId(node: BaseNode): FigmaNodeId {
+  const figmaNodeId = node.id as FigmaNodeId;
+  return figmaNodeId;
+}
+
+/**
+ * Marks a string as a Figma node id where one arrives untyped: UI messages, saved plugin data, test fixtures.
+ * @param id - The string holding a Figma node id.
+ * @returns The Figma node id.
+ */
+export function toFigmaNodeId(id: string): FigmaNodeId {
+  const figmaNodeId = id as FigmaNodeId;
+  return figmaNodeId;
+}
+
+/**
  * Determines whether the Figma layer is a scene node.
  * @param layer - The Figma layer to check.
  * @returns True if the Figma layer is a scene node, otherwise false.

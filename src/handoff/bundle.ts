@@ -10,6 +10,7 @@ import { pullAtlasOutOfGUI } from "utilities/atlasExtraction";
 import { resolvePulledAtlasName } from "utilities/atlasExtractionPlan";
 import { collectChildIds, createExportCopies, findAddedChildren, markTemporaryLayer, removeMarkedTemporaryLayers } from "utilities/exportCopies";
 import { createExportVariantCopies } from "utilities/exportVariantCopies";
+import { resolveFigmaNodeId } from "utilities/figma";
 import { resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 
 type BundleLayers = {
@@ -79,6 +80,19 @@ function pickCopies<TLayer extends SceneNode>(layers: TLayer[], copies: Map<stri
 }
 
 /**
+ * Resolves the ids of the atlases an export may reference after the pull-out: the generated atlas, if any.
+ * @param report - The pull-out report.
+ * @returns The atlas ids.
+ */
+function resolveGeneratedAtlasIds(report: AtlasExtractionReport): FigmaNodeId[] {
+  if (report.atlas) {
+    const atlasId = resolveFigmaNodeId(report.atlas);
+    return [ atlasId ];
+  }
+  return [];
+}
+
+/**
  * Pulls the generated atlas out of the export copies (and the copies of the component sets behind nodes that export their variants).
  * Everything the pull-out adds to the page (the atlas, sprites left behind by a failed step, component set copies) is marked as temporary,
  * so it is removed with the copies even if the pull-out fails halfway.
@@ -87,13 +101,13 @@ function pickCopies<TLayer extends SceneNode>(layers: TLayer[], copies: Map<stri
  * @param page - The page the export works on.
  * @returns The ids of the atlases the export may reference: the generated atlas, if any.
  */
-async function pullGeneratedAtlas(copiedLayers: SceneNode[], atlasName: string, page: PageNode): Promise<string[]> {
+async function pullGeneratedAtlas(copiedLayers: SceneNode[], atlasName: string, page: PageNode): Promise<FigmaNodeId[]> {
   const pageChildIds = collectChildIds(page);
   try {
     const variantCopies = await createExportVariantCopies(copiedLayers);
     const roots = [ ...copiedLayers, ...variantCopies.variants ];
     const report = await pullAtlasOutOfGUI(roots, { atlasName, followInstances: false, switchesLayersToAtlas: true });
-    const atlasIds = report.atlas ? [ report.atlas.id ] : [];
+    const atlasIds = resolveGeneratedAtlasIds(report);
     return atlasIds;
   } finally {
     const addedLayers = findAddedChildren(page, pageChildIds);

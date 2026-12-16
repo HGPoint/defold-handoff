@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import { updateGUINode } from "handoff/gui";
-import { findLayerPage, findMainFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet, isFigmaSection, isFigmaSceneNode, isLayerAtlas, isLayerNode } from "utilities/figma";
+import { findLayerPage, findMainFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet, isFigmaSceneNode, isFigmaSection, isLayerAtlas, isLayerNode, resolveFigmaNodeId } from "utilities/figma";
 import { getGUINodePluginData } from "utilities/gui";
 import { clearGUINodeOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, purgeUnusedGUIOverridesPluginData, resolveGUINodeOverriddenKeys, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { buildMaintenanceReport, findLeftovers, formatPluginDataValue, formatSettingName, hasBothNodeData, resolvePluginDataLabel } from "utilities/maintenance";
@@ -84,7 +84,8 @@ export async function inspectSelectedLayers(selection: readonly SceneNode[]): Pr
     const keys = collectPluginDataKeys(layer, mainComponent);
     const entries = keys.map(key => inspectPluginDataEntry(layer, mainComponent, key));
     const overrides = isInstance && mainComponent ? inspectOverrides(layer, mainComponent) : [];
-    const { id, name, type } = layer;
+    const { name, type } = layer;
+    const id = resolveFigmaNodeId(layer);
     inspection = { id, name, type, selectedCount: selection.length, isInstance, entries, overrides, hasBothNodeData: hasBothNodeData({ keys }) };
   }
   return inspection;
@@ -164,7 +165,8 @@ async function countAtlasInstances(atlas: ComponentSetNode): Promise<number> {
  * @returns The scan record.
  */
 async function recordLayer(layer: SceneNode): Promise<MaintenanceNodeRecord> {
-  const { id, name, parent } = layer;
+  const { name, parent } = layer;
+  const id = resolveFigmaNodeId(layer);
   const keys = layer.getPluginDataKeys().filter(key => !!layer.getPluginData(key));
   const isComponentSet = isFigmaComponentSet(layer);
   const isAtlas = isComponentSet && isLayerAtlas(layer);

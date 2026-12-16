@@ -133,7 +133,7 @@ select {
   padding: 0 0 0 0.25em;
   border: 1px solid #3f444c;
   color: #b3b9c0;
-  background: #2c2f34;;
+  background: #2c2f34;
 }
 
 select:hover,
@@ -154,8 +154,15 @@ select:hover:disabled {
   background: inherit;
 }
 
+.widgetLabelRow {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  padding: 0.625rem 0 0
+}
+
 .widgetLabel {
-  align-content: center;
+  width: 100%;
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -172,8 +179,7 @@ select:hover:disabled {
 .widgetTransformation,
 .widgetLayerPosition,
 .widgetSlice9,
-.widgetTextSet
-.widgetTextSetItem,
+.widgetTextSet .widgetTextSetItem,
 .widgetDimensions,
 .widgetActionOption,
 .widgetScale {
@@ -214,14 +220,14 @@ select:hover:disabled {
 }
 
 .widgetComponentLabel {
-  width: 1.5em;
+  width: 1.15em;
   flex-grow: 0;
   flex-shrink: 0;
   line-height: 2.5;
 }
 
 .widgetComponentLabel + input {
-  margin: 0 10px 0 0;
+  margin: 0 0.5rem 0 0;
 }
 
 .widgetComponentLabel + input:nth-last-child(2),
@@ -243,7 +249,7 @@ select:hover:disabled {
 .properties {
   display: grid;
   box-sizing: border-box;
-  grid-template-columns: 120px auto;
+  grid-template-columns: 90px auto;
   align-items: stretch;
   width: 100%;
   padding: 0 10px 10px;
@@ -287,14 +293,6 @@ select:hover:disabled {
   color: inherit;
   background: none;
   text-align: left;
-}
-
-.propertyTip {
-  grid-column: 2;
-  padding: 0.5em;
-  margin: -5px 0 0;
-  font-size: 0.9rem;
-  background: #212428;
 }
 
 .sectionToggle::before {
@@ -671,4 +669,50 @@ select:hover:disabled {
   border: 1px dashed rgba(220, 30, 30, 0.9);
   background: repeating-linear-gradient(45deg, rgba(220, 30, 30, 0.45) 0 4px, rgba(220, 30, 30, 0.2) 4px 8px);
   pointer-events: none;
+}
+
+.propertyTipToggle {
+  flex-shrink: 0;
+  width: 1.5em;
+  min-width: 0;
+  height: 1.5em;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  line-height: 1.5em;
+  text-align: center;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #373c41;
+}
+
+.propertyTipToggle:hover,
+.propertyTipToggle-is-active {
+  color: #b3b9c0;
+  background: #373c41;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  max-width: min(260px, calc(100vw - 20px));
+  padding: 0.5em 0.6em;
+  border: 1px solid #373c41;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #b3b9c0;
+  background: #212428;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.tooltip-is-pinned {
+  pointer-events: auto;
+  user-select: text;
+}
+
+.tooltip-is-measuring {
+  visibility: hidden;
 }

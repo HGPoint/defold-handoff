@@ -1,5 +1,5 @@
 import { PROJECT_CONFIG } from "handoff/project";
-import { generateAtlasFileName, generateAtlasPath, generateAtlasesFileName, generateBundleFileName, generateFontFileName, generateFontPath, generateGUIFileName, generateGUINodesFileName, generateGUIPath, generateGameCollectionFileName, generateGameCollectionPath, generateGameCollectionsFileName, generateImageAssetsPath, generateScriptFileName, generateScriptPath, generateSpriteFileName, generateSpritePath, generateSpritesFileName, generateTemplatePath, sanitizeGUIFileName } from "utilities/path";
+import { generateAtlasesFileName, generateAtlasFileName, generateAtlasPath, generateBundleFileName, generateFontFileName, generateFontPath, generateGameCollectionFileName, generateGameCollectionPath, generateGameCollectionsFileName, generateGUIFileName, generateGUINodesFileName, generateGUIPath, generateImageAssetsPath, generateScriptFileName, generateScriptPath, generateSpriteFileName, generateSpritePath, generateSpritesFileName, generateTemplatePath, sanitizeGUIFileName, toResourcePath } from "utilities/path";
 import { beforeEach, describe, expect, it } from "vitest";
 
 describe("path", () => {
@@ -29,22 +29,26 @@ describe("path", () => {
   });
 
   it("should generate the correct sprite path", () => {
-    const path = generateSpritePath("/atlases/avatars", "player_icon");
+    const atlasPath = toResourcePath("/atlases/avatars");
+    const path = generateSpritePath(atlasPath, "player_icon");
     expect(path).toBe("/atlases/avatars/player_icon.png");
   });
 
   it("should generate the correct template path", () => {
-    const path = generateTemplatePath("/templates", "template1");
+    const templateDirectoryPath = toResourcePath("/templates");
+    const path = generateTemplatePath(templateDirectoryPath, "template1");
     expect(path).toBe("/templates/template1.gui");
   });
 
   it("should place a template with an empty path at the project root", () => {
-    const path = generateTemplatePath("", "template1");
+    const templateDirectoryPath = toResourcePath("");
+    const path = generateTemplatePath(templateDirectoryPath, "template1");
     expect(path).toBe("/template1.gui");
   });
 
   it("should generate the correct script path", () => {
-    const path = generateScriptPath("/scripts", "settings_window");
+    const scriptDirectoryPath = toResourcePath("/scripts");
+    const path = generateScriptPath(scriptDirectoryPath, "settings_window");
     expect(path).toBe("/scripts/settings_window.gui_script");
   });
 

@@ -56,7 +56,7 @@ type SpineAttachmentData = {
   hull?: number,
 }
 
-type SpineAttachmentType = 'region' | 'boundingbox' | 'mesh' | 'linkedmesh' | 'path' | 'point' | 'clipping'
+type SpineAttachmentType = "region" | "boundingbox" | "mesh" | "linkedmesh" | "path" | "point" | "clipping"
 
 type SerializedSpineData = SerializedData & {
   filePath: string,

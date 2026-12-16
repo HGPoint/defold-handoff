@@ -4,20 +4,24 @@
   import { vector4 } from "utilities/math";
   import { generateRandomId } from "utilities/ui";
 
-  export let value: Vector4;
+  export let value: Vector4 | undefined;
   export let label: string;
   export let disabled = false;
 
-  let editedValue: Vector4 = { ...value };
+  let editedValue: Vector4 = copySlice9(value);
   let image: string;
   let size: Vector4 = vector4(0);
   let borderTransforms: Vector4 = vector4(0);
-  let maxLeft = 0;
-  let maxTop = 0;
-  let maxRight = 0;
-  let maxBottom = 0;
+  let maxLeft: number;
+  let maxTop: number;
+  let maxRight: number;
+  let maxBottom: number;
 
   const id = generateRandomId();
+
+  function copySlice9(slice9: Vector4 | undefined): Vector4 {
+    return slice9 ? { ...slice9 } : vector4(0);
+  }
 
   function calculateRemainingSpace(total: number, oppositeBorder: number): number {
     const remainingSpace = total - oppositeBorder;
@@ -48,8 +52,8 @@
     editedValue = vector4(0);
   }
 
-  function refreshEditedValue(_updatedValue: Vector4) {
-    editedValue = { ...value };
+  function refreshEditedValue(updatedValue: Vector4 | undefined) {
+    editedValue = copySlice9(updatedValue);
   }
 
   function updateBorderTransforms(_updatedValue: Vector4, _updatedSize: Vector4) {
@@ -66,15 +70,15 @@
   function updateImage(data: WithNull<Uint8Array>) {
     if (data) {
       const payload = data.slice().buffer;
-      const blob = new Blob([payload], { type: 'image/png' });
+      const blob = new Blob([payload], { type: "image/png" });
       const url = URL.createObjectURL(blob);
       const imageElement = new Image();
       const onLoad = () => {
         size = vector4(imageElement.width, imageElement.height, 0, 0);
         image = url;
-        imageElement.removeEventListener('load', onLoad);
+        imageElement.removeEventListener("load", onLoad);
       };
-      imageElement.addEventListener('load', onLoad);
+      imageElement.addEventListener("load", onLoad);
       imageElement.src = url;
     } else {
       image = "";

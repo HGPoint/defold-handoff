@@ -108,7 +108,7 @@ function findExportedSectionAtlases(section: SectionNode): ComponentSetNode[] {
  * @param textureAtlasesData - The texture atlases data.
  * @returns The found atlases.
  */
-export async function findAtlases(textureAtlasesData: (string | TextureDynamicAtlasSpritesData)[]): Promise<AtlasLayer[]> {
+export async function findAtlases(textureAtlasesData: (FigmaNodeId | TextureDynamicAtlasSpritesData)[]): Promise<AtlasLayer[]> {
   const atlases = [];
   for (const textureAtlasData of textureAtlasesData) {
     if (typeof textureAtlasData === "string") {
@@ -147,7 +147,7 @@ export async function findAtlases(textureAtlasesData: (string | TextureDynamicAt
  * @returns The reduced atlas ids.
  */
 export function reduceAtlasIdsFromResources(textures: TextureResourceData) {
-  return Object.values(textures).reduce(atlasIdReducer, [] as (string | TextureDynamicAtlasSpritesData)[]);
+  return Object.values(textures).reduce(atlasIdReducer, [] as (FigmaNodeId | TextureDynamicAtlasSpritesData)[]);
 }
 
 /**
@@ -155,7 +155,7 @@ export function reduceAtlasIdsFromResources(textures: TextureResourceData) {
  * @param textures - The cumulative atlas ids.
  * @returns The updated cumulative atlas ids.
  */
-function atlasIdReducer(textures: (string | TextureDynamicAtlasSpritesData)[], texture: TextureAtlasData) {
+function atlasIdReducer(textures: (FigmaNodeId | TextureDynamicAtlasSpritesData)[], texture: TextureAtlasData) {
   if ("id" in texture && !texture.ignore) {
     textures.push(texture.id);
   }

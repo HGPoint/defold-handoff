@@ -13,7 +13,7 @@ import { generateContextData } from "utilities/context";
 import { isLayerInferred } from "utilities/data";
 import { hasOwnGUINodeSettings } from "utilities/guiOverrides";
 import { injectEmptyComponentDefaults, injectGUINodeDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
-import { findMainFigmaComponent, getPluginData, hasAbsoluteRenderBounds, hasChildren, hasFont, hasParent, hasSolidNonWhiteFills, hasSolidStrokes, hasSolidVisibleFills, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerExportable, isLayerNode, isLayerSprite, isShadowEffect, resolveExportChildren, resolveFillColor, resolveTextOutlineColor, resolveTextShadowColor, setPluginData } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, hasAbsoluteRenderBounds, hasChildren, hasFont, hasParent, hasSolidNonWhiteFills, hasSolidStrokes, hasSolidVisibleFills, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerExportable, isLayerNode, isLayerSprite, isShadowEffect, resolveExportChildren, resolveFigmaNodeId, resolveFillColor, resolveTextOutlineColor, resolveTextShadowColor, setPluginData } from "utilities/figma";
 import { tryFindFont } from "utilities/font";
 import { resolveGameObjectFigmaParentOptions } from "utilities/gameCollectionExport";
 import { isZeroVector, readableNumber, readableVector, vector4 } from "utilities/math";
@@ -83,7 +83,7 @@ export function inferGUIText(layer: TextNode) {
     ...inferredData,
     inferred: true,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
   const guiNodeData = { defoldGUINode: data };
   setPluginData(layer, guiNodeData);
@@ -128,7 +128,7 @@ export async function inferGUIBox(layer: BoxLayer) {
     ...inferredData,
     inferred: true,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
   const guiNodeData = { defoldGUINode: data };
   setPluginData(layer, guiNodeData);
@@ -768,7 +768,7 @@ function inferEmptyComponent(layer: BoxLayer) {
     ...inferredData,
     inferred: true,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
   const gameObjectData = { defoldGameObject: data };
   setPluginData(layer, gameObjectData);
@@ -805,7 +805,7 @@ async function inferSpriteComponent(layer: BoxLayer) {
     ...inferredData,
     inferred: true,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
   const gameObjectData = { defoldGameObject: data };
   setPluginData(layer, gameObjectData);
@@ -842,7 +842,7 @@ export function inferLabelComponent(layer: TextNode) {
     ...inferredData,
     inferred: true,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
   const gameObjectData = { defoldGameObject: data };
   setPluginData(layer, gameObjectData);

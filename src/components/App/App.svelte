@@ -1,13 +1,14 @@
 <script lang="ts">
+  import "styles/styles.css";
   import ClipboardHelper from "components/ClipboardHelper";
   import Controls from "components/Controls";
   import Pages from "components/Pages";
   import PluginSignals from "components/PluginSignals";
   import StateSignals from "components/StateSignals";
+  import Tooltip from "components/Tooltip";
   import config from "config/config.json";
   import selectionState from "state/selection";
   import uiState from "state/ui";
-  import "styles/styles.css";
   import { resolvePluginVersion } from "utilities/ui";
 
   export let mode: UIMode;
@@ -35,6 +36,7 @@
     <Pages />
   {/if}
   <ClipboardHelper />
+  <Tooltip />
 {/if}
 <PluginSignals />
 <StateSignals />

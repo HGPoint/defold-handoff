@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import { isLayerSkipped } from "utilities/data";
-import { getPluginData, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaSlice, isFigmaSlot, isLayerData, isLayerExportable, isLayerSpriteHolder } from "utilities/figma";
+import { getPluginData, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaSlice, isFigmaSlot, isLayerData, isLayerExportable, isLayerSpriteHolder, resolveFigmaNodeId } from "utilities/figma";
 import { exportGUIData, exportGUIPSDData, exportGUIResources, exportGUISpineData, extractGUIAtlasData } from "utilities/guiExport";
 import { postprocessGUIData, postProcessGUIPSDData, postProcessGUISpineAttachmentsData, postProcessGUISpineData, preprocessGUIData } from "utilities/guiProcessing";
 import { serializeGUIData, serializeGUISchemeData } from "utilities/guiSerialization";
@@ -206,7 +206,7 @@ export function getGUINodePluginData(layer: Exclude<ExportableLayer, SliceLayer>
     type,
     export_variants: exportVariants,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
 }
 

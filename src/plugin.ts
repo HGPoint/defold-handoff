@@ -355,13 +355,13 @@ function onLeftoversCleanedUp(removedCount: number): void {
   onScanFile();
 }
 
-function onSelectLayerById(layerId: string): void {
+function onSelectLayerById(layerId: FigmaNodeId): void {
   findLayerById(layerId)
     .then(onLayerFound)
     .catch(processError);
 }
 
-async function findLayerById(layerId: string): Promise<WithNull<SceneNode>> {
+async function findLayerById(layerId: FigmaNodeId): Promise<WithNull<SceneNode>> {
   const layer = await figma.getNodeByIdAsync(layerId);
   return layer && isFigmaSceneNode(layer) ? layer : null;
 }
@@ -411,7 +411,7 @@ function onGUINodeOverrideReset(): void {
   figma.notify("Setting reset to main component");
 }
 
-function onKeepNodeData(layerId: string, keep: "gui" | "gameObject"): void {
+function onKeepNodeData(layerId: FigmaNodeId, keep: "gui" | "gameObject"): void {
   findLayerById(layerId)
     .then(layer => onKeepNodeDataLayerFound(layer, keep))
     .catch(processError);
@@ -443,7 +443,7 @@ function onNodeDataKeptEverywhere(changedCount: number): void {
   onScanFile();
 }
 
-function onUnmarkAtlasById(layerId: string): void {
+function onUnmarkAtlasById(layerId: FigmaNodeId): void {
   findLayerById(layerId)
     .then(onUnmarkAtlasLayerFound)
     .catch(processError);

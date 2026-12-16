@@ -1,8 +1,11 @@
 <script lang="ts">
   import Button from "components/Button";
+  import PropertyLabel from "components/PropertyLabel";
+  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId } from "utilities/ui";
 
   export let label: string;
+  export let tip: WithNull<PropertyTipKey> = null;
   export let action: string;
   export let value: { id: string, name: string }[];
   export let disabled = false;
@@ -25,20 +28,15 @@
   function onRemoveClick(index: number) {
     removeValue(index);
   }
+
+  $: labelControlId = value[0] ? `${id}-0` : null;
 </script>
 
-{#if value[0]}
-  <label
-    class="widgetLabel"
-    for={`${id}-${value[0].id}`}>
-      {label}
-  </label>
-{:else}
-  <span
-    class="widgetLabel">
-    {label}
-  </span>
-{/if}
+<PropertyLabel
+  {id}
+  {label}
+  {tip}
+  controlId={labelControlId} />
 <div class="widgetTextSet">
   {#each value as setValue, index (setValue.id)}
     <div class="widgetTextSetItem">

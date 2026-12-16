@@ -17,7 +17,7 @@
         <span class="maintenanceItemName">{item.name}</span>
         <span class="maintenanceItemDetail">{item.detail} · {item.pageName}</span>
       </button>
-      {#each actions as action}
+      {#each actions as action (action.label)}
         <Button label={action.label} onClick={() => action.onAction(item)} />
       {/each}
     </li>

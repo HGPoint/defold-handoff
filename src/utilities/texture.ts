@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, isLayerExportable, isVisible, resolveExportChildren } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, isLayerExportable, isVisible, resolveExportChildren, resolveFigmaNodeId } from "utilities/figma";
 import { keepTextureAtlases } from "utilities/atlasExtractionPlan";
 import { generateAtlasPath } from "utilities/path";
 import { isTextExportedAsSprite, TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
@@ -31,16 +31,18 @@ export async function extractTextureData(data: TextureVariantPipelineData, textu
       textureData = { ...textureData, ...staticData };
     } else if (isFigmaSlice(layer) && shouldProcessSlice(layer)) {
       const { name: atlasName } = layer.parent ? layer.parent : layer;
-      if (shouldAppendDynamicTextureData(textureData[atlasName], layer.id)) {
-        textureData[atlasName].sprites.ids.push(layer.id);
+      const layerId = resolveFigmaNodeId(layer);
+      if (shouldAppendDynamicTextureData(textureData[atlasName], layerId)) {
+        textureData[atlasName].sprites.ids.push(layerId);
       } else {
         const dynamicData = processDynamicTextureData(layer, atlasName);
         textureData = { ...textureData, ...dynamicData };
       }
     } else if (isFigmaText(layer) && shouldProcessText(layer, textAsSprites, textSpriteDataKey)) {
       const atlasName = TEXT_SPRITES_ATLAS_NAME;
-      if (shouldAppendDynamicTextureData(textureData[atlasName], layer.id)) {
-        textureData[atlasName].sprites.ids.push(layer.id);
+      const layerId = resolveFigmaNodeId(layer);
+      if (shouldAppendDynamicTextureData(textureData[atlasName], layerId)) {
+        textureData[atlasName].sprites.ids.push(layerId);
       } else {
         const dynamicData = processDynamicTextureData(layer, atlasName);
         textureData = { ...textureData, ...dynamicData };
@@ -73,7 +75,7 @@ function shouldProcessText(layer: TextNode, textAsSprites: boolean, textSpriteDa
   return exportedAsSprite && isVisible(layer);
 }
 
-function shouldAppendDynamicTextureData(textureAtlasData: TextureAtlasData, id: string): textureAtlasData is TextureDynamicAtlasData {
+function shouldAppendDynamicTextureData(textureAtlasData: TextureAtlasData, id: FigmaNodeId): textureAtlasData is TextureDynamicAtlasData {
   return textureAtlasData && "sprites" in textureAtlasData && !textureAtlasData.sprites.ids.includes(id);
 }
 
@@ -85,12 +87,13 @@ function shouldAppendDynamicTextureData(textureAtlasData: TextureAtlasData, id: 
  */
 function processDynamicTextureData(layer: SliceNode | TextNode, atlasName: string): TextureResourceData {
   const path = generateAtlasPath(atlasName);
+  const layerId = resolveFigmaNodeId(layer);
   return {
     [atlasName]: {
       path,
       sprites: {
         atlasName,
-        ids: [layer.id],
+        ids: [layerId],
       }
     }
   };
@@ -123,7 +126,8 @@ function generateSingleAtlasTextureData(atlas: ComponentSetNode, sectionData: Wi
   const atlasData = getPluginData(atlas, "defoldAtlas");
   const extension = resolveExtension(atlasData, sectionData);
   const ignore = resolveIgnore(atlasData, sectionData, textAsSprites);
-  return generateStaticTextureData(atlas.name, atlas.id, ignore, extension);
+  const atlasId = resolveFigmaNodeId(atlas);
+  return generateStaticTextureData(atlas.name, atlasId, ignore, extension);
 }
 
 /**
@@ -154,7 +158,8 @@ function generateBundledSectionTextureData(section: SectionNode, sectionData: Pl
 function generateCombinedSectionTextureData(section: SectionNode, sectionData: PluginSectionData, textAsSprites: boolean): TextureResourceData {
   const extension = resolveExtension(null, sectionData);
   const ignore = resolveIgnore(null, sectionData, textAsSprites);
-  return generateStaticTextureData(sectionData.jumbo, section.id, ignore, extension);
+  const sectionId = resolveFigmaNodeId(section);
+  return generateStaticTextureData(sectionData.jumbo, sectionId, ignore, extension);
 }
 
 /**
@@ -185,7 +190,7 @@ function updateStaticTextureData(atlas: ComponentSetNode, textAsSprites: boolean
  * @param textAsSprites - Whether text layers are exported as sprites.
  * @returns The texture data of the atlases found.
  */
-export async function generateAtlasesTextureData(atlasIds: string[], textAsSprites: boolean = false): Promise<TextureResourceData> {
+export async function generateAtlasesTextureData(atlasIds: FigmaNodeId[], textAsSprites: boolean = false): Promise<TextureResourceData> {
   let textureData: TextureResourceData = {};
   for (const atlasId of atlasIds) {
     const atlas = await figma.getNodeByIdAsync(atlasId);
@@ -211,7 +216,7 @@ function resolveIgnore(atlas: WithNull<PluginAtlasData>, section: WithNull<Plugi
  * @param layer - The atlas to generate texture data for.
  * @returns The generated texture data.
  */
-function generateStaticTextureData(atlasName: string, id: string, ignore: boolean, extension?: string): TextureResourceData {
+function generateStaticTextureData(atlasName: string, id: FigmaNodeId, ignore: boolean, extension?: string): TextureResourceData {
   const path = generateAtlasPath(atlasName, extension);
   return {
     [atlasName]: {

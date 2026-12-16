@@ -1,3 +1,5 @@
+type ResourcePath = Brand<string, "ResourcePath">
+
 type SpriteResourceData = string[]
 
 type ResourceVariantPipelineData = {
@@ -10,25 +12,25 @@ type TextureResourceData = Record<string, TextureAtlasData>
 type TextureAtlasData = TextureStaticAtlasData | TextureDynamicAtlasData
 
 type TextureStaticAtlasData = {
-  id: string,
-  path: string,
+  id: FigmaNodeId,
+  path: ResourcePath,
   ignore: boolean,
 }
 
 type TextureDynamicAtlasData = {
   sprites: TextureDynamicAtlasSpritesData,
-  path: string,
+  path: ResourcePath,
 }
 
 type TextureDynamicAtlasSpritesData = {
   atlasName: string,
-  ids: string[],
+  ids: FigmaNodeId[],
 }
 
 type TextureVariantPipelineData = ResourceVariantPipelineData & {
   textAsSprites: boolean,
   textSpriteDataKey: "defoldGUINode" | "defoldGameObject",
-  atlasIds?: string[],
+  atlasIds?: FigmaNodeId[],
 }
 
 type FontData = Record<string, string>

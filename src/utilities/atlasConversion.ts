@@ -19,7 +19,7 @@ export function convertAtlasData(): AtlasDefoldData {
 }
 
 /**
- * Converts the sprite to a Defold-like data. 
+ * Converts the sprite to a Defold-like data.
  * @returns Converted sprite data.
  */
 export function convertSpriteData(): SpriteDefoldData {
@@ -36,7 +36,7 @@ export function convertSpriteData(): SpriteDefoldData {
  * @returns The sprite export name.
  */
 export function convertSpriteName(layer: SceneNode): string {
-  let spriteName = "";
+  let spriteName: string;
   if (isFigmaText(layer)) {
     spriteName = convertTextSpriteName(layer);
   } else if (isFigmaComponent(layer)) {
@@ -55,7 +55,7 @@ function convertComponentSpriteName(layer: ComponentNode) {
 
 function convertTextSpriteName(layer: TextNode) {
   const suffix = layer.characters
-    .replace(/[<>:"/\\|?*]/g, '')
+    .replace(/[<>:"/\\|?*]/g, "")
     .substring(0, 25)
     .trim()
     .replace(/\s+/g, "-");

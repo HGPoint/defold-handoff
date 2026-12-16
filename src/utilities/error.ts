@@ -21,7 +21,7 @@ export function processError(error: Error) {
  * @returns The deciphered error message.
  */
 function decipherError(error: Error): string {
-  if (error.message === 'in get_variantProperties: Component set for node has existing errors') {
+  if (error.message === "in get_variantProperties: Component set for node has existing errors") {
     if (error.stack?.includes("at resolveAtlasTexture")) {
       return "Atlas has some errors, probably duplicate sprite names";
     }

@@ -4,7 +4,7 @@ type GUIPackOptions = {
   collapseTemplates: boolean,
   skipTargetScale?: boolean,
   skipTemplateFiles?: boolean,
-  textureAtlasIds?: string[],
+  textureAtlasIds?: FigmaNodeId[],
 }
 
 type BundleExportOptions = {

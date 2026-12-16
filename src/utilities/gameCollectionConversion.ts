@@ -8,7 +8,7 @@ import { convertSpriteName } from "utilities/atlasConversion";
 import { generateContextData } from "utilities/context";
 import { isLayerSkippable } from "utilities/data";
 import { injectEmptyComponentDefaults, injectGameCollectionDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
-import { getPluginData, hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, resolveExportChildren } from "utilities/figma";
+import { getPluginData, hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, resolveExportChildren, resolveFigmaNodeId } from "utilities/figma";
 import { calculateGameObjectDepth, isGameObjectEmptyType, resolveFigmaLayerIndex, resolveGameCollectionName, resolveGameObjectDepthLayer, resolveGameObjectPluginData, resolveGameObjectZCoordinate } from "utilities/gameCollection";
 import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferSpriteComponentSprite, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking } from "utilities/inference";
 import { readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
@@ -53,7 +53,7 @@ export async function convertEmptyComponentData(layer: BoxLayer, options: GameOb
     ...data,
     id,
     children,
-    figma_node_id: layer.id,
+    figma_node_id: resolveFigmaNodeId(layer),
     figma_node_type: layer.type,
     figma_children: figmaChildren,
     ...specialProperties,
@@ -86,7 +86,7 @@ export async function convertSpriteComponentData(layer: BoxLayer | SliceLayer, o
     ...data,
     id,
     type,
-    figma_node_id: layer.id,
+    figma_node_id: resolveFigmaNodeId(layer),
     figma_node_type: layer.type,
     ...specialProperties,
     ...parent,
@@ -118,7 +118,7 @@ export function convertTextSpriteComponentData(layer: TextLayer, options: GameOb
     ...data,
     id,
     type,
-    figma_node_id: layer.id,
+    figma_node_id: resolveFigmaNodeId(layer),
     figma_node_type: layer.type,
     ...specialProperties,
     ...parent,
@@ -156,7 +156,7 @@ export async function convertLabelComponentData(layer: TextLayer, options: GameO
     id,
     type,
     text,
-    figma_node_id: layer.id,
+    figma_node_id: resolveFigmaNodeId(layer),
     figma_node_type: layer.type,
     ...specialProperties,
     ...parent,
@@ -176,7 +176,7 @@ export async function convertLabelComponentData(layer: TextLayer, options: GameO
 async function convertEmptyComponentChildren(layer: BoxLayer) {
   if (hasChildren(layer)) {
     const children: string[] = [];
-    const figmaChildren: string[] = [];
+    const figmaChildren: FigmaNodeId[] = [];
     for (const child of resolveExportChildren(layer)) {
       if ((isFigmaBox(child) && !isSlice9PlaceholderLayer(child) && !isFigmaSlice(child)) || isFigmaText(child)) {
         const type = await inferGameObjectType(child);
@@ -184,7 +184,8 @@ async function convertEmptyComponentChildren(layer: BoxLayer) {
         if (isGameObjectEmptyType(type)) {
           if (!childData || !isLayerSkippable(child, childData)) {
             children.push(child.name);
-            figmaChildren.push(child.id);
+            const figmaChildId = resolveFigmaNodeId(child);
+            figmaChildren.push(figmaChildId);
           }
         }
       }
@@ -453,7 +454,7 @@ function convertGameObjectSpecialProperties(layer: ExportableLayer, type: GameOb
     inferred: !!pluginData?.inferred,
     implied_game_object: !!pluginData?.implied_game_object || fallbackImpliedGameObject,
     exportable_layer: layer,
-    exportable_layer_id: layer.id,
+    exportable_layer_id: resolveFigmaNodeId(layer),
     exportable_layer_name: layer.name,
   };
 }

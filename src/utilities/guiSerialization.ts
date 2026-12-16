@@ -8,7 +8,7 @@ import { propertySerializer, serializeProperty, serializeVector4Property } from 
 import { indentLines } from "utilities/defold";
 import { isGUIReplacedBySpine, isGUIReplacedByTemplate, isGUITemplateType } from "utilities/gui";
 import { areVectorsEqual, isVector4, vector4 } from "utilities/math";
-import { generateTemplatePath } from "utilities/path";
+import { generateTemplatePath, toResourcePath } from "utilities/path";
 import { extractScheme } from "utilities/scheme";
 import { resolveTextForm } from "utilities/text";
 
@@ -546,14 +546,16 @@ function isPropertyReplaceTemplate(key: keyof GUINodeData, value: GUINodeData[ke
 
 
 function serializeTemplateProperty(guiNodeData: GUINodeData) {
-  const templatePath = generateTemplatePath(guiNodeData.template_path, guiNodeData.template_name);
+  const templateDirectoryPath = toResourcePath(guiNodeData.template_path);
+  const templatePath = generateTemplatePath(templateDirectoryPath, guiNodeData.template_name);
   const template = `template: "${templatePath}"\n`;
   return template;
 }
 
 function serializeReplacementTemplateProperty(guiNodeData: GUINodeData) {
   const { replace_template_path: path, replace_template_name: name } = guiNodeData;
-  const templatePath = generateTemplatePath(path, name);
+  const templateDirectoryPath = toResourcePath(path);
+  const templatePath = generateTemplatePath(templateDirectoryPath, name);
   const template = `template: "${templatePath}"\n`;
   return template;
 }

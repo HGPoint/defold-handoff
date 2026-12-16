@@ -1,3 +1,5 @@
+type FigmaNodeId = Brand<string, "FigmaNodeId">
+
 type DataLayer = BoxLayer | TextLayer | RectangleNode | ComponentSetNode | SectionNode | DocumentNode
 
 type ExportableLayer = BoxLayer | TextLayer | RectangleNode | SliceLayer
@@ -15,7 +17,7 @@ type SliceLayer = SliceNode
 type SlotLayer = SlotNode
 
 type FigmaNodeIdentityData = {
-  figma_node_id: string,
+  figma_node_id: FigmaNodeId,
   figma_node_type: NodeType,
 }
 
@@ -27,7 +29,7 @@ type FigmaLayerGeometryData = {
 type ExportableLayerData = {
   exportable_layer: ExportableLayer,
   exportable_layer_name: string,
-  exportable_layer_id: string,
+  exportable_layer_id: FigmaNodeId,
 }
 
 type PixelImage = {
@@ -37,7 +39,7 @@ type PixelImage = {
 }
 
 type Slice9TrimSourceData = {
-  layerId: string,
+  layerId: FigmaNodeId,
   layerName: string,
   image: Uint8Array,
   scale: number,
@@ -46,7 +48,7 @@ type Slice9TrimSourceData = {
 }
 
 type Slice9TrimResultData = {
-  layerId: string,
+  layerId: FigmaNodeId,
   image: Uint8Array,
   scale: number,
   size: Vector4,

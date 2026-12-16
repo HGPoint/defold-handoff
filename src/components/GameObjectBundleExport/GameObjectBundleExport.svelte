@@ -1,7 +1,6 @@
 <script lang="ts">
   import Button from "components/Button";
   import Properties from "components/Properties";
-  import PropertyTip from "components/PropertyTip";
   import ToggleProperty from "components/ToggleProperty";
   import config from "config/config.json";
   import uiState from "state/ui";
@@ -22,16 +21,8 @@
 
 <Properties title="Bundle Export" collapseKey="bundleExportCollapsed">
   <ToggleProperty label="Include Atlases" bind:value={options.includeAtlases} />
-  <ToggleProperty label="Used Sprites Only" bind:value={options.usedSpritesOnly} disabled={!options.includeAtlases}>
-    <PropertyTip>
-      Each atlas holds only the sprites the exported layers use.
-    </PropertyTip>
-  </ToggleProperty>
-  <ToggleProperty label="Vectors as Sprites" bind:value={options.vectorsAsSprites}>
-    <PropertyTip>
-      A single atlas is generated for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. The Figma file is not changed.
-    </PropertyTip>
-  </ToggleProperty>
+  <ToggleProperty label="Used Sprites Only" bind:value={options.usedSpritesOnly} disabled={!options.includeAtlases} tip="bundleExport.usedSpritesOnly" />
+  <ToggleProperty label="Vectors as Sprites" bind:value={options.vectorsAsSprites} tip="bundleExport.vectorsAsSprites" />
   <div class="propertiesButtonRow">
     <Button label="Export Bundle" onClick={onExportBundleClick} />
   </div>

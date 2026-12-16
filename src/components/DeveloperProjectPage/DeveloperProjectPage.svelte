@@ -4,7 +4,6 @@
   import NumberProperty from "components/NumberProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
-  import PropertyTip from "components/PropertyTip";
   import TextProperty from "components/TextProperty";
   import TextSetProperty from "components/TextSetProperty";
   import ToggleProperty from "components/ToggleProperty";
@@ -46,17 +45,9 @@
 {#if project}
   <Page>  
     <Properties title="Screen">
-      <DimensionsProperty label="Screen Size" bind:value={project.screenSize}>
-        <PropertyTip>
-          The Defold display size, at the target scale.
-        </PropertyTip>
-      </DimensionsProperty>
+      <DimensionsProperty label="Screen Size" bind:value={project.screenSize} tip="project.screenSize" />
       <NumberProperty label="Design Scale" bind:value={project.designScale} />
-      <NumberProperty label="Target Scale" bind:value={project.targetScale}>
-        <PropertyTip>
-          Exported positions and sizes are multiplied by Target Scale / Design Scale. Atlas images keep their design size.
-        </PropertyTip>
-      </NumberProperty>
+      <NumberProperty label="Target Scale" bind:value={project.targetScale} tip="project.targetScale" />
       <InfoProperty label="Export Ratio" value={formatExportRatio(project)} />
     </Properties>
     <Properties title="Folders">
@@ -72,11 +63,7 @@
       <TextSetProperty label="Font Families" action="Add Font" bind:value={project.fontFamilies} />
     </Properties>
     <Properties title="Options">
-      <TextProperty label="Skip Prefix" bind:value={project.autoskip}>
-        <PropertyTip>
-          Layers whose names start with this text are left out of the export; their children are kept.
-        </PropertyTip>
-      </TextProperty>
+      <TextProperty label="Skip Prefix" bind:value={project.autoskip} tip="project.skipPrefix" />
       <ToggleProperty label="Omit Defaults" bind:value={project.omitDefaultValues} />
     </Properties>
   </Page>

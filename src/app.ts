@@ -8,8 +8,9 @@ declare global {
 }
 
 import App from "components/App/App.svelte";
+import { mount } from "svelte";
 
 const target = document.getElementById("root");
-const app = target ? new App({ target, props: { mode: defoldHandoffUIMode } }) : null;
+const app = target ? mount(App, { target, props: { mode: defoldHandoffUIMode } }) : null;
 
 export default app;

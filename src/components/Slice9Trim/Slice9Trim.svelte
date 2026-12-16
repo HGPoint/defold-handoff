@@ -3,7 +3,6 @@
   import InfoProperty from "components/InfoProperty";
   import NumberProperty from "components/NumberProperty";
   import Properties from "components/Properties";
-  import PropertyTip from "components/PropertyTip";
   import SidesProperty from "components/SidesProperty";
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
@@ -111,21 +110,9 @@
 
 <Properties title="Slice 9 Trim" collapseKey="slice9TrimCollapsed">
   {#if source && image}
-    <SidesProperty label="Borders" bind:value={borders}>
-      <PropertyTip>
-        The parts kept as they are: corners and edges. Filled in from the layer's Slice 9, or detected.
-      </PropertyTip>
-    </SidesProperty>
-    <ToggleProperty label="Cut Horizontally" bind:value={cutHorizontally}>
-      <PropertyTip>
-        Removes the middle columns, so the copy gets narrower. Turn off to keep the full width.
-      </PropertyTip>
-    </ToggleProperty>
-    <ToggleProperty label="Cut Vertically" bind:value={cutVertically}>
-      <PropertyTip>
-        Removes the middle rows, so the copy gets shorter. Turn off to keep the full height.
-      </PropertyTip>
-    </ToggleProperty>
+    <SidesProperty label="Borders" bind:value={borders} tip="slice9Trim.borders" />
+    <ToggleProperty label="Cut Horizontally" bind:value={cutHorizontally} tip="slice9Trim.cutHorizontally" />
+    <ToggleProperty label="Cut Vertically" bind:value={cutVertically} tip="slice9Trim.cutVertically" />
     <NumberProperty label="Middle Size" bind:value={middleSize} />
     <div class="propertiesButtonRow">
       <Button label="Detect Borders" onClick={onDetectClick} />

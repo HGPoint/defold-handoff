@@ -1,4 +1,5 @@
 import config from "config/config.json";
+import { toFigmaNodeId } from "utilities/figma";
 import { applyComponentGUINodeSettings, hasGUINodeDataOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, resolveGUINodeOverriddenKeys, resolveGUINodeOverridesDataKey } from "utilities/guiOverrides";
 import { vector4 } from "utilities/math";
 import { copyOverrideValue, formatOverrideValue } from "utilities/ui";
@@ -10,7 +11,7 @@ function createGUINodeData(overrides: Partial<PluginGUINodeData> = {}): PluginGU
     ...config.guiNodeDefaultSpecialValues,
     id: "button",
     type: "TYPE_BOX",
-    figma_node_id: "1:1",
+    figma_node_id: toFigmaNodeId("1:1"),
     figma_node_type: "COMPONENT",
     ...overrides,
   };
@@ -48,7 +49,7 @@ describe("GUI node overrides", () => {
 
   it("should ignore identity properties", () => {
     const original = createGUINodeData();
-    const instance = createGUINodeData({ id: "button_copy", figma_node_id: "2:2", figma_node_type: "INSTANCE" });
+    const instance = createGUINodeData({ id: "button_copy", figma_node_id: toFigmaNodeId("2:2"), figma_node_type: "INSTANCE" });
     expect(hasGUINodeDataOverrides(instance, original)).toBe(false);
   });
 

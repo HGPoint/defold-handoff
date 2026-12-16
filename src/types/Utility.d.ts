@@ -1,3 +1,7 @@
+declare const typeBrand: unique symbol;
+
+type Brand<TValue, TName extends string> = TValue & { readonly [typeBrand]: TName }
+
 type WithNull<T> = T | null
 
 type WithOptional<TData, TKey extends keyof TData> = Omit<TData, TKey> & Partial<Pick<TData, TKey>>

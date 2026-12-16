@@ -8,10 +8,10 @@ import { PROJECT_CONFIG } from "handoff/project";
 import { resolveBaseColor, splitColor } from "utilities/color";
 import { generateContextData } from "utilities/context";
 import { injectGUIDefaults, injectGUINodeDefaults } from "utilities/defaults";
-import { getPluginData } from "utilities/figma";
+import { getPluginData, resolveFigmaNodeId } from "utilities/figma";
 import { inferBackgroundColor, inferClippingVisible, inferColor, inferFigmaPosition, inferFigmaSize, inferFont, inferGUIBoxTexture, inferGUIBoxVisible, inferGUINodeType, inferGUITextSizeMode, inferGUITextVisible, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking, resolveGUITextSpriteNodeImpliedSprite } from "utilities/inference";
 import { divideVectorByValue, multiplyVectorByValue, readableNumber, readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
-import { generateScriptPath } from "utilities/path";
+import { generateScriptPath, toResourcePath } from "utilities/path";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { calculateGUITextNodeScale } from "utilities/text";
 
@@ -88,7 +88,7 @@ export function convertImpliedBoxGUINodeData(layer: RectangleNode, options: GUIN
     ...visuals,
     size_mode: sizeMode,
     exportable_layer: layer,
-    exportable_layer_id: layer.id,
+    exportable_layer_id: resolveFigmaNodeId(layer),
     exportable_layer_name: layer.name,
   };
 }
@@ -182,7 +182,8 @@ function convertGUINodeParent(options: GUINodeDataExportOptions, pluginData?: Wi
  */
 function resolveGUIScript(pluginData?: WithNull<PluginGUINodeData>) {
   if (pluginData?.script) {
-    return generateScriptPath(pluginData.script_path, pluginData.script_name);
+    const scriptPath = toResourcePath(pluginData.script_path);
+    return generateScriptPath(scriptPath, pluginData.script_name);
   }
   return config.guiDefaultValues.script;
 }
@@ -617,10 +618,10 @@ function convertGUINodeSpecialProperties(layer: ExportableLayer | RectangleNode,
     wrapper_padding: pluginData?.wrapper_padding || vector4(0),
     exclude: !!pluginData?.exclude,
     inferred: !!pluginData?.inferred,
-    figma_node_id: layer.id,
+    figma_node_id: resolveFigmaNodeId(layer),
     figma_node_type: layer.type,
     exportable_layer: layer,
-    exportable_layer_id: layer.id,
+    exportable_layer_id: resolveFigmaNodeId(layer),
     exportable_layer_name: layer.name,
     export_variants: pluginData?.export_variants || "",
   };

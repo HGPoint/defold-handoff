@@ -9,7 +9,6 @@
   import OptionsProperty from "components/OptionsProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
-  import PropertyTip from "components/PropertyTip";
   import ScaleProperty from "components/ScaleProperty";
   import SidesProperty from "components/SidesProperty";
   import Slice9Editor from "components/Slice9Editor";
@@ -107,11 +106,7 @@
         <NumberProperty label="Depth Layer" bind:value={gameObject.depth_layer} min={Number.MIN_SAFE_INTEGER} />
         <ToggleProperty label="Auto Depth" bind:value={gameObject.arrange_depth} />
         {#if gameObject.arrange_depth}
-          <TextProperty label="Depth Formula" bind:value={gameObject.depth_axis}>
-            <PropertyTip>
-              Formula for the object's depth. You can use x, y, z, layer and index (the layer's position in its parent). Example: <code>layer*10+y*0.001</code>
-            </PropertyTip>
-          </TextProperty>
+          <TextProperty label="Depth Formula" bind:value={gameObject.depth_axis} tip="gameObject.depthFormula" />
         {/if}
         <TextProperty label="Save to Folder" bind:value={gameObject.path} />
       {/if}

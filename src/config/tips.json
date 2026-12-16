@@ -1,0 +1,43 @@
+{
+  "project.screenSize": {
+    "text": "The Defold display size, at the target scale."
+  },
+  "project.targetScale": {
+    "text": "Exported positions and sizes are multiplied by Target Scale / Design Scale. Atlas images keep their design size."
+  },
+  "project.skipPrefix": {
+    "text": "Layers whose names start with this text are left out of the export; their children are kept."
+  },
+  "guiNode.exportVariants": {
+    "text": "Other variants of this component to export too, as comma-separated pairs (nested instances included).",
+    "example": "Status=Multiple,Status=Disabled"
+  },
+  "gameObject.depthFormula": {
+    "text": "Formula for the object's depth. You can use x, y, z, layer and index (the layer's position in its parent).",
+    "example": "layer*10+y*0.001"
+  },
+  "atlas.leaveOutOfBundles": {
+    "text": "The atlas is not exported with bundles or used-atlas exports. Use it for atlases the game already has."
+  },
+  "bundleExport.usedSpritesOnly": {
+    "text": "Each atlas holds only the sprites the exported layers use."
+  },
+  "bundleExport.vectorsAsSprites": {
+    "text": "A single atlas is generated for this export: every shown sprite moves to it, and vectors, shapes, image rectangles and frame backgrounds become its sprites. The Figma file is not changed."
+  },
+  "bundleExport.inlineTemplates": {
+    "text": "Templates are exported as part of each GUI instead of as separate template files."
+  },
+  "bundleExport.writeTemplateFiles": {
+    "text": "Off: template nodes only reference template files the game already has."
+  },
+  "slice9Trim.borders": {
+    "text": "The parts kept as they are: corners and edges. Filled in from the layer's Slice 9, or detected."
+  },
+  "slice9Trim.cutHorizontally": {
+    "text": "Removes the middle columns, so the copy gets narrower. Turn off to keep the full width."
+  },
+  "slice9Trim.cutVertically": {
+    "text": "Removes the middle rows, so the copy gets shorter. Turn off to keep the full height."
+  }
+}

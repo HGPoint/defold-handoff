@@ -11,7 +11,7 @@
 
 import config from "config/config.json";
 import { omitNullProperties } from "utilities/objectProperties";
-import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaRemoved, isFigmaSceneNode, isLayerSprite, removePluginData, setPluginData } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaRemoved, isFigmaSceneNode, isLayerSprite, removePluginData, setPluginData, toFigmaNodeId } from "utilities/figma";
 
 const GUI_NODE_OVERRIDES_DATA_KEY_PREFIX = "defoldGUINodeOverride-";
 
@@ -76,8 +76,10 @@ export function resolveGUINodeOverridesDataKey(id: string): PluginGUINodeDataOve
  * @param key - The key to parse the layer ID from.
  * @returns The parsed layer ID.
  */
-export function parseLayerIDFromGUINodeOverridesDataKey(key: PluginGUINodeDataOverrideKey): string {
-  return key.slice(GUI_NODE_OVERRIDES_DATA_KEY_PREFIX.length);
+export function parseLayerIDFromGUINodeOverridesDataKey(key: PluginGUINodeDataOverrideKey): FigmaNodeId {
+  const id = key.slice(GUI_NODE_OVERRIDES_DATA_KEY_PREFIX.length);
+  const layerId = toFigmaNodeId(id);
+  return layerId;
 }
 
 /**

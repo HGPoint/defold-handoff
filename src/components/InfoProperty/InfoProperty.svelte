@@ -1,17 +1,19 @@
 <script lang="ts">
+  import PropertyLabel from "components/PropertyLabel";
+  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId } from "utilities/ui";
 
   export let label: string;
+  export let tip: WithNull<PropertyTipKey> = null;
   export let value: string | number;
 
   const id = generateRandomId();
 </script>
 
-<label
-  class="widgetLabel"
-  for={id}>
-    {label}
-</label>
+<PropertyLabel
+  {id}
+  {label}
+  {tip} />
 <div class="widgetContainer">
   <input
     class="widgetInput"

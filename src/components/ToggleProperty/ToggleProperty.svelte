@@ -1,8 +1,11 @@
 <script lang="ts">
   import Override from "components/Override";
+  import PropertyLabel from "components/PropertyLabel";
+  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId, isValueOverridden } from "utilities/ui";
 
   export let label: string;
+  export let tip: WithNull<PropertyTipKey> = null;
   export let value: WithNull<boolean>;
   export let originalValue: WithNull<boolean> = null;
   export let disabled: WithNull<boolean> = false;
@@ -10,12 +13,11 @@
   const id = generateRandomId();
 </script>
 
-<label
-  class="widgetLabel"
-  class:widgetLabel-is-overridden={isValueOverridden(value, originalValue)}
-  for={id}>
-    {label}
-</label>
+<PropertyLabel
+  {id}
+  {label}
+  {tip}
+  isOverridden={isValueOverridden(value, originalValue)} />
 <div class="widgetContainer">
   <input
     class="widgetCheckbox"
@@ -27,4 +29,3 @@
     {disabled} />
   <Override bind:value={value} {originalValue} />
 </div>
-<slot />

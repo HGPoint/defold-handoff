@@ -4,7 +4,7 @@ type UIData = {
   mode: UIMode,
   collapsed: boolean,
   resetScroll: boolean,
-  slice9EditorShown?: boolean,
+  slice9EditorShown: boolean,
   bundleExportOptions?: BundleExportOptions,
   bundleExportCollapsed?: boolean,
   slice9TrimCollapsed?: boolean,
@@ -49,8 +49,9 @@ type UIData = {
   spritesExportPropertiesCollapsed?: boolean,
   spritesToolsCollapsed?: boolean,
 };
+
 type MaintenanceNodeRecord = {
-  id: string,
+  id: FigmaNodeId,
   name: string,
   pageName: string,
   keys: string[],
@@ -61,8 +62,12 @@ type MaintenanceNodeRecord = {
   atlasInstanceCount: number,
 }
 
+type UICollapseKey = {
+  [Key in keyof UIData]: Key extends `${string}Collapsed` ? Key : never
+}[keyof UIData]
+
 type MaintenanceItemUIData = {
-  id: string,
+  id: FigmaNodeId,
   name: string,
   pageName: string,
   detail: string,
@@ -97,7 +102,7 @@ type OverrideEntryUIData = {
 }
 
 type LayerInspectionUIData = {
-  id: string,
+  id: FigmaNodeId,
   name: string,
   type: string,
   selectedCount: number,
@@ -108,7 +113,7 @@ type LayerInspectionUIData = {
 }
 
 type MaintenanceTargetData = {
-  layerId?: string,
+  layerId?: FigmaNodeId,
   key?: string,
   keep?: "gui" | "gameObject",
 }

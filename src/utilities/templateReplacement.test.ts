@@ -1,4 +1,5 @@
 import config from "config/config.json";
+import { toFigmaNodeId } from "utilities/figma";
 import { canSwitchTemplateToReplacement, formatTemplateExportTime, formatTemplatesWrittenMessage, mirrorTemplateReplacement, resolveBundleGUIPackOptions, switchTemplateToReplacement } from "utilities/templateReplacement";
 import { describe, expect, it } from "vitest";
 
@@ -8,7 +9,7 @@ function createData(overrides: Partial<PluginGUINodeData> = {}): PluginGUINodeDa
     ...config.guiNodeDefaultSpecialValues,
     id: "button",
     type: "TYPE_BOX",
-    figma_node_id: "1:1",
+    figma_node_id: toFigmaNodeId("1:1"),
     figma_node_type: "COMPONENT",
     ...overrides,
   } as PluginGUINodeData;

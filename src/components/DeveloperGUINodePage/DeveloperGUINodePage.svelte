@@ -8,7 +8,6 @@
   import OptionsProperty from "components/OptionsProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
-  import PropertyTip from "components/PropertyTip";
   import ScaleProperty from "components/ScaleProperty";
   import SidesProperty from "components/SidesProperty";
   import Slice9Editor from "components/Slice9Editor";
@@ -123,11 +122,7 @@
       <ToggleProperty label="Don't Export" bind:value={guiNode.exclude} originalValue={originalValues?.exclude} />
       {#if !guiNode.exclude}
         <ToggleProperty label="On Screen" bind:value={guiNode.screen} originalValue={originalValues?.screen} />
-        <TextProperty label="Also Export Variants" bind:value={guiNode.export_variants} originalValue={originalValues?.export_variants}>
-          <PropertyTip>
-            Other variants of this component to export too, as comma-separated pairs (nested instances included). Example: <code>Status=Multiple,Status=Disabled</code>
-          </PropertyTip>
-        </TextProperty>
+        <TextProperty label="Also Export Variants" bind:value={guiNode.export_variants} originalValue={originalValues?.export_variants} tip="guiNode.exportVariants" />
         <ToggleProperty label="Skip Node, Keep Children" bind:value={guiNode.skip} originalValue={originalValues?.skip} />
         <ToggleProperty label="Keep as Separate Node" bind:value={guiNode.fixed} originalValue={originalValues?.fixed} />
         <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={guiNode.cloneable} originalValue={originalValues?.cloneable} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />

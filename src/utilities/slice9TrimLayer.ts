@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaSceneNode, isLayerData, setPluginData } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaSceneNode, isLayerData, resolveFigmaNodeId, setPluginData } from "utilities/figma";
 import { vector4 } from "utilities/math";
 
 const TRIM_RENDER_SCALE = 2;
@@ -47,7 +47,8 @@ export async function extractSlice9TrimSource(layer: SceneNode): Promise<Slice9T
   layer.visible = visible;
   const borders = readExistingSlice9(layer);
   const size = vector4(layer.width, layer.height, 0, 0);
-  return { layerId: layer.id, layerName: layer.name, image, scale: TRIM_RENDER_SCALE, size, borders };
+  const layerId = resolveFigmaNodeId(layer);
+  return { layerId, layerName: layer.name, image, scale: TRIM_RENDER_SCALE, size, borders };
 }
 
 /**

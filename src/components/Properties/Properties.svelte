@@ -2,7 +2,7 @@
   import uiState from "state/ui";
 
   export let title = "Properties";
-  export let collapseKey: keyof Omit<UIData, "mode" | "collapsed"> | undefined = undefined;
+  export let collapseKey: UICollapseKey | undefined = undefined;
 
   function onCollapseClick() {
     if (collapseKey) {

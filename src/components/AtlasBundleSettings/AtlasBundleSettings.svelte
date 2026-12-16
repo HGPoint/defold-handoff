@@ -1,5 +1,4 @@
 <script lang="ts">
-  import PropertyTip from "components/PropertyTip";
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
   import { postMessageToPlugin } from "utilities/ui";
@@ -32,9 +31,5 @@
 </script>
 
 {#if atlas}
-  <ToggleProperty label="Leave Out of Bundles" bind:value={atlas.ignore}>
-    <PropertyTip>
-      The atlas is not exported with bundles or used-atlas exports. Use it for atlases the game already has.
-    </PropertyTip>
-  </ToggleProperty>
+  <ToggleProperty label="Leave Out of Bundles" bind:value={atlas.ignore} tip="atlas.leaveOutOfBundles" />
 {/if}

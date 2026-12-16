@@ -16,7 +16,7 @@ export default function evaluateExpression(expression: string): WithNull<number>
   let result: WithNull<number>;
   try {
     result = mexp.eval(expression);
-  } catch (error) {
+  } catch {
     result = null;
   }
   return result;

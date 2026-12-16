@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import evaluateExpression from "utilities/evaluation";
-import { getPluginData, isFigmaComponent, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isLayerExportable, isLayerSpriteHolder } from "utilities/figma";
+import { getPluginData, isFigmaComponent, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isLayerExportable, isLayerSpriteHolder, resolveFigmaNodeId } from "utilities/figma";
 import { exportGameCollectionData, exportGameCollectionResources, extractGameCollectionAtlasData } from "utilities/gameCollectionExport";
 import { postprocessGameCollectionData, preprocessGameCollectionData } from "utilities/gameCollectionProcessing";
 import { serializeGameCollectionData } from "utilities/gameCollectionSerialization";
@@ -30,11 +30,11 @@ export const GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE: TransformPipeline<Exporta
 };
 
 export const GAME_OBJECT_UPDATE_PIPELINE: UpdatePipeline<PluginGameObjectData> = {
-    ensureLayer: ensureGameObjectLayer,
-    extractOriginalData: extractGameObjectOriginalData,
-    beforeUpdate: preprocessGameObjectData,
-    update: updateGameObjectData,
-    afterUpdate: updateGameObjectLayer,
+  ensureLayer: ensureGameObjectLayer,
+  extractOriginalData: extractGameObjectOriginalData,
+  beforeUpdate: preprocessGameObjectData,
+  update: updateGameObjectData,
+  afterUpdate: updateGameObjectLayer,
 };
 
 /**
@@ -80,7 +80,7 @@ export async function getGameObjectPluginData(layer: Exclude<ExportableLayer, Sl
     id,
     type,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
 }
 
@@ -138,7 +138,7 @@ export function resolveGameObjectNamePrefix(shouldSkip: boolean, options: GameOb
  * @param parentOptions - The parent game object data export options.
  * @param parentGameObjectData - The parent game object data.
  * @returns The resolved game object forced name.
- */ 
+ */
 export async function resolveGameObjectForcedName(layer: ExportableLayer, parentOptions: GameObjectDataExportOptions, parentGameObjectData: GameObjectData): Promise<string | undefined> {
   const { parent } = layer;
   if (parent) {

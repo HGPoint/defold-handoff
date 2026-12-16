@@ -11,6 +11,9 @@
         "collapsed": {
           "type": "boolean"
         },
+        "slice9EditorShown": {
+          "type": "boolean"
+        },
         "guiNodePropertiesCollapsed": {
           "type": "boolean"
         },

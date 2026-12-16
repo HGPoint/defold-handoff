@@ -43,7 +43,7 @@ export async function exportAtlases(layers: AtlasLayer[], scale: number = 1, use
  * @param atlasIds - The ids of the only atlases to export, or undefined to keep every atlas found.
  * @returns The atlases to export.
  */
-async function limitAtlasLayers(atlasLayers: AtlasLayer[], atlasIds?: string[]): Promise<AtlasLayer[]> {
+async function limitAtlasLayers(atlasLayers: AtlasLayer[], atlasIds?: FigmaNodeId[]): Promise<AtlasLayer[]> {
   let limitedAtlasLayers = atlasLayers;
   if (atlasIds) {
     const dynamicAtlasLayers = keepAtlasLayers(atlasLayers, []);
@@ -80,7 +80,7 @@ export async function exportGUIAtlases(layers: Exclude<ExportableLayer, SliceLay
  * @param atlasIds - The ids of the only atlases to export (dynamic atlases are always exported), or undefined to export every atlas found.
  * @returns An array of serialized atlas data.
  */
-export async function exportGameCollectionAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean = false, atlasIds?: string[]): Promise<SerializedAtlasData[]> {
+export async function exportGameCollectionAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean = false, atlasIds?: FigmaNodeId[]): Promise<SerializedAtlasData[]> {
   const gameCollectionAtlasLayers = await runTransformPipelines(GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE, layers);
   const foundAtlasLayers = spreadAtlasGroups(gameCollectionAtlasLayers);
   const atlasLayers = await limitAtlasLayers(foundAtlasLayers, atlasIds);

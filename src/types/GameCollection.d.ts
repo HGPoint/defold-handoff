@@ -32,7 +32,7 @@ type GameObjectSettingsData = {
 
 type GameObjectExportMetaData = ExportableLayerData & FigmaLayerGeometryData & FigmaNodeIdentityData & {
   text_case?: TextCase,
-  figma_children?: string[],
+  figma_children?: FigmaNodeId[],
   components?: GameObjectData[],
 }
 

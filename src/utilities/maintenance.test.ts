@@ -1,9 +1,10 @@
+import { toFigmaNodeId } from "utilities/figma";
 import { buildMaintenanceReport, findLeftovers, formatPluginDataValue, formatSettingName, hasBothNodeData, isUnusedAtlas, resolvePluginDataLabel } from "utilities/maintenance";
 import { describe, expect, it } from "vitest";
 
 function createRecord(overrides: Partial<MaintenanceNodeRecord> = {}): MaintenanceNodeRecord {
   return {
-    id: "1:1",
+    id: toFigmaNodeId("1:1"),
     name: "layer",
     pageName: "Page 1",
     keys: [],
@@ -61,9 +62,9 @@ describe("issues", () => {
 
   it("should build the report", () => {
     const records = [
-      createRecord({ id: "1", keys: [ "defoldGUINode", "defoldGameObject" ] }),
-      createRecord({ id: "2", keys: [ "defoldAtlas" ], isComponentSet: true }),
-      createRecord({ id: "3", keys: [ "defoldSprite" ] }),
+      createRecord({ id: toFigmaNodeId("1"), keys: [ "defoldGUINode", "defoldGameObject" ] }),
+      createRecord({ id: toFigmaNodeId("2"), keys: [ "defoldAtlas" ], isComponentSet: true }),
+      createRecord({ id: toFigmaNodeId("3"), keys: [ "defoldSprite" ] }),
     ];
     const report = buildMaintenanceReport("UI", records, 2, []);
     expect(report.pageName).toBe("UI");

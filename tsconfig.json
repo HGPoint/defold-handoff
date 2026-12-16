@@ -18,27 +18,26 @@
     "types": [
       "@figma/plugin-typings"
     ],
-    "baseUrl": "./src",
     "paths": {
-      "config": [
-        "config/*"
+      "config/*": [
+        "./src/config/*"
       ],
-      "components": [
-        "components/*"
+      "components/*": [
+        "./src/components/*"
       ],
-      "handoff": [
-        "handoff/*"
+      "handoff/*": [
+        "./src/handoff/*"
       ],
-      "state": [
-        "state/*"
+      "state/*": [
+        "./src/state/*"
       ],
-      "utilities": [
-        "utilities/*"
+      "utilities/*": [
+        "./src/utilities/*"
       ],
-      "styles": [
-        "styles/*"
+      "styles/*": [
+        "./src/styles/*"
       ]
-    },
+    }
   },
   "exclude": [
     "node_modules",

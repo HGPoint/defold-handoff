@@ -9,7 +9,7 @@ import { copyArray, removeDoubles } from "utilities/array";
 import { countAtlasSprites } from "utilities/atlas";
 import { convertSpriteToPluginSpriteData, isAtlasSpriteComponent } from "utilities/atlasSprite";
 import { findSectionWithContextData, generateContextData } from "utilities/context";
-import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaSection, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerAtlasSprite, isLayerGUINode, isLayerGameObject, isLayerNode, isLayerSprite } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaSection, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerAtlasSprite, isLayerGameObject, isLayerGUINode, isLayerNode, isLayerSprite, resolveFigmaNodeId } from "utilities/figma";
 import { inferGUITextNodeScale, resolvesGUINodeType } from "utilities/gui";
 import { inferGameObjectType, inferTextScale, resolveGameObjectPosition, resolveLabelComponentPosition } from "utilities/inference";
 import { ensureOriginalLayer, isSlice9ServiceLayer } from "utilities/slice9";
@@ -244,7 +244,7 @@ function guiNodeConverter(data: PluginGUINodeData[], layer: Exclude<ExportableLa
     id,
     type,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
   data.push(guiNodeData);
   return data;
@@ -282,7 +282,7 @@ async function gameObjectConverter(layer: Exclude<ExportableLayer, SliceLayer>):
     type,
     position,
     figma_node_type: layer.type,
-    figma_node_id: layer.id
+    figma_node_id: resolveFigmaNodeId(layer)
   };
   return gameObjectData;
 }

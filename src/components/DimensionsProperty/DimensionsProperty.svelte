@@ -1,19 +1,21 @@
 <script lang="ts">
   import NumberInput from "components/NumberInput";
+  import PropertyLabel from "components/PropertyLabel";
+  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId } from "utilities/ui";
 
   export let label: string;
+  export let tip: WithNull<PropertyTipKey> = null;
   export let value: Vector4;
   export let disabled = false;
 
   const id = generateRandomId();
 </script>
 
-<label
-  class="widgetLabel"
-  for={id}>
-    {label}
-</label>
+<PropertyLabel
+  {id}
+  {label}
+  {tip} />
 <div class="widgetDimensions">
   <span class="widgetComponentLabel">W:</span>
   <NumberInput
@@ -27,4 +29,3 @@
     bind:value={value.y}
     {disabled} />
 </div>
-<slot />

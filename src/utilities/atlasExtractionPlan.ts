@@ -3,6 +3,7 @@
  * @packageDocumentation
  */
 
+import { resolveFigmaNodeId } from "utilities/figma";
 import { sanitizeSpriteName } from "utilities/spriteSettings";
 
 const FNV_OFFSET_BASIS = 0x811c9dc5;
@@ -191,7 +192,7 @@ export function resolveMovedInstanceName(instanceName: string, previousSpriteNam
  * @param atlasIds - The ids of the atlases to keep, or undefined to keep every atlas.
  * @returns The kept texture resource data.
  */
-export function keepTextureAtlases(textures: TextureResourceData, atlasIds?: string[]): TextureResourceData {
+export function keepTextureAtlases(textures: TextureResourceData, atlasIds?: FigmaNodeId[]): TextureResourceData {
   const entries = Object.entries(textures);
   const keptEntries = atlasIds ? entries.filter(([ , texture ]) => !("id" in texture) || atlasIds.includes(texture.id)) : entries;
   return Object.fromEntries(keptEntries);
@@ -203,6 +204,20 @@ export function keepTextureAtlases(textures: TextureResourceData, atlasIds?: str
  * @param atlasIds - The ids of the atlases to keep, or undefined to keep every atlas.
  * @returns The kept atlas layers.
  */
-export function keepAtlasLayers(atlases: AtlasLayer[], atlasIds?: string[]): AtlasLayer[] {
-  return atlasIds ? atlases.filter(atlas => !("id" in atlas) || atlasIds.includes(atlas.id)) : atlases;
+export function keepAtlasLayers(atlases: AtlasLayer[], atlasIds?: FigmaNodeId[]): AtlasLayer[] {
+  return atlasIds ? atlases.filter(atlas => isAtlasLayerKept(atlas, atlasIds)) : atlases;
+}
+
+/**
+ * Checks whether the atlas layer is kept: dynamic atlases always are, static ones when their id is listed.
+ * @param atlas - The atlas layer.
+ * @param atlasIds - The ids of the atlases to keep.
+ * @returns True if the atlas layer is kept.
+ */
+function isAtlasLayerKept(atlas: AtlasLayer, atlasIds: FigmaNodeId[]): boolean {
+  if ("id" in atlas) {
+    const atlasId = resolveFigmaNodeId(atlas);
+    return atlasIds.includes(atlasId);
+  }
+  return true;
 }

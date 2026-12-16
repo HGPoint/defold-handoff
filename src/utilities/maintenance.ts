@@ -42,7 +42,7 @@ export function isKnownPluginDataKey(key: string): boolean {
  * @returns The readable value.
  */
 export function formatPluginDataValue(value: string): string {
-  let formattedValue = value;
+  let formattedValue: string;
   try {
     const parsedValue = JSON.parse(value);
     formattedValue = JSON.stringify(parsedValue, null, 2);

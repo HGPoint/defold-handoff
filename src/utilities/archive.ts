@@ -6,7 +6,7 @@
 import config from "config/config.json";
 import JSZip from "jszip";
 import { createBlob } from "utilities/blob";
-import { ensureRelativePath, generateAtlasFileName, generateGUIFileName, generateGUIPath, generateGameCollectionFileName, generateGameCollectionPath, generateSpineFileName, generateSpriteFileName, generateTemplatePath, resolveSpriteExtension } from "utilities/path";
+import { ensureRelativePath, generateAtlasFileName, generateGameCollectionFileName, generateGameCollectionPath, generateGUIFileName, generateGUIPath, generateSpineFileName, generateSpriteFileName, generateTemplatePath, resolveSpriteExtension, toResourcePath } from "utilities/path";
 
 /**
  * Archives the bundled into a zip archive.
@@ -85,7 +85,7 @@ function archiveGUI(guiNodes: SerializedGUIData[], assetsFolder: JSZip) {
 function archiveGUINode({ name, data, template, templateName, templatePath, filePath }: SerializedGUIData, assetsFolder: JSZip) {
   name = ensureUniqueGUIName(name, assetsFolder);
   const isTemplate = !!template && !!templateName;
-  const resolvedTemplatePath = templatePath ?? "";
+  const resolvedTemplatePath = toResourcePath(templatePath ?? "");
   const guiFilePath = isTemplate ? generateTemplatePath(resolvedTemplatePath, templateName) : generateGUIPath(name, filePath);
   const relativePath = ensureRelativePath(guiFilePath);
   assetsFolder.file(relativePath, data);
