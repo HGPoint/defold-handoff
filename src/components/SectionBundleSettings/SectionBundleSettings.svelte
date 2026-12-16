@@ -1,3 +1,8 @@
+<!--
+  @component
+  Bundle settings for the selected section.
+-->
+
 <script lang="ts">
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
@@ -31,5 +36,5 @@
 </script>
 
 {#if section}
-  <ToggleProperty label="Leave Out of Bundles" bind:value={section.ignore} />
+  <ToggleProperty label="Leave Out of Bundles" tip="atlas.leaveOutOfBundles" bind:value={section.ignore} />
 {/if}

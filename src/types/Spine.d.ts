@@ -1,3 +1,11 @@
+/**
+ * Spine export types.
+ * @packageDocumentation
+ */
+
+/**
+ * Spine skeleton prepared for export.
+ */
 type SpineData = {
   name: string,
   skeleton: SpineSkeletonData,
@@ -7,6 +15,9 @@ type SpineData = {
   filePath: string,
 }
 
+/**
+ * Spine skeleton header.
+ */
 type SpineSkeletonData = {
   name: string,
   spine: string,
@@ -16,6 +27,9 @@ type SpineSkeletonData = {
   height?: number,
 }
 
+/**
+ * Spine bone.
+ */
 type SpineBoneData = {
   name: string,
   parent?: string,
@@ -26,6 +40,9 @@ type SpineBoneData = {
   scaleY?: number,
 }
 
+/**
+ * Spine slot.
+ */
 type SpineSlotData = {
   name: string,
   bone: string,
@@ -34,11 +51,17 @@ type SpineSlotData = {
   y?: number,
 }
 
+/**
+ * Spine skin.
+ */
 type SpineSkinData = {
   name: string,
   attachments: Record<string, Record<string, SpineAttachmentData>>,
 }
 
+/**
+ * Spine attachment.
+ */
 type SpineAttachmentData = {
   path?: string,
   type?: SpineAttachmentType,
@@ -56,8 +79,14 @@ type SpineAttachmentData = {
   hull?: number,
 }
 
+/**
+ * Spine attachment type.
+ */
 type SpineAttachmentType = "region" | "boundingbox" | "mesh" | "linkedmesh" | "path" | "point" | "clipping"
 
+/**
+ * Spine file.
+ */
 type SerializedSpineData = SerializedData & {
   filePath: string,
 }

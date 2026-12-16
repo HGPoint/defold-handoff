@@ -1,3 +1,10 @@
+<!--
+  @component
+  List of scanned layers with per-item actions.
+  - `items` - Layers to list.
+  - `actions` - Buttons shown for each layer.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import { postMessageToPlugin } from "utilities/ui";

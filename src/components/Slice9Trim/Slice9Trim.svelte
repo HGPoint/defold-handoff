@@ -1,3 +1,8 @@
+<!--
+  @component
+  Slice 9 Trim tool: detects borders and creates a trimmed copy.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import InfoProperty from "components/InfoProperty";

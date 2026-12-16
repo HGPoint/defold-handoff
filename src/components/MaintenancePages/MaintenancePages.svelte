@@ -1,3 +1,8 @@
+<!--
+  @component
+  Maintenance mode: shows the layer or file page.
+-->
+
 <script lang="ts">
   import MaintenanceFilePage from "components/MaintenanceFilePage";
   import MaintenanceLayerPage from "components/MaintenanceLayerPage";

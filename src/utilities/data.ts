@@ -1,5 +1,5 @@
 /**
- * Handles basic data processing.
+ * Plugin data checks shared by GUI and game objects.
  * @packageDocumentation
  */
 
@@ -8,10 +8,10 @@ import { getPluginData, isFigmaComponentInstance, isFigmaRectangle, isLayerData,
 import { isSlice9PlaceholderLayer, isSlice9ServiceLayer } from "utilities/slice9";
 
 /**
- * Checks if the data bound to the Figma layer was already inferred.
- * @param layer - The Figma layer to check.
- * @param pluginDataKey - The plugin data key to check. 
- * @returns True if the layer was inferred, otherwise false.
+ * Checks whether a layer's data was already inferred.
+ * @param layer - Layer.
+ * @param pluginDataKey - Plugin data key.
+ * @returns Whether it was inferred.
  */
 export function isLayerInferred(layer: SceneNode, pluginDataKey: "defoldGUINode" | "defoldGameObject"): boolean {
   if (isLayerData(layer)) {
@@ -23,21 +23,20 @@ export function isLayerInferred(layer: SceneNode, pluginDataKey: "defoldGUINode"
 }
 
 /**
- * Checks if the Figma layer is skippable on export.
- * @async
- * @param layer - The Figma layer to check.
- * @param data - The plugin data bound to the Figma layer.
- * @returns True if the layer is skippable, otherwise false.
+ * Checks whether a layer is skipped on export.
+ * @param layer - Layer.
+ * @param data - Plugin data.
+ * @returns Whether it is skipped.
  */
 export async function isLayerSkippable(layer: ExportableLayer, data: GUINodeData | GameObjectData | PluginGUINodeData | PluginGameObjectData): Promise<boolean> {
   return isLayerSkipped(layer, data);
 }
 
 /**
- * Determines whether the Figma layer is skipped on export, either by its settings, its name or as a slice9 placeholder.
- * @param layer - The Figma layer to check.
- * @param data - The skip setting bound to the Figma layer, if any.
- * @returns True if the layer is skipped, otherwise false.
+ * Checks whether a layer is skipped by its settings, name or as a slice 9 placeholder.
+ * @param layer - Layer.
+ * @param data - Skip setting, if any.
+ * @returns Whether it is skipped.
  */
 export function isLayerSkipped(layer: SceneNode, data?: WithNull<Pick<GUINodeSettingsData, "skip">>): boolean {
   return !!data?.skip ||
@@ -46,21 +45,20 @@ export function isLayerSkipped(layer: SceneNode, data?: WithNull<Pick<GUINodeSet
 }
 
 /**
- * Determines whether the Figma layer can be processed.
- * @param layer - The Figma layer to check.
- * @returns True if the layer can be processed, otherwise false.
+ * Checks whether a layer can be exported.
+ * @param layer - Layer.
+ * @returns Whether it can be exported.
  */
 export function canProcessChildLayer(layer: SceneNode): layer is ExportableLayer {
   return (isLayerExportable(layer) || isFigmaRectangle(layer)) && !isSlice9ServiceLayer(layer);
 }
 
 /**
- * Determines whether the plugin data should be updated.
- * @async
- * @param layer - The Figma layer to check.
- * @param updatedPluginData - The updated plugin data.
- * @param pluginData - The current plugin data.
- * @returns True if the plugin data should be updated, otherwise false.
+ * Checks whether plugin data should be stored.
+ * @param layer - Layer.
+ * @param updatedPluginData - New data.
+ * @param pluginData - Current data.
+ * @returns Whether to store it.
  */
 export async function shouldUpdatePluginData<T extends Record<string, unknown>>(layer: DataLayer, updatedPluginData: T, pluginData?: WithNull<T>) {
   if (!pluginData) {
@@ -75,11 +73,10 @@ export async function shouldUpdatePluginData<T extends Record<string, unknown>>(
 }
 
 /**
- * Determines whether the plugin data is actually updated.
- * @async
- * @param data - The current plugin data.
- * @param updatedData - The potentially updated plugin data.
- * @returns True if the plugin data is updated, otherwise false.
+ * Checks whether any value changed.
+ * @param data - Current data.
+ * @param updatedData - New data.
+ * @returns Whether it changed.
  */
 export async function isDataUpdated<T extends Record<string, unknown>>(data: T, updatedData: T) {
   const keys = Object.keys(updatedData) as (keyof T)[];
@@ -88,19 +85,19 @@ export async function isDataUpdated<T extends Record<string, unknown>>(data: T, 
 }
 
 /**
- * Determines whether a data value is updated.
- * @param value - The current data value.
- * @param updatedValue - The potentially updated data value.
- * @returns True if the data value is updated, otherwise false.
+ * Checks whether a value changed.
+ * @param value - Current value.
+ * @param updatedValue - New value.
+ * @returns Whether it changed.
  */
 function isDataValueUpdated<T>(value: T, updatedValue: T) {
   return JSON.stringify(value) !== JSON.stringify(updatedValue);
 }
 
 /**
- * Resolves the plugin data key for a Figma layer.
- * @param layer - The Figma layer for which to resolve the plugin data key.
- * @returns The plugin data key.
+ * Gets the plugin data key a layer uses.
+ * @param layer - Layer.
+ * @returns GUI or game object key, or null.
  */
 export function resolvePluginDataKey(layer: SceneNode): WithNull<"defoldGUINode" | "defoldGameObject"> {
   if (isLayerGUINode(layer)) {

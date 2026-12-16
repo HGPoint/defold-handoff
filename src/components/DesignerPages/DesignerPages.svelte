@@ -1,3 +1,8 @@
+<!--
+  @component
+  Designer mode: shows the page matching the selection.
+-->
+
 <script lang="ts">
   import AtlasSpritePage from "components/AtlasSpritePage";
   import AtlasSpritesPage from "components/AtlasSpritesPage";

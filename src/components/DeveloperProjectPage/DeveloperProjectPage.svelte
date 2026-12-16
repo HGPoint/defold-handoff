@@ -1,3 +1,8 @@
+<!--
+  @component
+  Developer page for project settings, shown with nothing selected.
+-->
+
 <script lang="ts">
   import DimensionsProperty from "components/DimensionsProperty";
   import InfoProperty from "components/InfoProperty";
@@ -39,11 +44,11 @@
   }
 
   $: updateData($selectionState);
-  $: updatePlugin(project);  
+  $: updatePlugin(project);
 </script>
 
 {#if project}
-  <Page>  
+  <Page>
     <Properties title="Screen">
       <DimensionsProperty label="Screen Size" bind:value={project.screenSize} tip="project.screenSize" />
       <NumberProperty label="Design Scale" bind:value={project.designScale} />

@@ -1,5 +1,5 @@
 /**
- * Arranges the atlases inside sections: packed tightly in name order, or packed as tightly as possible by size.
+ * Arranges atlases inside sections.
  * @packageDocumentation
  */
 
@@ -12,8 +12,8 @@ import { resolveSectionSize } from "utilities/sectionLayout";
 
 /**
  * Collects the atlases of the section, sorted by name.
- * @param section - The section.
- * @returns The atlases in natural name order.
+ * @param section - Section.
+ * @returns Atlases in natural name order.
  */
 function collectSortedSectionAtlases(section: SectionNode): ComponentSetNode[] {
   const atlases = section.children.filter((child): child is ComponentSetNode => isFigmaSceneNode(child) && isLayerAtlas(child));
@@ -22,8 +22,8 @@ function collectSortedSectionAtlases(section: SectionNode): ComponentSetNode[] {
 
 /**
  * Converts the atlas into a layout item.
- * @param atlas - The atlas.
- * @returns The layout item with the atlas id and whole-pixel size.
+ * @param atlas - Atlas.
+ * @returns Layout item with the atlas id and whole-pixel size.
  */
 function convertAtlasToItem(atlas: ComponentSetNode): PackingItem {
   const { id, width, height } = atlas;
@@ -31,9 +31,9 @@ function convertAtlasToItem(atlas: ComponentSetNode): PackingItem {
 }
 
 /**
- * Measures how far the section's layers that are not atlases reach, so resizing the section does not cut them off.
- * @param section - The section.
- * @returns The right and bottom edges of the other layers, in section space.
+ * Measures how far a section's non-atlas layers reach, so resizing keeps them.
+ * @param section - Section.
+ * @returns Right and bottom edges of the other layers, in section space.
  */
 function measureOtherLayersExtent(section: SectionNode): { right: number, bottom: number } {
   const otherLayers = section.children.filter(child => !isLayerAtlas(child));
@@ -43,10 +43,10 @@ function measureOtherLayersExtent(section: SectionNode): { right: number, bottom
 }
 
 /**
- * Moves the atlases to their places (inside the section padding) and resizes the section to fit.
- * @param section - The section.
- * @param atlases - The atlases of the section.
- * @param layout - The layout to apply.
+ * Moves atlases into place and resizes the section to fit.
+ * @param section - Section.
+ * @param atlases - Atlases of the section.
+ * @param layout - Layout to apply.
  */
 function applySectionLayout(section: SectionNode, atlases: ComponentSetNode[], layout: PackingLayout) {
   const padding = config.sectionPadding;
@@ -64,9 +64,8 @@ function applySectionLayout(section: SectionNode, atlases: ComponentSetNode[], l
 }
 
 /**
- * Packs the section's atlases tightly in name order: each atlas goes to the highest free spot, so smaller atlases fill the gaps beside larger ones.
- * The atlases are put in the same order in the layers panel; other layers of the section keep their places.
- * @param section - The section.
+ * Packs a section's atlases tightly in name order.
+ * @param section - Section.
  */
 export function arrangeSectionAtlasesByName(section: SectionNode) {
   const atlases = collectSortedSectionAtlases(section);
@@ -79,8 +78,8 @@ export function arrangeSectionAtlasesByName(section: SectionNode) {
 }
 
 /**
- * Packs the section's atlases as compactly as possible, regardless of their names, leaving the least empty area between them.
- * @param section - The section.
+ * Packs a section's atlases as compactly as possible.
+ * @param section - Section.
  */
 export function packSectionAtlasesTightly(section: SectionNode) {
   const atlases = collectSortedSectionAtlases(section);

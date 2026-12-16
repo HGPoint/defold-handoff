@@ -1,3 +1,13 @@
+<!--
+  @component
+  Text property with a main component override.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Text.
+  - `originalValue` - Main component value, if any.
+  - `disabled` - Whether the property is disabled.
+-->
+
 <script lang="ts">
   import Override from "components/Override";
   import PropertyLabel from "components/PropertyLabel";

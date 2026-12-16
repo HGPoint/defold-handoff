@@ -1,5 +1,5 @@
 /**
- * Handles contextual resource organization (e.g., bundling and combining atlases, managing layers and materials).
+ * Resolves section context: GUI layers, materials and naming settings.
  * @packageDocumentation
  */
 
@@ -7,9 +7,9 @@ import config from "config/config.json";
 import { getPluginData, isFigmaPage, isLayerContextSection } from "utilities/figma";
 
 /**
- * Generates the context data for a Figma layer.
- * @param layer - The layer for which to generate the context data.
- * @returns The context data.
+ * Gets the context settings for a layer from its section.
+ * @param layer - Layer.
+ * @returns Context settings.
  */
 export function generateContextData(layer: SceneNode): PluginContextData {
   const section = findSectionWithContextData(layer);
@@ -20,9 +20,9 @@ export function generateContextData(layer: SceneNode): PluginContextData {
 }
 
 /**
- * Recursively locates the section containing context data for a Figma layer.
- * @param layer - The layer for which to locate the section with context data.
- * @returns The section with context data.
+ * Finds the nearest ancestor section with context settings.
+ * @param layer - Layer.
+ * @returns Section, or null.
  */
 export function findSectionWithContextData(layer: BaseNode): WithNull<SectionNode> {
   if (!layer || isFigmaPage(layer)) {
@@ -39,9 +39,9 @@ export function findSectionWithContextData(layer: BaseNode): WithNull<SectionNod
 }
 
 /**
- * Generates the context data from a section.
- * @param section - The context section to generate the context data from.
- * @returns The context data.
+ * Reads context settings from a section.
+ * @param section - Section.
+ * @returns Context settings.
  */
 function generateContextDataFromSection(section: SectionNode): PluginContextData {
   const pluginData = getPluginData(section, "defoldSection");
@@ -56,8 +56,8 @@ function generateContextDataFromSection(section: SectionNode): PluginContextData
 }
 
 /**
- * Generates the default context data.
- * @returns The context data.
+ * Gets the default context settings.
+ * @returns Context settings.
  */
 function generateDefaultContextData(): PluginContextData {
   const { layers, materials, ignorePrefixes } = config.sectionDefaultValues;

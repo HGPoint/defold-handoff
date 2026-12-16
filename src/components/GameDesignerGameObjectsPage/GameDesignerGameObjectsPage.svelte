@@ -1,3 +1,8 @@
+<!--
+  @component
+  Game designer page for several selected game objects.
+-->
+
 <script lang="ts">
   import GameObjectBundleExport from "components/GameObjectBundleExport";
   import ActionButton from "components/ActionButton";

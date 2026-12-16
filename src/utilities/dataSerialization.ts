@@ -1,5 +1,5 @@
 /**
- * Handles Defold property serialization.
+ * Serializes properties into Defold text format.
  * @packageDocumentation
  */
 
@@ -9,10 +9,11 @@ import { areVectorsEqual, isVector4, readableNumber, readableQuaternion, readabl
 import { formattedNumber } from "utilities/text";
 
 /**
- * Reducer function to serialize properties into a Defold's component text structure.
- * @param serializedProperties - The cumulative serialized properties.
- * @param property - The property and its value pair to serialize.
- * @returns The updated serialized properties.
+ * Appends a serialized property.
+ * @param serializedProperties - Serialized properties so far.
+ * @param property - Property and value.
+ * @param format - Whether to format numbers.
+ * @returns Serialized properties.
  */
 export function propertySerializer<T>(serializedProperties: string, [property, value]: [keyof T, T[keyof T]], format: boolean = true): string {
   if (hasPropertyValue(value)) {
@@ -26,19 +27,20 @@ export function propertySerializer<T>(serializedProperties: string, [property, v
 }
 
 /**
- * Determines whether a value is meaningful.
- * @param value - The value to check.
- * @returns True if the value is not null and not undefined, otherwise false.
+ * Checks whether a value is set.
+ * @param value - Value.
+ * @returns Whether it is not null or undefined.
  */
 function hasPropertyValue<T>(value: T[keyof T]) {
   return value !== null && value !== undefined;
 }
 
 /**
- * Serializes a property based on its type.
- * @param property - The property.
- * @param value - The property value.
- * @returns The serialized property.
+ * Serializes a property by its type.
+ * @param property - Property key.
+ * @param value - Value.
+ * @param format - Whether to format numbers.
+ * @returns Serialized property.
  */
 export function serializeProperty<T>(property: keyof T, value: T[keyof T], format: boolean = true): string {
   if (isSimpleProperty(value)) {
@@ -56,46 +58,47 @@ export function serializeProperty<T>(property: keyof T, value: T[keyof T], forma
 }
 
 /**
- * Determines whether a value is a number or a boolean. Such values should not be in quotes when serialized.
- * @param value - The value to check.
- * @returns True if the value is a number or boolean, otherwise false.
+ * Checks whether a value is a number or boolean.
+ * @param value - Value to check.
+ * @returns Whether the value is a number or boolean.
  */
 function isSimpleProperty<T>(value: T[keyof T]): value is T[keyof T] & (number | boolean) {
   return typeof value === "number" || typeof value === "boolean";
 }
 
 /**
- * Determines whether a value is a string. Such values should be in quotes when serialized.
- * @param value - The value to check.
- * @returns True if the value is a string, otherwise false.
+ * Checks whether a value is a string.
+ * @param value - Value to check.
+ * @returns Whether the value is a string.
  */
 function isStringProperty<T>(value: T[keyof T]): value is T[keyof T] & string {
   return typeof value === "string";
 }
 
 /**
- * Determines whether property is a special string property. Such values should be in quotes when serialized.
- * @param key - The property.
- * @returns True if the property should be quoted, otherwise false.
+ * Checks whether a property is written quoted.
+ * @param key - Property key.
+ * @returns Whether to quote it.
  */
 function isQuotedProperty<T>(key: (keyof T)) {
   return typeof key === "string" && !config.constKeys.includes(key);
 }
 
 /**
- * Determines whether a value is a Vector4. Such values should be serialized as a block.
- * @param value - The value to check.
- * @returns True if the value is a Vector4, otherwise false.
+ * Checks whether a value is a Vector4.
+ * @param value - Value to check.
+ * @returns Whether the value is a Vector4.
  */
 function isVector4Property<T>(value: T[keyof T]): value is T[keyof T] & Vector4 {
   return !!value && isVector4(value);
 }
 
 /**
- * Serializes a number or a boolean property.
- * @param property - The property.
- * @param value - The property value.
- * @returns The serialized Defold's component property string.
+ * Serializes a number or boolean property.
+ * @param property - Property key.
+ * @param value - Value.
+ * @param format - Whether to format numbers.
+ * @returns Serialized property.
  */
 function serializeSimpleProperty<T>(property: keyof T, value: number | boolean | string, format: boolean = true): string {
   if (typeof value === "number") {
@@ -107,10 +110,10 @@ function serializeSimpleProperty<T>(property: keyof T, value: number | boolean |
 }
 
 /**
- * Serializes a string property.
- * @param property - The property.
- * @param value - The property value.
- * @returns The serialized Defold's component property string.
+ * Serializes a quoted string property.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Serialized property.
  */
 function serializeQuotedProperty<T>(property: keyof T, value: string): string {
   return `${property.toString()}: "${value}"`;
@@ -118,9 +121,11 @@ function serializeQuotedProperty<T>(property: keyof T, value: string): string {
 
 /**
  * Serializes a Vector4 property.
- * @param property - The property.
- * @param value - The property value.
- * @returns The serialized Defold's component property string.
+ * @param property - Property key.
+ * @param value - Value.
+ * @param format - Whether to format numbers.
+ * @param defaultValue - Default omitted when default values are omitted.
+ * @returns Serialized property.
  */
 export function serializeVector4Property<T>(property: keyof T, value: Vector4, format: boolean = true, defaultValue: Vector4 = vector4(0)): string {
   const serializedValue = PROJECT_CONFIG.omitDefaultValues ? serializeOmittedVector4Value(value, defaultValue, format) : serializeVector4Value(value, format); 
@@ -130,6 +135,12 @@ export function serializeVector4Property<T>(property: keyof T, value: Vector4, f
   return `${property.toString()} ${serializedValue}`;
 }
 
+/**
+ * Serializes a Vector4 value.
+ * @param value - Value.
+ * @param format - Whether to format numbers.
+ * @returns Serialized value.
+ */
 function serializeVector4Value(value: Vector4, format: boolean = true): string {
   const { x, y, z, w } = readableVector(value);
   const resolvedX = format ? formattedNumber(x) : x;
@@ -139,6 +150,13 @@ function serializeVector4Value(value: Vector4, format: boolean = true): string {
   return `{\n  x: ${resolvedX}\n  y: ${resolvedY}\n  z: ${resolvedZ}\n  w: ${resolvedW}\n}`;
 }
 
+/**
+ * Serializes a Vector4 value, omitting it or its default components.
+ * @param value - Value.
+ * @param defaultValue - Default value.
+ * @param format - Whether to format numbers.
+ * @returns Serialized value, or empty if default.
+ */
 function serializeOmittedVector4Value(value: Vector4, defaultValue: Vector4 = vector4(0), format: boolean = true): string {
   const vector = readableVector(value);
   if (areVectorsEqual(vector, defaultValue)) {
@@ -166,6 +184,14 @@ function serializeOmittedVector4Value(value: Vector4, defaultValue: Vector4 = ve
   return serializedValue;
 }
 
+/**
+ * Serializes a quaternion property.
+ * @param property - Property key.
+ * @param value - Quaternion.
+ * @param format - Whether to format numbers.
+ * @param defaultValue - Default omitted when default values are omitted.
+ * @returns Serialized property.
+ */
 export function serializeQuaternionProperty<T>(property: keyof T, value: Vector4, format: boolean = true, defaultValue: Vector4 = vector4(0)): string {
   const serializedValue = PROJECT_CONFIG.omitDefaultValues ? serializeOmittedQuaternionValue(value, defaultValue, format) : serializeQuaternionValue(value, format);
   if (!serializedValue) {
@@ -174,6 +200,12 @@ export function serializeQuaternionProperty<T>(property: keyof T, value: Vector4
   return `${property.toString()} ${serializedValue}`;
 }
 
+/**
+ * Serializes a quaternion value.
+ * @param value - Quaternion.
+ * @param format - Whether to format numbers.
+ * @returns Serialized value.
+ */
 function serializeQuaternionValue(value: Vector4, format: boolean = true): string {
   const { x, y, z, w } = readableQuaternion(value);
   const resolvedX = format ? formattedNumber(x) : x;
@@ -183,6 +215,13 @@ function serializeQuaternionValue(value: Vector4, format: boolean = true): strin
   return `{\n  x: ${resolvedX}\n  y: ${resolvedY}\n  z: ${resolvedZ}\n  w: ${resolvedW}\n}`;
 }
 
+/**
+ * Serializes a quaternion value, or nothing if it is the default.
+ * @param value - Quaternion.
+ * @param defaultValue - Default value.
+ * @param format - Whether to format numbers.
+ * @returns Serialized value, or empty if default.
+ */
 function serializeOmittedQuaternionValue(value: Vector4, defaultValue: Vector4 = vector4(0), format: boolean = true): string {
   const quaternion = readableVector(value);
   if (areVectorsEqual(quaternion, defaultValue)) {

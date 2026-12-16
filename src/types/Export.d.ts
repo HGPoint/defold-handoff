@@ -1,5 +1,10 @@
 /**
- * The export parent the layer is positioned relative to.
+ * Shared export types.
+ * @packageDocumentation
+ */
+
+/**
+ * Parent a layer is positioned relative to on export.
  */
 type ExportParentData = {
   parentId: string,
@@ -10,7 +15,7 @@ type ExportParentData = {
 }
 
 /**
- * Options shared by every hierarchical (GUI node, game object) export.
+ * Options shared by hierarchical exports.
  */
 type ExportHierarchyOptions = ExportParentData & {
   atRoot: boolean,
@@ -18,11 +23,17 @@ type ExportHierarchyOptions = ExportParentData & {
   forcedName?: string,
 }
 
+/**
+ * Named serialized file content.
+ */
 type SerializedData = {
   name: string,
   data: string,
 }
 
+/**
+ * Serialized file with an optional path.
+ */
 type SerializedFileData = SerializedData & {
   filePath?: string,
 }

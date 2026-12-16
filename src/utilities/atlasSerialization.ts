@@ -1,5 +1,5 @@
 /**
- * Handles atlas data serialization.
+ * Serializes atlases into Defold atlas files.
  * @packageDocumentation
  */
 
@@ -9,9 +9,9 @@ import { indentLines } from "utilities/defold";
 import { generateImageAssetsPath, generateSpritePath, resolveSpriteExtension } from "utilities/path";
 
 /**
- * Serializes atlas data.
- * @param atlasData - The atlas data to be serialized.
- * @returns The serialized atlas data.
+ * Serializes an atlas into a Defold atlas file.
+ * @param atlasData - Atlas to serialize.
+ * @returns Atlas file with images.
  */
 export async function serializeAtlasData(atlasData: AtlasData): Promise<SerializedAtlasData> {
   const { name, images } = atlasData;
@@ -26,6 +26,11 @@ export async function serializeAtlasData(atlasData: AtlasData): Promise<Serializ
   return Promise.resolve(serializedData);
 }
 
+/**
+ * Serializes atlas properties.
+ * @param atlasData - Atlas properties.
+ * @returns Serialized properties.
+ */
 function serializeAtlasDefoldData(atlasData: AtlasDefoldData) {
   const properties = Object.entries(atlasData) as [keyof AtlasDefoldData, AtlasDefoldData[keyof AtlasDefoldData]][];
   const data = properties.reduce((serializedProperties: string, property) => {
@@ -37,6 +42,11 @@ function serializeAtlasDefoldData(atlasData: AtlasDefoldData) {
   return data;
 }
 
+/**
+ * Checks whether an atlas property is omitted as a default.
+ * @param property - Property and value.
+ * @returns Whether to omit it.
+ */
 function shouldExcludeAtlasProperty([property, value]: [keyof AtlasDefoldData, AtlasDefoldData[keyof AtlasDefoldData]]) {
 if (PROJECT_CONFIG.omitDefaultValues) {
   return isAtlasPropertyDefaultValue(property, value);
@@ -44,6 +54,12 @@ if (PROJECT_CONFIG.omitDefaultValues) {
   return false;
 }
 
+/**
+ * Checks whether an atlas property has its default value.
+ * @param property - Property key.
+ * @param value - Property value.
+ * @returns Whether it is the default.
+ */
 function isAtlasPropertyDefaultValue(property: keyof AtlasDefoldData, value: AtlasDefoldData[keyof AtlasDefoldData]) {
   if (typeof value === "string") {
     return value === "";
@@ -57,19 +73,19 @@ function isAtlasPropertyDefaultValue(property: keyof AtlasDefoldData, value: Atl
 }
 
 /**
- * Serializes sprite data.
- * @param images - The sprite data to be serialized.
- * @returns The serialized sprite data.
+ * Serializes atlas image entries.
+ * @param images - Sprites.
+ * @returns Serialized entries.
  */
 function serializeAtlasImageData(images: SpriteData[]): string {
   return images.reduce(imageDataSerializer, "");
 }
 
 /**
- * Reducer function that serializes sprite data.
- * @param data - The cumulative serialized image data.
- * @param spriteData - The sprite data to be serialized.
- * @returns The updated serialized image data.
+ * Appends a serialized atlas image entry.
+ * @param data - Serialized entries so far.
+ * @param spriteData - Sprite.
+ * @returns Serialized entries.
  */
 function imageDataSerializer(data: string, { name, format, directory, sprite }: SpriteData) {
   const atlasImageAssetsPath = generateImageAssetsPath(directory);
@@ -80,6 +96,11 @@ function imageDataSerializer(data: string, { name, format, directory, sprite }: 
   return `${data}images {\n${indentLines(`${image}\n${imageProperties}`)}\n}\n`;
 }
 
+/**
+ * Serializes atlas image properties.
+ * @param sprite - Image properties.
+ * @returns Serialized properties.
+ */
 function serializeAtlasSpriteProperties(sprite: SpriteDefoldData) {
   const properties = Object.entries(sprite) as [keyof SpriteDefoldData, SpriteDefoldData[keyof SpriteDefoldData]][];
   return properties.reduce((serializedProperties: string, property) => {
@@ -90,6 +111,11 @@ function serializeAtlasSpriteProperties(sprite: SpriteDefoldData) {
   }, "");
 }
 
+/**
+ * Checks whether an image property is omitted as a default.
+ * @param property - Property and value.
+ * @returns Whether to omit it.
+ */
 function shouldExcludeAtlasSpriteProperty([property, value]: [keyof SpriteDefoldData, SpriteDefoldData[keyof SpriteDefoldData]]) {
   if (PROJECT_CONFIG.omitDefaultValues) {
     return isAtlasSpritePropertyDefaultValue(property, value);
@@ -97,6 +123,12 @@ function shouldExcludeAtlasSpriteProperty([property, value]: [keyof SpriteDefold
   return false;
 }
 
+/**
+ * Checks whether an image property has its default value.
+ * @param property - Property key.
+ * @param value - Property value.
+ * @returns Whether it is the default.
+ */
 function isAtlasSpritePropertyDefaultValue(property: keyof SpriteDefoldData, value: SpriteDefoldData[keyof SpriteDefoldData]) {
   if (property === "sprite_trim_mode") {
     return value === "SPRITE_TRIM_MODE_OFF";

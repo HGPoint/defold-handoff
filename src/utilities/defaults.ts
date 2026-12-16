@@ -1,13 +1,13 @@
 /**
- * Handles operations with default values for the Defold and special properties.
+ * Default Defold values from the configuration.
  * @packageDocumentation
  */
 
 import config from "config/config.json";
 
 /**
- * Retrieves default values for the sprite data from the configuration.
- * @returns Default values for the sprite data.
+ * Gets default atlas image values.
+ * @returns Defaults.
  */
 export function injectSpriteDefaults() {
   return {
@@ -16,8 +16,8 @@ export function injectSpriteDefaults() {
 }
 
 /**
- * Retrieves default values for the atlas data from the configuration.
- * @returns Default values for the atlas data.
+ * Gets default atlas values.
+ * @returns Defaults.
  */
 export function injectAtlasDefaults() {
   return {
@@ -26,8 +26,8 @@ export function injectAtlasDefaults() {
 }
 
 /**
- * Retrieves default values for the collection data from the configuration.
- * @returns Default values for the collection data.
+ * Gets default collection values.
+ * @returns Defaults.
  */
 export function injectGameCollectionDefaults() {
   return {
@@ -36,8 +36,8 @@ export function injectGameCollectionDefaults() {
 }
 
 /**
- * Retrieves default values for the base game object data from the configuration.
- * @returns Default values for the base game object data.
+ * Gets default game object values.
+ * @returns Defaults.
  */
 export function injectEmptyComponentDefaults() {
   const { scale } = config.gameObjectDefaultValues;
@@ -48,8 +48,8 @@ export function injectEmptyComponentDefaults() {
 }
 
 /**
- * Retrieves default values for the sprite component data from the configuration.
- * @returns Default values for the sprite component data.
+ * Gets default sprite component values.
+ * @returns Defaults.
  */
 export function injectSpriteComponentDefaults() {
   const { scale, size_mode, slice9, material, blend_mode } = config.gameObjectDefaultValues;
@@ -64,8 +64,8 @@ export function injectSpriteComponentDefaults() {
 }
 
 /**
- * Retrieves default values for the label component data from the configuration.
- * @returns Default values for the label component data.
+ * Gets default label component values.
+ * @returns Defaults.
  */
 export function injectLabelComponentDefaults() {
   const { scale, pivot, blend_mode } = config.gameObjectDefaultValues;
@@ -78,8 +78,8 @@ export function injectLabelComponentDefaults() {
 }
 
 /**
- * Retrieves default values for the GUI data from the configuration.
- * @returns Default values for the GUI data.
+ * Gets default GUI values.
+ * @returns Defaults.
  */
 export function injectGUIDefaults() {
   return {
@@ -88,8 +88,8 @@ export function injectGUIDefaults() {
 }
 
 /**
- * Retrieves default values for the GUI node data from the configuration.
- * @returns Default values for the GUI node data.
+ * Gets default GUI node values.
+ * @returns Defaults.
  */
 export function injectGUINodeDefaults() {
   return {

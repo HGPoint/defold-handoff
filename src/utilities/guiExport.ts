@@ -1,5 +1,5 @@
 /**
- * Handles GUI-related data export.
+ * Exports layers as GUI data.
  * @packageDocumentation
  */
 
@@ -26,6 +26,9 @@ import { extractTextureData, generateAtlasesTextureData } from "utilities/textur
 import { isTextExportedAsSprite } from "utilities/textSprite";
 import { extractExportVariants, resolveInitialVariantValues } from "utilities/variantPipeline";
 
+/**
+ * Default GUI pack options.
+ */
 export const DEFAULT_PACK_OPTIONS: GUIPackOptions = {
   textAsSprites: false,
   collapseTemplates: false,
@@ -33,10 +36,10 @@ export const DEFAULT_PACK_OPTIONS: GUIPackOptions = {
 };
 
 /**
- * Exports GUI data.
- * @async
- * @param layer - The Figma layer to export GUI data from.
- * @returns The GUI data.
+ * Exports a GUI with its nodes.
+ * @param layer - GUI layer.
+ * @param resources - Collected resources.
+ * @returns GUI data.
  */
 export async function exportGUIData({ layer, parameters }: GUIExportPipelineData, resources?: PipelineResources): Promise<GUIData> {
   const { name } = layer;
@@ -75,15 +78,21 @@ export async function exportGUIData({ layer, parameters }: GUIExportPipelineData
   return data;
 }
 
+/**
+ * Gets a GUI layer's size.
+ * @param layer - GUI layer.
+ * @returns Size.
+ */
 function resolveGUISize(layer: ExportableLayer) {
   const { width: x, height: y } = layer;
   return vector4(x, y, 0, 0);
 }
 
 /**
- * Resolves GUI export options.
- * @param layer - The Figma layer to resolve GUI node export options from
- * @returns The resolved GUI node export options.
+ * Builds node export options for a GUI.
+ * @param layer - GUI layer.
+ * @param parameters - Export parameters.
+ * @returns GUI node export options.
  */
 function resolveGUIExportOptions(layer: ExportableLayer, parameters: GUINodeExportParameters): GUINodeDataExportOptions {
   const options: GUINodeDataExportOptions = {
@@ -102,8 +111,9 @@ function resolveGUIExportOptions(layer: ExportableLayer, parameters: GUINodeExpo
 }
 
 /**
- * Generates GUI node data.
- * @param options - The GUI node data export options.
+ * Generates GUI nodes for a layer and its children.
+ * @param options - GUI node data export options.
+ * @returns GUI nodes.
  */
 async function generateGUINodeData(options: GUINodeDataExportOptions): Promise<GUINodeData[]> {
   const { layer, textAsSprites } = options;
@@ -121,18 +131,18 @@ async function generateGUINodeData(options: GUINodeDataExportOptions): Promise<G
 }
 
 /**
- * Determines whether the Figma layer can be processed as a GUI box node.
- * @param layer - The Figma layer to check.
- * @returns True if the layer can be processed as a GUI box node, otherwise false.
+ * Checks whether the layer can be processed as a GUI box node.
+ * @param layer - Layer to check.
+ * @returns Whether the layer can be processed as a GUI box node.
  */
 function canProcessGUIBoxNode(layer: SceneNode): layer is BoxLayer {
   return (isVisible(layer) || isUsedSlice9Layer(layer)) && isFigmaBox(layer) && !isSlice9ServiceLayer(layer);
 }
 
 /**
- * Generates box GUI node data.
- * @param layer - The Figma layer to generate box GUI node data for.
- * @param options - The GUI node data export options.
+ * Generates box GUI nodes for a layer and its children.
+ * @param data - Layer and export options.
+ * @returns GUI nodes.
  */
 async function generateGUIBoxNodeData(data: GUIVariantPipelineData) {
   const { layer, options } = data;
@@ -179,10 +189,21 @@ async function generateGUIBoxNodeData(data: GUIVariantPipelineData) {
   return guiNodesData;
 }
 
+/**
+ * Checks whether a layer is a visible rectangle.
+ * @param layer - Layer.
+ * @returns Whether it exports as a rectangle box.
+ */
 function canProcessGUIImpliedBoxNode(layer: SceneNode): layer is RectangleNode {
   return isVisible(layer) && isFigmaRectangle(layer);
 }
 
+/**
+ * Generates a box GUI node for a rectangle.
+ * @param layer - Rectangle.
+ * @param options - Export options.
+ * @returns GUI nodes.
+ */
 function generateGUIImpliedBoxNodeData(layer: RectangleNode, options: GUINodeDataExportOptions) {
   const guiNodesData: GUINodeData[] = [];
   const guiNodeData = convertImpliedBoxGUINodeData(layer, options);
@@ -193,18 +214,19 @@ function generateGUIImpliedBoxNodeData(layer: RectangleNode, options: GUINodeDat
 }
 
 /**
- * Determines whether the Figma layer can be processed as a GUI text node.
- * @param layer - The Figma layer to check.
- * @returns True if the layer can be processed as a GUI text node, otherwise false.
+ * Checks whether the layer can be processed as a GUI text node.
+ * @param layer - Layer to check.
+ * @returns Whether the layer can be processed as a GUI text node.
  */
 function canProcessGUITextNode(layer: SceneNode): layer is TextNode {
   return isVisible(layer) && isFigmaText(layer);
 }
 
 /**
- * Generates text GUI node data.
- * @param layer - The Figma layer to generate GUI node data for.
- * @param options - The GUI node data export options.
+ * Generates a text GUI node.
+ * @param layer - Layer to generate GUI node data for.
+ * @param options - GUI node data export options.
+ * @returns GUI nodes.
  */
 async function generateGUITextNodeData(layer: TextNode, options: GUINodeDataExportOptions) {
   await tryInferGUINode(layer);
@@ -219,6 +241,12 @@ async function generateGUITextNodeData(layer: TextNode, options: GUINodeDataExpo
   return guiNodesData;
 }
 
+/**
+ * Generates a box GUI node for text exported as a sprite.
+ * @param layer - Text layer.
+ * @param options - Export options.
+ * @returns GUI nodes.
+ */
 async function generateGUITextSpriteNodeData(layer: TextNode, options: GUINodeDataExportOptions) {
   await tryInferGUINode(layer);
   const guiNodesData: GUINodeData[] = [];
@@ -233,8 +261,8 @@ async function generateGUITextSpriteNodeData(layer: TextNode, options: GUINodeDa
 }
 
 /**
- * Attempts to infer GUI node data. An instance that follows its main component then takes the main component's (possibly just inferred) data.
- * @param layer - The Figma layer to try to infer GUI node data for.
+ * Attempts to infer GUI node data.
+ * @param layer - Layer to try to infer GUI node data for.
  */
 async function tryInferGUINode(layer: ExportableLayer) {
   const target = await resolveGUIInferenceTarget(layer);
@@ -252,11 +280,11 @@ async function tryInferGUINode(layer: ExportableLayer) {
 }
 
 /**
- * Determines whether a layer is an already cloned layer.
- * @param layer - The Figma layer to check.
- * @param guiNodeData - The GUI node data of the layer.
- * @param options - The GUI node data export options.
- * @returns True if the layer is an already cloned layer, otherwise false.
+ * Checks whether a layer is an already cloned layer.
+ * @param layer - Layer to check.
+ * @param guiNodeData - GUI node data of the layer.
+ * @param options - GUI node data export options.
+ * @returns Whether the layer is an already cloned layer.
  */
 async function isClonedLayer(layer: BoxLayer, guiNodeData: GUINodeData, options: GUINodeDataExportOptions) {
   if (guiNodeData.cloneable && isFigmaComponentInstance(layer)) {
@@ -271,11 +299,11 @@ async function isClonedLayer(layer: BoxLayer, guiNodeData: GUINodeData, options:
 }
 
 /**
- * Determines whether a GUI node is a clone of a main Figma component.
- * @param data - The GUI node export clone data.
- * @param mainComponent - The main Figma component.
- * @param layer - The Figma layer to check.
- * @returns True if a matching clone is found, otherwise false.
+ * Checks whether a GUI node is a clone of a main Figma component.
+ * @param data - GUI node export clone data.
+ * @param mainComponent - Main Figma component.
+ * @param layer - Layer to check.
+ * @returns Whether a matching clone is found.
  */
 function isGUINodeClone(data: GUINodeExportCloneData, mainComponent: ComponentNode, layer: InstanceNode) {
   return (
@@ -287,8 +315,8 @@ function isGUINodeClone(data: GUINodeExportCloneData, mainComponent: ComponentNo
 
 /**
  * Creates GUI node clone data.
- * @param clone - The Figma layer to create data for.
- * @returns The GUI node clone data.
+ * @param clone - Layer to create data for.
+ * @returns GUI node clone data.
  */
 async function createGUINodeCloneData(clone: InstanceNode) {
   const mainComponent = await findMainFigmaComponent(clone);
@@ -302,13 +330,13 @@ async function createGUINodeCloneData(clone: InstanceNode) {
 
 /**
  * Generates parent GUI node data export options.
- * @param  layer - The Figma layer to generate GUI node data export options for.
- * @param  shouldSkip - Whether the layer should be skipped.
- * @param  atRoot - Whether the layer is at the root level.
- * @param  parentOptions - The parent GUI node data export options.
- * @param  parentGUINodeData - The parent GUI node data.
- * @param  parentLayer - The Figma layer of the parent GUI node.
- * @returns The generated parent GUI node data export options.
+ * @param layer - Layer to generate GUI node data export options for.
+ * @param shouldSkip - Whether the layer should be skipped.
+ * @param atRoot - Whether the layer is at the root level.
+ * @param parentOptions - Parent GUI node data export options.
+ * @param parentGUINodeData - Parent GUI node data.
+ * @param parentLayer - Layer of the parent GUI node.
+ * @returns Parent GUI node data export options.
  */
 async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean, atRoot: boolean, parentOptions: GUINodeDataExportOptions, parentGUINodeData: GUINodeData, parentLayer: SceneNode): Promise<GUINodeDataExportOptions> {
   const namePrefix = resolveGUINodeNamePrefix(shouldSkip, parentOptions);
@@ -333,10 +361,10 @@ async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean
 /**
  * Resolves GUI node layer export options.
  * @param shouldSkip - Whether the layer should be skipped.
- * @param parentOptions - The parent GUI node data export options.
- * @param guiNodeData - The GUI node data.
- * @param layer - The Figma layer of the GUI node.
- * @returns The resolved GUI node layer export options.
+ * @param parentOptions - Parent GUI node data export options.
+ * @param guiNodeData - GUI node data.
+ * @param layer - Layer of the GUI node.
+ * @returns GUI node layer export options.
  */
 function resolveGUINodeLayerOptions(shouldSkip: boolean, parentOptions: GUINodeDataExportOptions, guiNodeData: GUINodeData, layer: SceneNode): ExportParentData {
   const { parentScaleFactor } = parentOptions;
@@ -360,6 +388,13 @@ function resolveGUINodeLayerOptions(shouldSkip: boolean, parentOptions: GUINodeD
   };
 }
 
+/**
+ * Checks whether an empty box is collapsed away.
+ * @param layer - Layer.
+ * @param guiNodeData - GUI node.
+ * @param options - Export options.
+ * @returns Whether to skip it.
+ */
 function shouldSkipEmpty(layer: BoxLayer, guiNodeData: GUINodeData, { collapseEmpty, atRoot }: GUINodeDataExportOptions) {
   if (!atRoot && collapseEmpty) {
     return !guiNodeData.texture && resolveExportChildren(layer).length <= 1;
@@ -368,21 +403,23 @@ function shouldSkipEmpty(layer: BoxLayer, guiNodeData: GUINodeData, { collapseEm
 }
 
 /**
- * Determines whether children of the Figma layer can be processed as GUI nodes.
- * @param layer - The Figma layer to check.
- * @returns True if the children of the layer can be processed as GUI nodes, otherwise false.
+ * Checks whether a layer's children export as GUI nodes.
+ * @param layer - Layer to check.
+ * @param guiNodeData - GUI node.
+ * @param options - Export options.
+ * @returns Whether the children of the layer can be processed as GUI nodes.
  */
 async function canProcessGUIBoxNodeChildren(layer: BoxLayer, guiNodeData: GUINodeData, options: GUINodeDataExportOptions) {
   return hasChildren(layer) && (options.collapseTemplates || !guiNodeData.template || (options.atRoot && options.asTemplate)) && !(await isLayerSprite(layer));
 }
 
 /**
- * Processes the children of the Figma layer as GUI nodes.
- * @param layer - The Figma layer to process children for.
- * @param guiNodeData - The GUI node data.
- * @param options - The GUI node data export options.
+ * Processes the children of the layer as GUI nodes.
+ * @param layer - Layer to process children for.
+ * @param guiNodeData - GUI node data.
+ * @param options - GUI node data export options.
  * @param shouldSkip - Whether the layer should be skipped.
- * @returns The GUI node data of the children.
+ * @returns GUI node data of the children.
  */
 async function processGUIBoxNodeChildren(layer: BoxLayer, guiNodeData: GUINodeData, options: GUINodeDataExportOptions, shouldSkip: boolean) {
   const guiNodeChildrenData: GUINodeData[] = [];
@@ -398,10 +435,25 @@ async function processGUIBoxNodeChildren(layer: BoxLayer, guiNodeData: GUINodeDa
 }
 
 
+/**
+ * Checks whether an instance exports its variants.
+ * @param layer - Layer.
+ * @param guiNodeData - GUI node.
+ * @param options - Export options.
+ * @returns Whether to export variants.
+ */
 function canProcessGUIBoxNodeVariants(layer: BoxLayer, guiNodeData: GUINodeData, options: GUINodeDataExportOptions): layer is InstanceNode {
   return !options.collapseTemplates && !options.variantPrefix && !!guiNodeData.export_variants && isFigmaComponentInstance(layer);
 }
 
+/**
+ * Exports every variant of an instance as GUI nodes.
+ * @param layer - Instance.
+ * @param guiNodeData - GUI node.
+ * @param options - Export options.
+ * @param shouldSkip - Whether the node is skipped.
+ * @returns GUI nodes.
+ */
 async function processGUIBoxNodeVariants(layer: InstanceNode, guiNodeData: GUINodeData, options: GUINodeDataExportOptions, shouldSkip: boolean) {
   const variants = extractExportVariants(layer);
   const results = [];
@@ -431,9 +483,9 @@ async function processGUIBoxNodeVariants(layer: InstanceNode, guiNodeData: GUINo
 
 /**
  * Extracts atlas data from the GUI.
- * @param data - The GUI export pipeline data.
- * @param resources - The resources bundled with the GUI.
- * @returns The extracted atlas data.
+ * @param data - GUI export pipeline data.
+ * @param resources - Resources bundled with the GUI.
+ * @returns Atlas data.
  */
 export async function extractGUIAtlasData(data: GUIExportPipelineData, resources?: PipelineResources): Promise<AtlasLayer[]> {
   if (resources && resources.textures) {
@@ -445,6 +497,11 @@ export async function extractGUIAtlasData(data: GUIExportPipelineData, resources
   return [];
 }
 
+/**
+ * Converts GUI data into a Spine skeleton.
+ * @param guiData - GUI data.
+ * @returns Spine data.
+ */
 export async function exportGUISpineData(guiData: GUIData): Promise<SpineData> {
   const { name, nodes } = guiData;
   const filePath = resolveSpineFilePath();
@@ -456,6 +513,11 @@ export async function exportGUISpineData(guiData: GUIData): Promise<SpineData> {
   return data;
 }
 
+/**
+ * Converts GUI data into PSD layers.
+ * @param guiData - GUI data.
+ * @returns PSD data.
+ */
 export async function exportGUIPSDData(guiData: GUIData): Promise<PSDData> {
   const { name, nodes } = guiData;
   const canvasSize = resolvePSDFileSize(guiData);
@@ -472,8 +534,8 @@ export async function exportGUIPSDData(guiData: GUIData): Promise<PSDData> {
 
 /**
  * Exports bundled GUI resources.
- * @param layer - The Figma layer to export bundled GUI resources from.
- * @returns The exported bundled GUI resources.
+ * @param layer - Layer to export bundled GUI resources from.
+ * @returns Exported bundled GUI resources.
  */
 export async function exportGUIResources({ layer, parameters: { textAsSprites, collapseTemplates, textureAtlasIds } }: GUIExportPipelineData): Promise<PipelineResources> {
   textAsSprites = textAsSprites || false;
@@ -493,9 +555,10 @@ export async function exportGUIResources({ layer, parameters: { textAsSprites, c
 }
 
 /**
- * Packs the GUI with parameters for export.
- * @param layers - The GUI layers to pack.
- * @returns The packed GUI.
+ * Prepares GUI layers and their templates for the export pipeline.
+ * @param layers - GUI layers.
+ * @param packOptions - GUI pack options.
+ * @returns Pipeline inputs.
  */
 export function packGUI(layers: ExportableLayer[], packOptions: GUIPackOptions) {
   const { collapseTemplates, skipTemplateFiles } = packOptions;
@@ -508,18 +571,20 @@ export function packGUI(layers: ExportableLayer[], packOptions: GUIPackOptions) 
 }
 
 /**
- * Detects if a root GUI node is a template node
- * @param nodes - The list of GUI nodes to check.
- * @returns The list of root nodes.
+ * Prepares root GUI layers for the export pipeline.
+ * @param layers - GUI layers.
+ * @param packOptions - GUI pack options.
+ * @returns Pipeline inputs.
  */
 function processRootGUI(layers: ExportableLayer[], packOptions: GUIPackOptions): GUIExportPipelineData[] {
   return layers.map((layer) => processRootGUINode(layer, packOptions));
 }
 
 /**
- * Processes child GUI templates.
- * @param layer - The Figma layer to process child GUI templates for.
- * @returns The processed child GUI templates.
+ * Prepares the templates inside layers for the export pipeline.
+ * @param layers - Layers to search.
+ * @param packOptions - GUI pack options.
+ * @returns Pipeline inputs.
  */
 export function processChildGUITemplates(layers: readonly SceneNode[], packOptions: GUIPackOptions): GUIExportPipelineData[] {
   const templateNodes: GUIExportPipelineData[] = [];
@@ -542,9 +607,10 @@ export function processChildGUITemplates(layers: readonly SceneNode[], packOptio
 }
 
 /**
- * Packs the GUI node with parameters for export.
- * @param layer - The GUI layer to pack.
- * @returns The packed GUI node.
+ * Prepares a GUI layer and its templates for the export pipeline.
+ * @param layer - GUI layer.
+ * @param packOptions - GUI pack options.
+ * @returns Pipeline inputs.
  */
 export function packGUINode(layer: ExportableLayer, packOptions: GUIPackOptions) {
   const rootGUI = processRootGUINode(layer, packOptions);
@@ -552,9 +618,10 @@ export function packGUINode(layer: ExportableLayer, packOptions: GUIPackOptions)
 }
 
 /**
- * Processes the root GUI node.
- * @param layer - The Figma layer to process.
- * @returns The processed GUI node.
+ * Prepares a root GUI layer for the export pipeline.
+ * @param layer - GUI layer.
+ * @param packOptions - GUI pack options.
+ * @returns Pipeline input.
  */
 function processRootGUINode(layer: ExportableLayer, packOptions: GUIPackOptions): GUIExportPipelineData {
   const { collapseTemplates } = packOptions;

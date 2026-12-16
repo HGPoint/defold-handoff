@@ -1,45 +1,53 @@
 /**
+ * Line helpers for Defold text format: indenting, quoting and escaping.
+ * @packageDocumentation
+ */
+
+/**
  * Handles operations with Defold's component text format.
  */
 
 import { joinLines, splitByLines } from "utilities/text";
 
+/**
+ * Indentation unit.
+ */
 const INDENTATION = "  ";
 
 /**
- * Indents each line of the Defold's component text structure.
- * @param data - The Defold's component text structure to indent.
- * @returns The indented Defold's component text structure.
+ * Indents every line.
+ * @param data - Text.
+ * @returns Indented text.
  */
 export function indentLines(data: string): string {
   return do_with_lines(data, indentLine);
 }
 
 /**
- * Wraps each line of the Defold's component text structure in quotes.
- * @param data - The Defold's component text structure to wrap in quotes.
- * @returns The Defold's component text structure with each line wrapped in quotes.
+ * Wraps every line in quotes.
+ * @param data - Text.
+ * @returns Quoted text.
  */
 export function wrapLinesInQuotes(data: string): string {
   return do_with_lines(data, wrapInQuotes);
 }
 
 /**
- * Processes each line of the Defold's component text structure.
- * @param data - The Defold's component text structure to process.
- * @param escapeTimes - The number of times to escape each line.
- * @returns The processed Defold's component text structure.
+ * Escapes, quotes and terminates every line, for embedding.
+ * @param data - Text.
+ * @param escapeTimes - Escape depth.
+ * @returns Processed text.
  */
 export function processLines(data: string, escapeTimes = 1): string {
   return do_with_lines(data, processLine, escapeTimes);
 }
 
 /**
- * Utility function that applies a transformation to each line of a Defold's component text structure.
- * @param data - The Defold's component text structure to transform.
- * @param callback - The transformation to apply to each line.
- * @param args - Additional arguments to pass to the transformation.
- * @returns The transformed Defold's component text structure.
+ * Applies a transformation to every line.
+ * @param data - Text.
+ * @param callback - Line transformation.
+ * @param args - Extra transformation arguments.
+ * @returns Transformed text.
  */
 function do_with_lines<T extends unknown[]>(data: string, callback: (line: string, ...args: T) => string, ...args: T): string {
   const lines = splitByLines(data);
@@ -49,11 +57,11 @@ function do_with_lines<T extends unknown[]>(data: string, callback: (line: strin
 }
 
 /**
- * Transforms each line of an array of lines of Defold's component text structure.
- * @param lines - The array of lines to transform.
- * @param callback - The transformation to apply to each line.
- * @param args - Additional arguments to pass to the transformation.
- * @returns The transformed array of lines.
+ * Applies a transformation to every line.
+ * @param lines - Lines.
+ * @param callback - Line transformation.
+ * @param args - Extra transformation arguments.
+ * @returns Transformed lines.
  */
 function transformLines<T extends unknown[]>(lines: string[], callback: (line: string, ...args: T) => string, ...args: T): string[] {
   const transformedLines = lines.map(line => callback(line, ...args));
@@ -61,10 +69,10 @@ function transformLines<T extends unknown[]>(lines: string[], callback: (line: s
 }
 
 /**
- * Processes a line of a Defold's component text structure.
- * @param line - The line to process.
- * @param escapeLevels - The number of times to escape the line.
- * @returns The processed line.
+ * Escapes, quotes and terminates a line.
+ * @param line - Line.
+ * @param escapeLevels - Escape depth.
+ * @returns Processed line.
  */
 function processLine(line: string, escapeLevels = 1): string {
   const lineWithEndOfLine = insertEndOfLine(line);
@@ -73,37 +81,37 @@ function processLine(line: string, escapeLevels = 1): string {
 }
 
 /**
- * Indents a line of a Defold's component text structure.
- * @param line - The line to indent.
- * @returns The indented line.
+ * Indents a line.
+ * @param line - Line.
+ * @returns Indented line.
  */
 function indentLine(line: string): string {
   return `${INDENTATION}${line}`;
 }
 
 /**
- * Inserts end of line symbol at the end of line of Defold's component text structure.
- * @param data - The line to insert end of line symbol in.
- * @returns The line with end of line symbol.
+ * Appends an escaped newline.
+ * @param data - Line.
+ * @returns Line with newline.
  */
 function insertEndOfLine(data: string): string {
   return `${data}\n`;
 }
 
 /**
- * Wraps a line of a Defold's component text structure in quotes.
- * @param data - The line to wrap in quotes.
- * @returns The line wrapped in quotes.
+ * Wraps a line in quotes.
+ * @param data - Line.
+ * @returns Quoted line.
  */
 function wrapInQuotes(data: string): string {
   return `"${data}"`;
 }
 
 /**
- * Escapes a line of a Defold's component text structure a specified number of times.
- * @param data - The line to escape.
- * @param escapeLevels - The number of times to escape the line.
- * @returns The escaped line.
+ * Escapes a line several times.
+ * @param data - Line.
+ * @param escapeLevels - Escape depth.
+ * @returns Escaped line.
  */
 function escapeLineByLevel(data: string, escapeLevels = 1): string {
   for (let escapeLevel = 0; escapeLevel < escapeLevels; escapeLevel += 1) {
@@ -113,9 +121,9 @@ function escapeLineByLevel(data: string, escapeLevels = 1): string {
 }
 
 /**
- * Escapes a line of a Defold's component text structure.
- * @param data - The line to escape.
- * @returns The escaped line.
+ * Escapes quotes and backslashes in a line.
+ * @param data - Line.
+ * @returns Escaped line.
  */
 function escapeLine(data: string): string {
   return JSON.stringify(data).slice(1, -1);

@@ -1,9 +1,15 @@
+<!--
+  @component
+  Top bar with the version and the collapse toggle.
+  - `version` - Plugin version.
+-->
+
 <script lang="ts">
   import uiState from "state/ui";
   import { postMessageToPlugin } from "utilities/ui";
 
   export let version: string;
-  
+
   let title: string;
   let lastSentUpdate = $uiState.collapsed;
 

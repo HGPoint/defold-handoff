@@ -1,3 +1,11 @@
+/**
+ * GUI and GUI node types.
+ * @packageDocumentation
+ */
+
+/**
+ * Options for packing GUI for export.
+ */
 type GUIPackOptions = {
   textAsSprites: boolean,
   collapseEmpty: boolean,
@@ -7,6 +15,9 @@ type GUIPackOptions = {
   textureAtlasIds?: FigmaNodeId[],
 }
 
+/**
+ * Bundle export options chosen in the UI.
+ */
 type BundleExportOptions = {
   includeAtlases: boolean,
   usedSpritesOnly: boolean,
@@ -16,35 +27,56 @@ type BundleExportOptions = {
   collapseTemplates: boolean,
 }
 
+/**
+ * Record of a template export.
+ */
 type TemplateExportData = {
   exportedAt: string,
 }
 
+/**
+ * Parameters for exporting a GUI node.
+ */
 type GUINodeExportParameters = GUIPackOptions & {
   asTemplate: boolean,
 }
 
+/**
+ * Input of the GUI export pipeline.
+ */
 type GUIExportPipelineData = {
   layer: ExportableLayer,
   parameters: GUINodeExportParameters,
 }
 
+/**
+ * Input of the GUI variant pipeline.
+ */
 type GUIVariantPipelineData = {
   layer: BoxLayer,
   options: GUINodeDataExportOptions,
 }
 
+/**
+ * Options for exporting GUI node data.
+ */
 type GUINodeDataExportOptions = GUINodeExportParameters & ExportHierarchyOptions & {
   layer: SceneNode,
   variantPrefix?: string,
   clones: GUINodeExportCloneData[],
 }
 
+/**
+ * Cloneable component and the instance it was cloned from.
+ */
 type GUINodeExportCloneData = {
   cloneOf: ComponentNode,
   cloneInstance: InstanceNode,
 }
 
+/**
+ * GUI prepared for export.
+ */
 type GUIData = {
   name: string,
   gui: GUIDefoldData,
@@ -59,6 +91,9 @@ type GUIData = {
   spines?: SpineResourceData,
 }
 
+/**
+ * GUI node settings stored on a layer.
+ */
 type GUINodeSettingsData = {
   exclude: boolean,
   screen: boolean,
@@ -88,20 +123,35 @@ type GUINodeSettingsData = {
   text_as_sprite: boolean,
 }
 
+/**
+ * Export-only GUI node metadata.
+ */
 type GUINodeExportMetaData = Partial<ExportableLayerData> & Partial<FigmaLayerGeometryData> & Partial<FigmaNodeIdentityData> & {
   text_case?: TextCase,
   texture_size?: Vector4,
   children?: GUINodeData[],
 }
 
+/**
+ * Non-Defold GUI node data.
+ */
 type GUINodeTechnicalData = GUINodeSettingsData & GUINodeExportMetaData
 
+/**
+ * GUI node prepared for export.
+ */
 type GUINodeData = GUINodeDefoldData & GUINodeTechnicalData
 
+/**
+ * GUI file, possibly a template.
+ */
 type SerializedGUIData = SerializedFileData & {
   template?: boolean,
   templateName?: string,
   templatePath?: string,
 }
 
+/**
+ * GUI scheme code.
+ */
 type SerializedGUISchemeData = SerializedData

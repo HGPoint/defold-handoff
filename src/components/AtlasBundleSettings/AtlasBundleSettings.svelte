@@ -1,3 +1,8 @@
+<!--
+  @component
+  Bundle settings for the selected atlas.
+-->
+
 <script lang="ts">
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";

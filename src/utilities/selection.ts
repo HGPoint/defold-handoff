@@ -1,5 +1,5 @@
 /**
- * Handles operations with selection in Figma.
+ * Builds selection data for the plugin and the UI.
  * @packageDocumentation
  */
 
@@ -21,117 +21,117 @@ import { inspectSelectedLayers } from "utilities/maintenanceScan";
 import { isCurrentUIModeDesigner, isCurrentUIModeDeveloper, isCurrentUIModeGameDesigner, isCurrentUIModeMaintenance } from "utilities/ui";
 
 /**
- * Checks if a Figma layer is selectable.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is selectable, false otherwise.
+ * Checks whether a layer is selectable.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is selectable.
  */
 function isSelectable(layer: SceneNode): boolean {
   return !isSlice9ServiceLayer(layer);
 }
 
 /**
- * Checks if a single GUI node is selected.
- * @param selection - The selection data.
- * @returns True if a single GUI node is selected, false otherwise.
+ * Checks whether a single GUI node is selected.
+ * @param selection - Selection data.
+ * @returns Whether a single GUI node is selected.
  */
 export function isGUINodeSelected(selection: SelectionData | SelectionUIData) {
   return selection?.gui?.length === 1;
 }
 
 /**
- * Checks if multiple GUI nodes are selected.
- * @param selection - The selection data.
- * @returns True if multiple GUI nodes are selected, false otherwise.
+ * Checks whether multiple GUI nodes are selected.
+ * @param selection - Selection data.
+ * @returns Whether multiple GUI nodes are selected.
  */
 export function areMultipleGUINodesSelected(selection: SelectionData | SelectionUIData) {
   return selection?.gui?.length > 1;
 }
 
 /**
- * Checks if a single game object is selected.
- * @param selection - The selection data.
- * @returns True if a single game object is selected, false otherwise.
+ * Checks whether a single game object is selected.
+ * @param selection - Selection data.
+ * @returns Whether a single game object is selected.
  */
 export function isGameObjectSelected(selection: SelectionData | SelectionUIData) {
   return selection?.gameObjects?.length === 1;
 }
 
 /**
- * Checks if multiple game objects are selected.
- * @param selection - The selection data.
- * @returns True if multiple game objects are selected, false otherwise.
+ * Checks whether multiple game objects are selected.
+ * @param selection - Selection data.
+ * @returns Whether multiple game objects are selected.
  */
 export function areMultipleGameObjectsSelected(selection: SelectionData | SelectionUIData) {
   return selection?.gameObjects?.length > 1;
 }
 
 /**
- * Checks if a single atlas is selected.
- * @param selection - The selection data.
- * @returns True if a single atlas is selected, false otherwise.
+ * Checks whether a single atlas is selected.
+ * @param selection - Selection data.
+ * @returns Whether a single atlas is selected.
  */
 export function isAtlasSelected(selection: SelectionData | SelectionUIData) {
   return selection?.atlases?.length === 1;
 }
 
 /**
- * Checks if multiple atlases are selected.
- * @param selection - The selection data.
- * @returns True if multiple atlases are selected, false otherwise.
+ * Checks whether multiple atlases are selected.
+ * @param selection - Selection data.
+ * @returns Whether multiple atlases are selected.
  */
 export function areMultipleAtlasesSelected(selection: SelectionData | SelectionUIData) {
   return selection?.atlases?.length > 1;
 }
 
 /**
- * Checks if a single atlas sprite is selected.
- * @param selection - The selection data.
- * @returns True if a single atlas sprite is selected, false otherwise.
+ * Checks whether a single atlas sprite is selected.
+ * @param selection - Selection data.
+ * @returns Whether a single atlas sprite is selected.
  */
 export function isSpriteSelected(selection: SelectionData | SelectionUIData) {
   return selection?.sprites?.length === 1;
 }
 
 /**
- * Checks if multiple atlas sprites are selected.
- * @param selection - The selection data.
- * @returns True if multiple atlas sprites are selected, false otherwise.
+ * Checks whether multiple atlas sprites are selected.
+ * @param selection - Selection data.
+ * @returns Whether multiple atlas sprites are selected.
  */
 export function areMultipleSpritesSelected(selection: SelectionData | SelectionUIData) {
   return selection?.sprites?.length > 1;
 }
 
 /**
- * Checks if a single section is selected.
- * @param selection - The selection data.
- * @returns True if a single section is selected, false otherwise.
+ * Checks whether a single section is selected.
+ * @param selection - Selection data.
+ * @returns Whether a single section is selected.
  */
 export function isSectionSelected(selection: SelectionData | SelectionUIData) {
   return selection?.sections?.length === 1;
 }
 
 /**
- * Checks if multiple sections are selected.
- * @param selection - The selection data.
- * @returns True if multiple sections are selected, false otherwise.
+ * Checks whether multiple sections are selected.
+ * @param selection - Selection data.
+ * @returns Whether multiple sections are selected.
  */
 export function areMultipleSectionsSelected(selection: SelectionData | SelectionUIData) {
   return selection?.sections?.length > 1;
 }
 
 /**
- * Checks if a single Figma layer is selected.
- * @param selection - The selection data.
- * @returns True if a single layer is selected, false otherwise.
+ * Checks whether a single Figma layer is selected.
+ * @param selection - Selection data.
+ * @returns Whether a single layer is selected.
  */
 export function isLayerSelected(selection: SelectionData | SelectionUIData) {
   return selection?.layers?.length === 1;
 }
 
 /**
- * Checks if multiple Figma layers are selected.
- * @param selection - The selection data.
- * @returns True if multiple layers are selected, false otherwise.
+ * Checks whether multiple Figma layers are selected.
+ * @param selection - Selection data.
+ * @returns Whether multiple layers are selected.
  */
 export function areMultipleLayersSelected(selection: SelectionData | SelectionUIData) {
   return selection?.layers?.length > 1;
@@ -139,7 +139,7 @@ export function areMultipleLayersSelected(selection: SelectionData | SelectionUI
 
 /**
  * Reduces the current page selection to the selection data.
- * @returns The selection data.
+ * @returns Selection data.
  */
 export function reduceSelectionDataFromSelection(): SelectionData {
   const selection: SelectionData = { gui: [], gameObjects: [], atlases: [], sprites: [], sections: [], layers: [] };
@@ -148,10 +148,10 @@ export function reduceSelectionDataFromSelection(): SelectionData {
 }
 
 /**
- * Reducer function that sorts selected Figma layers into categories - GUI nodes, game objects, atlases, sections and layers.
- * @param selection - The cumulative selection data.
- * @param layer - The layer to sort into one of the categories.
- * @returns The updated cumulative selection data.
+ * Sorts a selected layer into GUI nodes, game objects, atlases, sections or layers.
+ * @param selection - Cumulative selection data.
+ * @param layer - Layer to sort into one of the categories.
+ * @returns Selection data.
  */
 function selectionDataReducer(selection: SelectionData, layer: SceneNode): SelectionData {
   if (isSelectable(layer)) {
@@ -189,8 +189,8 @@ function selectionDataReducer(selection: SelectionData, layer: SceneNode): Selec
 
 /**
  * Converts plugin selection data to the UI selection data.
- * @param selection - The selection data to convert.
- * @returns The UI selection data.
+ * @param selection - Selection data to convert.
+ * @returns UI selection data.
  */
 export async function convertSelectionDataToSelectionUIData(selection: SelectionData): Promise<SelectionUIData> {
   const gui = convertGUI(selection);
@@ -217,18 +217,18 @@ export async function convertSelectionDataToSelectionUIData(selection: Selection
 
 /**
  * Converts GUI node selection data to the plugin GUI node data.
- * @param selection - The selection data.
- * @returns The converted array of the plugin GUI node data.
+ * @param selection - Selection data.
+ * @returns Array of the plugin GUI node data.
  */
 function convertGUI(selection: SelectionData) {
   return selection.gui.reduce(guiNodeConverter, []);
 }
 
 /**
- * Reducer function that converts GUI node selection data to the plugin GUI node data.
- * @param data - The cumulative plugin GUI node data.
- * @param layer - The layer to convert to the plugin GUI node data.
- * @returns The updated cumulative plugin GUI node data.
+ * Reducer that converts GUI node selection data to the plugin GUI node data.
+ * @param data - Cumulative plugin GUI node data.
+ * @param layer - Layer to convert to the plugin GUI node data.
+ * @returns Plugin GUI node data.
  */
 function guiNodeConverter(data: PluginGUINodeData[], layer: Exclude<ExportableLayer, SliceLayer>): PluginGUINodeData[] {
   const pluginData = getPluginData(layer, "defoldGUINode");
@@ -251,9 +251,9 @@ function guiNodeConverter(data: PluginGUINodeData[], layer: Exclude<ExportableLa
 }
 
 /**
- * Converts game object selection data to the plugin game object data.
- * @param gameObjects - The selection data.
- * @returns The converted array of the plugin game object data.
+ * Converts selected game objects to UI data.
+ * @param selection - Selection data.
+ * @returns Game object data.
  */
 async function convertGameObjects(selection: SelectionData): Promise<PluginGameObjectData[]> {
   const { gameObjects } = selection;
@@ -266,8 +266,8 @@ async function convertGameObjects(selection: SelectionData): Promise<PluginGameO
 
 /**
  * Converts game object selection data to the plugin game object data.
- * @param layer - The layer to convert to the plugin game object data.
- * @returns The converted plugin game object data.
+ * @param layer - Layer to convert to the plugin game object data.
+ * @returns Plugin game object data.
  */
 async function gameObjectConverter(layer: Exclude<ExportableLayer, SliceLayer>): Promise<PluginGameObjectData> {
   const pluginData = getPluginData(layer, "defoldGameObject");
@@ -289,17 +289,18 @@ async function gameObjectConverter(layer: Exclude<ExportableLayer, SliceLayer>):
 
 /**
  * Converts atlas selection data to the plugin atlas data.
- * @param selection - The selection data.
- * @returns The converted array of the plugin atlas data.
+ * @param selection - Selection data.
+ * @returns Array of the plugin atlas data.
  */
 function convertAtlases(selection: SelectionData) {
   return selection.atlases.reduce(atlasConverter, []);
 }
 
 /**
- * Reducer function that converts atlas selection data to the plugin atlas data.
- * @param data - The cumulative plugin atlas data.
- * @param layer - The layer to convert to the plugin atlas data.
+ * Adds an atlas's UI data.
+ * @param data - Cumulative plugin atlas data.
+ * @param layer - Layer to convert to the plugin atlas data.
+ * @returns Atlas data.
  */
 function atlasConverter(data: PluginAtlasData[], layer: DataLayer): PluginAtlasData[] {
   if (isLayerAtlas(layer)) {
@@ -313,17 +314,18 @@ function atlasConverter(data: PluginAtlasData[], layer: DataLayer): PluginAtlasD
 
 /**
  * Converts section selection data to the plugin section data.
- * @param selection - The selection data.
- * @returns The converted array of the plugin section data.
+ * @param selection - Selection data.
+ * @returns Array of the plugin section data.
  */
 function convertSections(selection: SelectionData) {
   return selection.sections.reduce(sectionConverter, []);
 }
 
 /**
- * Reducer function that converts section selection data to the plugin section data.
- * @param data - The cumulative plugin section data.
- * @param layer - The layer to convert to the plugin section data.
+ * Adds a section's UI data.
+ * @param data - Cumulative plugin section data.
+ * @param layer - Layer to convert to the plugin section data.
+ * @returns Section data.
  */
 function sectionConverter(data: PluginSectionData[], layer: SectionNode): PluginSectionData[] {
   const pluginData = getPluginData(layer, "defoldSection");
@@ -339,8 +341,8 @@ function sectionConverter(data: PluginSectionData[], layer: SectionNode): Plugin
 
 /**
  * Generates the context data based on the selection data.
- * @param selection - The selection data.
- * @returns The plugin context data.
+ * @param selection - Selection data.
+ * @returns Plugin context data.
  */
 export function generateSelectionContextData(selection: SelectionData): PluginContextData {
   if (selection.gui.length === 1) {
@@ -359,8 +361,8 @@ export function generateSelectionContextData(selection: SelectionData): PluginCo
 
 /**
  * Generates the selection UI metadata based on the selection data.
- * @param selection - The selection data.
- * @returns The selection UI metadata.
+ * @param selection - Selection data.
+ * @returns Selection UI metadata.
  */
 async function generateSelectionMetaData(selection: SelectionData): Promise<SelectionUIMetaData> {
   const canTryMatch = checkForMatchingGUINodes(selection);
@@ -377,9 +379,9 @@ async function generateSelectionMetaData(selection: SelectionData): Promise<Sele
 }
 
 /**
- * Resolves when the template of the selected GUI node was last written by an export.
- * @param selection - The selection data.
- * @returns The export time as an ISO string if a single GUI node is selected and its template was exported, otherwise null.
+ * Gets when the selected GUI node's template was last written.
+ * @param selection - Selection data.
+ * @returns ISO time, or null.
  */
 async function resolveSelectedTemplateLastExport(selection: SelectionData): Promise<WithNull<string>> {
   const [ guiNode ] = selection.gui;
@@ -388,9 +390,9 @@ async function resolveSelectedTemplateLastExport(selection: SelectionData): Prom
 }
 
 /**
- * Resolves the borders the selected sprite instance's sprite was trimmed with, to offer them as its Slice 9.
- * @param nodes - The selected GUI nodes and game objects.
- * @returns The trimmed borders when a single instance of a trimmed sprite is selected, otherwise null.
+ * Gets the trim borders of the selected sprite instance's sprite, to offer as slice 9.
+ * @param nodes - Selected GUI nodes and game objects.
+ * @returns Borders, or null.
  */
 async function resolveSelectedTrimmedSlice9(nodes: SceneNode[]): Promise<WithNull<Vector4>> {
   const [ node ] = nodes;
@@ -400,8 +402,8 @@ async function resolveSelectedTrimmedSlice9(nodes: SceneNode[]): Promise<WithNul
 
 /**
  * Resolves the number of sprites of the selected atlas.
- * @param selection - The selection data.
- * @returns The number of sprites if a single atlas is selected, otherwise undefined.
+ * @param selection - Selection data.
+ * @returns Number of sprites if a single atlas is selected, otherwise undefined.
  */
 function resolveSelectedAtlasSpriteCount(selection: SelectionData): number | undefined {
   if (isAtlasSelected(selection)) {
@@ -412,9 +414,9 @@ function resolveSelectedAtlasSpriteCount(selection: SelectionData): number | und
 }
 
 /**
- * Resolves the Defold scale of the selected text layer: the GUI text node scale or the label scale, depending on the selection.
- * @param selection - The selection data.
- * @returns The resolved text scale if a single text layer is selected, otherwise undefined.
+ * Gets the Defold scale of the selected text layer.
+ * @param selection - Selection data.
+ * @returns Text scale if a single text layer is selected, otherwise undefined.
  */
 function resolveSelectedTextScale(selection: SelectionData): Vector4 | undefined {
   const { gui, gameObjects } = selection;
@@ -428,9 +430,9 @@ function resolveSelectedTextScale(selection: SelectionData): Vector4 | undefined
 }
 
 /**
- * Determines whether the selected GUI node can be matched with the parent GUI node.
- * @param selection - The selection data.
- * @returns True if the selected GUI node can be matched with the parent GUI node, false otherwise.
+ * Checks whether the selected GUI node can be matched with the parent GUI node.
+ * @param selection - Selection data.
+ * @returns Whether the selected GUI node can be matched with the parent GUI node.
  */
 export function checkForMatchingGUINodes(selection: SelectionData): boolean {
   if (selection.gui.length === 1) {
@@ -443,8 +445,8 @@ export function checkForMatchingGUINodes(selection: SelectionData): boolean {
 
 /**
  * Attempts to find the original GUI node data of the selected GUI node.
- * @param selection - The selection data.
- * @returns The original GUI node data.
+ * @param selection - Selection data.
+ * @returns Original GUI node data.
  */
 async function tryFindOriginalGUINodeData(selection: SelectionData): Promise<WithNull<PluginGUINodeData>> {
   let originalData: WithNull<PluginGUINodeData> = null;
@@ -463,11 +465,9 @@ async function tryFindOriginalGUINodeData(selection: SelectionData): Promise<Wit
 }
 
 /**
- * Finds the GUI node data of the main component the layer follows.
- * Only instances that are not sprites follow their main component, and only when it has GUI node data;
- * such instances always take the component-level settings (Export Once, template, script) from it.
- * @param layer - The layer to check.
- * @returns The main component's raw GUI node data, or null if the layer does not follow a main component.
+ * Gets the main component's GUI data if the layer follows it.
+ * @param layer - Layer to check.
+ * @returns GUI data, or null.
  */
 async function findFollowedMainComponentGUINodeData(layer: SceneNode): Promise<WithNull<PluginGUINodeData>> {
   let pluginData: WithNull<PluginGUINodeData> = null;
@@ -480,9 +480,9 @@ async function findFollowedMainComponentGUINodeData(layer: SceneNode): Promise<W
 }
 
 /**
- * Determines whether any selected GUI node takes its component-level settings from a main component, so they cannot be changed on it.
- * @param selection - The selection data.
- * @returns True if at least one selected GUI node follows its main component, otherwise false.
+ * Checks whether any selected GUI node takes component settings from its main component.
+ * @param selection - Selection data.
+ * @returns Whether at least one selected GUI node follows its main component.
  */
 async function hasComponentSettingsLockedGUINodes(selection: SelectionData): Promise<boolean> {
   let locked = false;
@@ -497,8 +497,8 @@ async function hasComponentSettingsLockedGUINodes(selection: SelectionData): Pro
 
 /**
  * Reduces the selected section to an array of unique atlases it contains.
- * @param selection - The selection data.
- * @returns The array of unique atlases.
+ * @param selection - Selection data.
+ * @returns Array of unique atlases.
  */
 export function reduceAtlasesFromSelectionData(selection: SelectionData): ComponentSetNode[] {
   const impliedSections = selection.atlases.reduce(impliedSectionAtlasesReducer, { sections: [], atlases: [ ...selection.atlases ] });
@@ -508,6 +508,12 @@ export function reduceAtlasesFromSelectionData(selection: SelectionData): Compon
   return atlases;
 }
 
+/**
+ * Adds an atlas's jumbo section to the implied sections.
+ * @param impliedSections - Implied sections and atlases so far.
+ * @param atlas - Atlas.
+ * @returns Implied sections and atlases.
+ */
 function impliedSectionAtlasesReducer(impliedSections: { sections: SectionNode[], atlases: ComponentSetNode[] }, atlas: ComponentSetNode): { sections: SectionNode[], atlases: ComponentSetNode[] } {
   const atlasContextSection = findSectionWithContextData(atlas);
   if (atlasContextSection) {
@@ -522,10 +528,10 @@ function impliedSectionAtlasesReducer(impliedSections: { sections: SectionNode[]
 }
 
 /**
- * Reducer function that sorts atlases from the selected section.
- * @param atlases - The cumulative array of unique atlases.
- * @param section - The section to sort atlases from.
- * @returns The updated cumulative array of atlases.
+ * Reducer that sorts atlases from the selected section.
+ * @param atlases - Cumulative array of unique atlases.
+ * @param section - Section to sort atlases from.
+ * @returns Array of atlases.
  */
 function sectionAtlasesReducer(atlases: ComponentSetNode[], section: SectionNode): ComponentSetNode[] {
     const sectionAtlases = section.children.filter((child) => uniqueAtlasFilter(child, atlases));
@@ -533,10 +539,10 @@ function sectionAtlasesReducer(atlases: ComponentSetNode[], section: SectionNode
 }
 
 /**
- * Filter function that checks if the Figma layer is a unique atlas.
- * @param layer - The Figma layer to check.
- * @param atlases - The list of unique atlases.
- * @returns True if the layer is a unique atlas, false otherwise.
+ * Filter function that checks if the layer is a unique atlas.
+ * @param layer - Layer to check.
+ * @param atlases - List of unique atlases.
+ * @returns Whether the layer is a unique atlas.
  */
 function uniqueAtlasFilter(layer: SceneNode, atlases: ComponentSetNode[]): layer is ComponentSetNode {
   return isLayerAtlas(layer) && !atlases.includes(layer);
@@ -544,8 +550,8 @@ function uniqueAtlasFilter(layer: SceneNode, atlases: ComponentSetNode[]): layer
 
 /**
  * Picks all the GUI nodes from the selection data.
- * @param selection - The selection data. 
- * @returns The array of GUI nodes.
+ * @param selection - Selection data.
+ * @returns Array of GUI nodes.
  */
 export function pickGUIFromSelectionData(selection: SelectionData) {
   const { gui } = selection;
@@ -554,8 +560,8 @@ export function pickGUIFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks the first GUI node from the selection data.
- * @param selection - The selection data.
- * @returns The first GUI node.
+ * @param selection - Selection data.
+ * @returns First GUI node.
  */
 export function pickFirstGUINodeFromSelectionData(selection: SelectionData) {
   const { gui: [ layer ] } = selection;
@@ -564,8 +570,8 @@ export function pickFirstGUINodeFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks all the game objects from the selection data.
- * @param selection - The selection data.
- * @returns The array of game objects.
+ * @param selection - Selection data.
+ * @returns Array of game objects.
  */
 export function pickGameObjectsFromSelectionData(selection: SelectionData) {
   const { gameObjects } = selection;
@@ -574,8 +580,8 @@ export function pickGameObjectsFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks the first game object from the selection data.
- * @param selection - The selection data.
- * @returns The first game object.
+ * @param selection - Selection data.
+ * @returns First game object.
  */
 export function pickFirstGameObjectFromSelectionData(selection: SelectionData) {
   const { gameObjects: [ layer ] } = selection;
@@ -584,8 +590,8 @@ export function pickFirstGameObjectFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks all the GUI nodes and game objects from the selection data, without duplicates.
- * @param selection - The selection data.
- * @returns The array of GUI nodes and game objects.
+ * @param selection - Selection data.
+ * @returns Array of GUI nodes and game objects.
  */
 export function pickNodesFromSelectionData(selection: SelectionData) {
   const { gui, gameObjects } = selection;
@@ -595,8 +601,8 @@ export function pickNodesFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks all the atlases from the selection data.
- * @param selection - The selection data.
- * @returns The array of atlases.
+ * @param selection - Selection data.
+ * @returns Array of atlases.
  */
 export function pickAtlasesFromSelectionData(selection: SelectionData) {
   const { atlases } = selection;
@@ -605,8 +611,8 @@ export function pickAtlasesFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks all the atlases from the selection data.
- * @param selection - The selection data.
- * @returns The array of atlases.
+ * @param selection - Selection data.
+ * @returns Array of atlases.
  */
 export function pickFirstAtlasFromSelectionData(selection: SelectionData) {
   const { atlases: [ layer ] } = selection;
@@ -615,8 +621,8 @@ export function pickFirstAtlasFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks all the atlas sprites from the selection data.
- * @param selection - The selection data.
- * @returns The array of atlas sprites.
+ * @param selection - Selection data.
+ * @returns Array of atlas sprites.
  */
 export function pickSpritesFromSelectionData(selection: SelectionData) {
   const { sprites } = selection;
@@ -625,8 +631,8 @@ export function pickSpritesFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks the first atlas sprite from the selection data.
- * @param selection - The selection data.
- * @returns The first atlas sprite.
+ * @param selection - Selection data.
+ * @returns First atlas sprite.
  */
 export function pickFirstSpriteFromSelectionData(selection: SelectionData) {
   const { sprites: [ sprite ] } = selection;
@@ -635,20 +641,32 @@ export function pickFirstSpriteFromSelectionData(selection: SelectionData) {
 
 /**
  * Picks the selected layers from the selection data.
- * @param selection - The selection data.
- * @returns The selected layers.
+ * @param selection - Selection data.
+ * @returns Selected layers.
  */
 export function pickLayersFromSelectionData(selection: SelectionData) {
   const { layers } = selection;
   return layers;
 }
 
+/**
+ * Checks whether two selections hold the same GUI node.
+ * @param selection - New selection.
+ * @param currentSelection - Current selection.
+ * @returns Whether the node is the same.
+ */
 export function isSameGUINodeSelected(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
   const [selectedNode] = selection.gui;
   const [currentNode] = currentSelection.gui;
   return selectedNode.figma_node_id == currentNode.figma_node_id;
 }
 
+/**
+ * Checks whether two selections hold the same game object.
+ * @param selection - New selection.
+ * @param currentSelection - Current selection.
+ * @returns Whether the game object is the same.
+ */
 export function isSameGameObjectSelected(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
   const [selectedNode] = selection.gameObjects;
   const [currentNode] = currentSelection.gameObjects;

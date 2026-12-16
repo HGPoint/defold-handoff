@@ -1,5 +1,5 @@
 /**
- * Handles operations with game objects and collections.
+ * Game object and collection helpers, plus game collection pipelines.
  * @packageDocumentation
  */
 
@@ -13,6 +13,9 @@ import { ensureGameObjectLayer, extractGameObjectOriginalData, preprocessGameObj
 import { inferGameObjectType } from "utilities/inference";
 import { ensureActionableLayer, isSlice9PlaceholderLayer } from "utilities/slice9";
 
+/**
+ * Pipeline that turns layers into game collections.
+ */
 export const GAME_COLLECTION_EXPORT_PIPELINE: TransformPipeline<ExportableLayer, GameCollectionData> = {
   extractResources: exportGameCollectionResources,
   beforeTransform: preprocessGameCollectionData,
@@ -20,15 +23,24 @@ export const GAME_COLLECTION_EXPORT_PIPELINE: TransformPipeline<ExportableLayer,
   afterTransform: postprocessGameCollectionData,
 };
 
+/**
+ * Pipeline that serializes game collections.
+ */
 export const GAME_COLLECTION_SERIALIZATION_PIPELINE: TransformPipeline<GameCollectionData, SerializedGameCollectionData> = {
   transform: serializeGameCollectionData,
 };
 
+/**
+ * Pipeline that finds the atlases a game collection uses.
+ */
 export const GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE: TransformPipeline<ExportableLayer, AtlasLayer[]> = {
   extractResources: exportGameCollectionResources,
   transform: extractGameCollectionAtlasData,
 };
 
+/**
+ * Pipeline that applies UI edits to game objects.
+ */
 export const GAME_OBJECT_UPDATE_PIPELINE: UpdatePipeline<PluginGameObjectData> = {
   ensureLayer: ensureGameObjectLayer,
   extractOriginalData: extractGameObjectOriginalData,
@@ -38,36 +50,36 @@ export const GAME_OBJECT_UPDATE_PIPELINE: UpdatePipeline<PluginGameObjectData> =
 };
 
 /**
- * Determines whether the game object type is empty.
- * @param type - The type to check.
- * @returns True if the type is empty, otherwise false.
+ * Checks whether the game object type is empty.
+ * @param type - Type to check.
+ * @returns Whether the type is empty.
  */
 export function isGameObjectEmptyType(type?: GameObjectType) {
   return type === "TYPE_EMPTY";
 }
 
 /**
- * Determines whether the game object type is sprite.
- * @param type - The type to check.
- * @returns True if the type is sprite, otherwise false.
+ * Checks whether the game object type is sprite.
+ * @param type - Type to check.
+ * @returns Whether the type is sprite.
  */
 export function isGameObjectSpriteType(type?: GameObjectType) {
   return type === "TYPE_SPRITE";
 }
 
 /**
- * Determines whether the game object type is label.
- * @param type - The type to check.
- * @returns True if the type is label, otherwise false.
+ * Checks whether the game object type is label.
+ * @param type - Type to check.
+ * @returns Whether the type is label.
  */
 export function isGameObjectLabelType(type?: GameObjectType) {
   return type === "TYPE_LABEL";
 }
 
 /**
- * Retrieves the game object plugin data bound to the Figma layer, from default and inferred values.
- * @param layer - The Figma layer to retrieve the plugin data from.
- * @returns The game object plugin data.
+ * Reads game object data, filling in defaults and inferred values.
+ * @param layer - Layer to retrieve the plugin data from.
+ * @returns Game object plugin data.
  */
 export async function getGameObjectPluginData(layer: Exclude<ExportableLayer, SliceLayer>): Promise<PluginGameObjectData> {
   const pluginData = getPluginData(layer, "defoldGameObject");
@@ -85,9 +97,9 @@ export async function getGameObjectPluginData(layer: Exclude<ExportableLayer, Sl
 }
 
 /**
- * Resolves the game object plugin data from the Figma layer.
- * @param layer - The Figma layer to resolve the plugin data from.
- * @returns The resolved game object plugin data or null if not found.
+ * Resolves the game object plugin data from the layer.
+ * @param layer - Layer to resolve the plugin data from.
+ * @returns Game object plugin data or null if not found.
  */
 export function resolveGameObjectPluginData(layer: ExportableLayer) {
   if (!isFigmaSlice(layer)) {
@@ -101,8 +113,8 @@ export function resolveGameObjectPluginData(layer: ExportableLayer) {
 
 /**
  * Resolves the game collection name from the game object plugin data.
- * @param pluginData - The plugin data to resolve the name from.
- * @returns The resolved game object name.
+ * @param pluginData - Plugin data to resolve the name from.
+ * @returns Game object name.
  */
 export function resolveGameCollectionName(pluginData?: WithNull<PluginGameObjectData>) {
   return pluginData?.id ? pluginData.id : config.gameCollectionDefaultValues.name;
@@ -111,8 +123,8 @@ export function resolveGameCollectionName(pluginData?: WithNull<PluginGameObject
 /**
  * Resolves the game object name prefix.
  * @param shouldSkip - Whether the game object should be skipped.
- * @param options - The game object data export options.
- * @returns The resolved game object name prefix.
+ * @param options - Game object data export options.
+ * @returns Game object name prefix.
  */
 export function resolveGameObjectNamePrefix(shouldSkip: boolean, options: GameObjectDataExportOptions): string {
   if (shouldSkip) {
@@ -133,11 +145,10 @@ export function resolveGameObjectNamePrefix(shouldSkip: boolean, options: GameOb
 
 /**
  * Resolves the game object forced name.
- * @async
- * @param layer - The Figma layer to resolve the name from.
- * @param parentOptions - The parent game object data export options.
- * @param parentGameObjectData - The parent game object data.
- * @returns The resolved game object forced name.
+ * @param layer - Layer to resolve the name from.
+ * @param parentOptions - Parent game object data export options.
+ * @param parentGameObjectData - Parent game object data.
+ * @returns Game object forced name.
  */
 export async function resolveGameObjectForcedName(layer: ExportableLayer, parentOptions: GameObjectDataExportOptions, parentGameObjectData: GameObjectData): Promise<string | undefined> {
   const { parent } = layer;
@@ -154,8 +165,8 @@ export async function resolveGameObjectForcedName(layer: ExportableLayer, parent
 
 /**
  * Resolves the game collection file path.
- * @param data - The game object plugin data to resolve the file path from.
- * @returns The resolved game collection file path.
+ * @param data - Game object plugin data to resolve the file path from.
+ * @returns Game collection file path.
  */
 export function resolveGameCollectionFilePath(data?: WithNull<PluginGameObjectData>) {
   return data?.path || config.gameObjectDefaultSpecialValues.path;
@@ -163,8 +174,8 @@ export function resolveGameCollectionFilePath(data?: WithNull<PluginGameObjectDa
 
 /**
  * Resolves the game object type ID.
- * @param type - The game object type to resolve the ID from.
- * @returns The resolved game object type ID.
+ * @param type - Game object type to resolve the ID from.
+ * @returns Game object type ID.
  */
 export function resolveGameComponentTypeId(type?: GameObjectType) {
   if (!type) {
@@ -175,17 +186,27 @@ export function resolveGameComponentTypeId(type?: GameObjectType) {
 
 /**
  * Resolves the game object Z coordinate.
- * @param data - The game object plugin data to resolve Z coordinate.
- * @returns The resolved game object Z coordinate.
+ * @param data - Game object plugin data to resolve Z coordinate.
+ * @returns Game object Z coordinate.
  */
 export function resolveGameObjectZCoordinate(data?: WithNull<PluginGameObjectData>) {
   return data ? data.position.z : 0;
 }
 
+/**
+ * Gets a game object's depth layer, or the default.
+ * @param data - Game object data.
+ * @returns Depth layer.
+ */
 export function resolveGameObjectDepthLayer(data?: WithNull<PluginGameObjectData>) {
   return data && data.depth_layer ? data.depth_layer : config.gameObjectDefaultSpecialValues.depth_layer;
 }
 
+/**
+ * Gets a layer's index among its siblings.
+ * @param layer - Layer.
+ * @returns Index, or 0 if it has no parent.
+ */
 export function resolveFigmaLayerIndex(layer: ExportableLayer) {
   const ensuredLayer = ensureActionableLayer(layer);
   const { parent } = ensuredLayer;
@@ -200,8 +221,8 @@ export function resolveFigmaLayerIndex(layer: ExportableLayer) {
 
 /**
  * Resolves the game object depth axis parameters.
- * @param data - The game object plugin data to resolve the depth axis parameters from.
- * @returns The resolved game object depth axis parameters.
+ * @param data - Game object plugin data to resolve the depth axis parameters from.
+ * @returns Game object depth axis parameters.
  */
 export function resolveDepthAxisParameters(data?: WithNull<PluginGameObjectData | GameObjectData>) {
   const arrangeDepth = data?.arrange_depth || config.gameObjectDefaultSpecialValues.arrange_depth;
@@ -211,11 +232,14 @@ export function resolveDepthAxisParameters(data?: WithNull<PluginGameObjectData 
 }
 
 /**
- * Calculates the game object depth based on the position.
- * @param x - The x coordinate.
- * @param y - The y coordinate.
- * @param arrangeDepth - Whether to arrange the depth.
- * @param depthAxis - The depth axis to use.
+ * Evaluates the depth axis expression for a game object.
+ * @param x - X position.
+ * @param y - Y position.
+ * @param z - Z position.
+ * @param layer - Depth layer.
+ * @param index - Sibling index.
+ * @param options - Export options.
+ * @returns Depth, or 0 if depth is not arranged or invalid.
  */
 export function calculateGameObjectDepth(x: number, y: number, z: number, layer: number, index: number, options: GameObjectDataExportOptions) {
   const { arrangeDepth } = options;

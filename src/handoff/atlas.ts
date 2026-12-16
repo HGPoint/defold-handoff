@@ -1,5 +1,5 @@
 /**
- * Provides endpoints for managing atlas-related features, including creating, updating, and exporting atlases.
+ * Atlas endpoints: creating, editing, sorting and exporting atlases.
  * @packageDocumentation
  */
 
@@ -22,11 +22,11 @@ import { runTransformPipelines } from "utilities/transformPipeline";
 import { runUpdatePipeline } from "utilities/updatePipeline";
 
 /**
- * Exports serialized atlases containing sprites as Uint8Arrays from an array of atlas layers.
- * @param layers - The atlases and dynamic pseudo-atlases to export.
- * @param scale - The scale factor to apply to the atlas sprites. Defaults to 1.
- * @param usedSprites - The list of sprites that were actually used in GUI or Game Objects.
- * @returns An array of serialized atlas data.
+ * Exports atlas layers with their sprite images.
+ * @param layers - Atlases and dynamic atlases to export.
+ * @param scale - Sprite scale factor.
+ * @param usedSprites - Names of sprites used by GUI or game objects.
+ * @returns Serialized atlases.
  */
 export async function exportAtlases(layers: AtlasLayer[], scale: number = 1, usedSprites: string[] = []): Promise<SerializedAtlasData[]> {
   const data = packAtlases(layers, scale, usedSprites);
@@ -37,11 +37,10 @@ export async function exportAtlases(layers: AtlasLayer[], scale: number = 1, use
 }
 
 /**
- * Limits the atlases found for an export to the given atlases, looked up by id (atlases found by name could be others with the same name),
- * keeping every dynamic atlas.
- * @param atlasLayers - The atlases found.
- * @param atlasIds - The ids of the only atlases to export, or undefined to keep every atlas found.
- * @returns The atlases to export.
+ * Keeps only the atlases with the given ids, plus every dynamic atlas.
+ * @param atlasLayers - Atlases found.
+ * @param atlasIds - Ids to keep, or undefined to keep all.
+ * @returns Atlases to export.
  */
 async function limitAtlasLayers(atlasLayers: AtlasLayer[], atlasIds?: FigmaNodeId[]): Promise<AtlasLayer[]> {
   let limitedAtlasLayers = atlasLayers;
@@ -54,11 +53,11 @@ async function limitAtlasLayers(atlasLayers: AtlasLayer[], atlasIds?: FigmaNodeI
 }
 
 /**
- * Exports serialized atlases containing sprites as Uint8Arrays extracted from an array of GUI layers.
- * @param layers - The GUI nodes to use for extracting atlases.
- * @param onlyUsedSprites
- * @param options
- * @returns An array of serialized atlas data.
+ * Exports the atlases used by GUI layers.
+ * @param layers - GUI nodes to collect atlases from.
+ * @param onlyUsedSprites - Whether to export only the sprites the GUI uses.
+ * @param options - GUI pack options.
+ * @returns Serialized atlases.
  */
 export async function exportGUIAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean, options: GUIPackOptions): Promise<SerializedAtlasData[]> {
   const { collapseTemplates, textureAtlasIds, skipTargetScale = false } = options;
@@ -74,11 +73,11 @@ export async function exportGUIAtlases(layers: Exclude<ExportableLayer, SliceLay
 }
 
 /**
- * Exports serialized atlases containing sprites as Uint8Arrays extracted from an array of game object or collection layers.
- * @param layers - The game objects or collections to use for extracting atlases.
- * @param onlyUsedSprites - Whether each atlas should hold only the sprites the game objects use.
- * @param atlasIds - The ids of the only atlases to export (dynamic atlases are always exported), or undefined to export every atlas found.
- * @returns An array of serialized atlas data.
+ * Exports the atlases used by game objects or collections.
+ * @param layers - Game objects or collections to collect atlases from.
+ * @param onlyUsedSprites - Whether to export only the sprites the game objects use.
+ * @param atlasIds - Atlas ids to export, or undefined for all; dynamic atlases always are.
+ * @returns Serialized atlases.
  */
 export async function exportGameCollectionAtlases(layers: Exclude<ExportableLayer, SliceLayer>[], onlyUsedSprites: boolean = false, atlasIds?: FigmaNodeId[]): Promise<SerializedAtlasData[]> {
   const gameCollectionAtlasLayers = await runTransformPipelines(GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE, layers);
@@ -91,9 +90,9 @@ export async function exportGameCollectionAtlases(layers: Exclude<ExportableLaye
 }
 
 /**
- * Creates an atlas from an array of Figma layers used as sprites.
- * @param layers - The Figma layers to use as sprites.
- * @returns The created atlas layer.
+ * Creates an atlas from layers used as sprites.
+ * @param layers - Layers to turn into sprites.
+ * @returns Atlas layer.
  */
 export function createAtlas(layers: SceneNode[]): ComponentSetNode {
   const sprites = createSpriteLayers(layers);
@@ -102,33 +101,39 @@ export function createAtlas(layers: SceneNode[]): ComponentSetNode {
 }
 
 /**
- * Attempts to restore atlases from an array of Figma layers. Some layers may not be restorable as atlases.
- * @param layers - The Figma layers to attempt restoring atlas data from.
+ * Restores atlas data on layers where possible.
+ * @param layers - Layers to restore.
  */
 export function tryRestoreAtlases(layers: SceneNode[]): void {
   layers.forEach(tryRestoreAtlasLayer);
 }
 
 /**
- * Adds new sprites to an existing atlas.
- * @param atlas - The atlas to add the sprites to.
- * @param layers - The Figma layers to add as sprites.
+ * Adds layers to an atlas as sprites.
+ * @param atlas - Target atlas.
+ * @param layers - Layers to add.
  */
 export function addSprites(atlas: ComponentSetNode, layers: SceneNode[]): void {
   const sprites = createSpriteLayers(layers);
   appendSprites(atlas, sprites);
 }
 
+/**
+ * Applies UI edits to an atlas.
+ * @param atlas - Atlas to update.
+ * @param update - Edited atlas data.
+ * @returns Whether the atlas was updated.
+ */
 export async function updateAtlas(atlas: ComponentSetNode, update: PluginAtlasData): Promise<boolean> {
   const result = await runUpdatePipeline(ATLAS_UPDATE_PIPELINE, atlas, update); 
   return result;
 }
 
 /**
- * Applies a setting edited for several atlases at once; null values are left as they are.
- * @param atlas - The atlas to update.
- * @param update - The shared settings.
- * @returns True if the atlas data was updated, otherwise false.
+ * Applies settings edited across several atlases; null values are skipped.
+ * @param atlas - Atlas to update.
+ * @param update - Shared settings.
+ * @returns Whether the atlas was updated.
  */
 async function updateAtlasSharedSettings(atlas: ComponentSetNode, update: PluginAtlasesData): Promise<boolean> {
   const currentData = getAtlasPluginData(atlas);
@@ -139,9 +144,9 @@ async function updateAtlasSharedSettings(atlas: ComponentSetNode, update: Plugin
 }
 
 /**
- * Applies settings edited for several atlases at once, such as leaving them out of bundles.
- * @param atlases - The atlases to update.
- * @param update - The shared settings; null values are left unchanged.
+ * Applies settings edited across several atlases.
+ * @param atlases - Atlases to update.
+ * @param update - Shared settings; null values are skipped.
  */
 export async function updateAtlases(atlases: ComponentSetNode[], update: PluginAtlasesData): Promise<void> {
   for (const atlas of atlases) {
@@ -150,53 +155,58 @@ export async function updateAtlases(atlases: ComponentSetNode[], update: PluginA
 }
 
 /**
- * Destroys an array of atlases, by removing bound atlas data from the Figma layers.
- * @param layers - The atlases to destroy.
+ * Removes atlas data from layers.
+ * @param layers - Atlases to unmark.
  */
 export function removeAtlases(layers: DataLayer[]): void {
   layers.forEach(removeAtlas);
 }
 
 /**
- * Fixes general issues in an array of atlases.
- * @param layers - The atlases to fix.
+ * Fixes common issues in atlases.
+ * @param layers - Atlases to fix.
  */
 export function fixAtlases(layers: ComponentSetNode[]): void {
   layers.forEach(fixAtlas);
 }
 
 /**
- * Sorts sprites within each atlas in an array of atlases.
- * @param layers - The atlases whose sprites should be sorted.
+ * Sorts the sprites of each atlas by size.
+ * @param layers - Atlases to sort.
  */
 export function sortAtlasesBySize(layers: ComponentSetNode[]): void {
   layers.forEach(packSpritesBySize);
 }
 
 /**
- * Sorts sprites within each atlas in an array of atlases.
- * @param layers - The atlases whose sprites should be sorted.
+ * Sorts the sprites of each atlas by name.
+ * @param layers - Atlases to sort.
  */
 export function sortAtlasesAlphabetically(layers: ComponentSetNode[]): void {
   layers.forEach(packSpritesAlphabetically);
 }
 
 /**
- * Adjusts each atlas in an array to fit tightly around their sprites.
- * @param layers - The atlases to adjust.
+ * Resizes each atlas to fit its sprites.
+ * @param layers - Atlases to fit.
  */
 export function fitAtlases(layers: ComponentSetNode[]): void {
   layers.forEach(fitAtlas);
 }
 
+/**
+ * Duplicates atlases.
+ * @param layers - Atlases to copy.
+ * @returns Atlas copies.
+ */
 export function copyAtlases(layers: ComponentSetNode[]): ComponentSetNode[] {
   return layers.map(copyAtlas);
 }
 
 /**
- * Attempts to locate and extract a sprite image from an atlas by reference.
- * @param layer - The reference Figma layer to locate and extract the sprite by.
- * @returns The extracted image as a Uint8Array, or null if no sprite could be extracted.
+ * Exports the atlas sprite that a layer refers to.
+ * @param layer - Layer referencing the sprite.
+ * @returns Sprite image, or null if not found.
  */
 export async function tryExtractSprite(layer: SceneNode): Promise<WithNull<Uint8Array>> {
   if (isFigmaComponentInstance(layer) && await canExtractSprite(layer)) {
@@ -207,9 +217,9 @@ export async function tryExtractSprite(layer: SceneNode): Promise<WithNull<Uint8
 }
 
 /**
- * Renames sprite instances (or their slice9 placeholders) after the sprites of their source atlases.
- * @param layers - The layers to rename; layers that are not sprites are skipped.
- * @returns The number of renamed layers.
+ * Renames sprite instances after their source sprites.
+ * @param layers - Layers to rename; non-sprites are skipped.
+ * @returns Number of renamed layers.
  */
 export async function pullSpriteNamesFromAtlases(layers: SceneNode[]): Promise<number> {
   const renamedCount = await pullSpriteNames(layers);
@@ -217,37 +227,35 @@ export async function pullSpriteNamesFromAtlases(layers: SceneNode[]): Promise<n
 }
 
 /**
- * Applies the sprite data edited in the UI: name, size, alias, exclusion and theme.
- * @param sprite - The sprite component to update.
- * @param data - The edited sprite data.
+ * Applies UI edits to a sprite.
+ * @param sprite - Sprite component to update.
+ * @param data - Edited sprite data.
  */
 export function updateAtlasSprite(sprite: ComponentNode, data: PluginSpriteData): void {
   updateSprite(sprite, data);
 }
 
 /**
- * Applies the settings edited for several sprites at once.
- * @param sprites - The sprite components to update.
- * @param data - The shared settings; null values are left unchanged.
+ * Applies settings edited across several sprites.
+ * @param sprites - Sprite components to update.
+ * @param data - Shared settings; null values are skipped.
  */
 export function updateAtlasSprites(sprites: ComponentNode[], data: PluginSpritesData): void {
   sprites.forEach(sprite => { updateSpriteSharedSettings(sprite, data); });
 }
 
 /**
- * Fixes individual sprites the way Fix Atlas does for a whole atlas.
- * @param sprites - The sprite components to fix.
+ * Fixes common issues in individual sprites.
+ * @param sprites - Sprite components to fix.
  */
 export function fixSprites(sprites: ComponentNode[]): void {
   fixAtlasSprites(sprites);
 }
 
 /**
- * Pulls an atlas out of the selected GUI layers or game objects: every graphic inside them, including inside nested component instances
- * (through their main components, only the variant in use), becomes a sprite of a new atlas, and the sprites they use are copied into it.
- * The selected layers are left as they are. The whole operation is a single undo step.
- * @param layers - The selected layers.
- * @returns The report of what was done.
+ * Creates a new atlas from the graphics and sprites used by the selected layers.
+ * @param layers - Selected GUI layers or game objects.
+ * @returns Pull-out report.
  */
 export async function pullAtlasOutOfGUILayers(layers: SceneNode[]) {
   const uniqueLayers = [ ...new Map(layers.map(layer => [ layer.id, layer ])).values() ];
@@ -258,11 +266,9 @@ export async function pullAtlasOutOfGUILayers(layers: SceneNode[]) {
 }
 
 /**
- * Clones the selected GUI layers or game objects with their own atlas: each clone, placed beside its original with the same name,
- * has its component instances detached and uses a new atlas holding its sprites and graphics. The originals are left as they are.
- * The whole operation is a single undo step.
- * @param layers - The selected layers.
- * @returns The clones and the report of the atlas pull-out.
+ * Clones layers beside the originals, each with its own detached atlas.
+ * @param layers - Selected GUI layers or game objects.
+ * @returns Clones and the pull-out report.
  */
 export async function cloneWithAtlas(layers: SceneNode[]): Promise<LayerCloneResult> {
   const uniqueLayers = [ ...new Map(layers.map(layer => [ layer.id, layer ])).values() ];

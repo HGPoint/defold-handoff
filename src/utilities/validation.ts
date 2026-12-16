@@ -1,5 +1,5 @@
 /**
- * Handles data and resource validation.
+ * Data validation helpers.
  * @packageDocumentation
  */
 
@@ -8,8 +8,8 @@ import { isAtlasDynamic } from "utilities/atlas";
 
 /**
  * Validates an array of atlases.
- * @param atlases - The atlases to validate.
- * @returns True if all atlases are valid, otherwise false.
+ * @param atlases - Atlases to validate.
+ * @returns Whether all atlases are valid.
  */
 export function validateAtlases(atlases: AtlasLayer[]): boolean {
   return atlases.every(validateAtlas);
@@ -17,8 +17,8 @@ export function validateAtlases(atlases: AtlasLayer[]): boolean {
 
 /**
  * Validates an atlas.
- * @param atlas - The atlas to validate.
- * @returns True if the atlas is valid, otherwise false.
+ * @param atlas - Atlas to validate.
+ * @returns Whether the atlas is valid.
  */
 export function validateAtlas(atlas: AtlasLayer): boolean {
   try {
@@ -41,9 +41,9 @@ export function validateAtlas(atlas: AtlasLayer): boolean {
 }
 
 /**
- * Validates the size of an atlas. It should not exceed the maximum size defined in the configuration.
- * @param atlas - The atlas to validate the size of.
- * @returns True if the atlas size is valid, otherwise false.
+ * Validates the size of an atlas.
+ * @param atlas - Atlas to validate the size of.
+ * @returns Whether the atlas size is valid.
  * @throws Will throw an error if the atlas size exceeds the maximum size.
  */
 function validateStaticAtlasSize(atlas: ComponentSetNode): boolean {
@@ -58,7 +58,7 @@ function validateStaticAtlasSize(atlas: ComponentSetNode): boolean {
 
 /**
  * Calculates the maximum allowable size for an atlas based on the configuration.
- * @returns The maximum allowable size an atlas can have.
+ * @returns Maximum allowable size an atlas can have.
  */
 function calculateStaticAtlasMaxSize(): number {
   const { atlasMaxSize } = config;
@@ -68,8 +68,8 @@ function calculateStaticAtlasMaxSize(): number {
 
 /**
  * Calculates the total size of an atlas.
- * @param atlas - The atlas to calculate the size of.
- * @returns The total size of the atlas.
+ * @param atlas - Atlas to calculate the size of.
+ * @returns Total size of the atlas.
  */
 function calculateStaticAtlasSize(atlas: ComponentSetNode): number {
   const size = atlas.children.reduce(staticAtlasSizeReducer, 0);
@@ -77,10 +77,10 @@ function calculateStaticAtlasSize(atlas: ComponentSetNode): number {
 }
 
 /**
- * Reducer function to calculate the cumulative size of an atlas.
- * @param size - The current cumulative size of the atlas.
- * @param sprite - The sprite to add to the cumulative size.
- * @returns The updated cumulative size of the atlas.
+ * Reducer to calculate the cumulative size of an atlas.
+ * @param size - Current cumulative size of the atlas.
+ * @param sprite - Sprite to add to the cumulative size.
+ * @returns Size of the atlas.
  */
 function staticAtlasSizeReducer(size: number, sprite: SceneNode): number {
   const spriteSize = Math.ceil(sprite.width * sprite.height);

@@ -1,3 +1,11 @@
+<!--
+  @component
+  Main component value with a restore button, shown when a value is overridden.
+  - `value` - Current value.
+  - `originalValue` - Main component value.
+  - `displayValue` - Main component value as text; formatted from the value if omitted.
+-->
+
 <script lang="ts" generics="T extends PluginGUINodeData[keyof PluginGUINodeData]">
   import { copyOverrideValue, formatOverrideValue, isValueOverridden } from "utilities/ui";
 

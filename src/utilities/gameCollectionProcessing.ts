@@ -1,5 +1,5 @@
 /**
- * Handles game-related data processing and transformation.
+ * Pre- and post-processes game collections around export.
  * @packageDocumentation
  */
 
@@ -9,6 +9,9 @@ import { inferGameObject } from "utilities/inference";
 import { tryRestoreSlice9LayerData } from "utilities/slice9";
 import { scaleGameObjects } from "utilities/targetScale";
 
+/**
+ * Properties kept on empty game objects.
+ */
 const EMPTY_COMPONENT_PROPERTIES = [
   "type",
   "id",
@@ -19,6 +22,9 @@ const EMPTY_COMPONENT_PROPERTIES = [
   "components",
 ];
 
+/**
+ * Properties kept on sprite components.
+ */
 const SPRITE_COMPONENT_PROPERTIES = [
   "type",
   "id",
@@ -34,6 +40,9 @@ const SPRITE_COMPONENT_PROPERTIES = [
   "blend_mode",
 ];
 
+/**
+ * Properties kept on label components.
+ */
 const LABEL_COMPONENT_PROPERTIES = [
   "type",
   "id",
@@ -53,8 +62,8 @@ const LABEL_COMPONENT_PROPERTIES = [
 
 /**
  * Preprocesses the game object layer before export.
- * @param layer - The Figma layer to preprocess.
- * @returns The game object layer.
+ * @param layer - Layer to preprocess.
+ * @returns Game object layer.
  */
 export async function preprocessGameCollectionData(layer: ExportableLayer): Promise<ExportableLayer> {
   await inferGameObject(layer);
@@ -64,8 +73,8 @@ export async function preprocessGameCollectionData(layer: ExportableLayer): Prom
 
 /**
  * Postprocesses game collection data after export.
- * @param gameCollection - The game collection data to postprocess.
- * @returns The postprocessed game collection data.
+ * @param gameCollection - Game collection data to postprocess.
+ * @returns Postprocessed game collection data.
  */
 export function postprocessGameCollectionData(gameCollection: GameCollectionData): Promise<GameCollectionData> {
   const ratio = resolveProjectTargetScaleRatio();
@@ -78,10 +87,20 @@ export function postprocessGameCollectionData(gameCollection: GameCollectionData
   return Promise.resolve(gameCollection);
 }
 
+/**
+ * Makes game object ids unique.
+ * @param gameObjects - Game objects.
+ */
 function sanitizeGameObjectIDs(gameObjects: GameObjectData[]) {
   gameObjects.forEach((gameObject) => { sanitizeGameObjectID(gameObject, gameObjects); });
 }
 
+/**
+ * Renames a game object if its id is taken.
+ * @param gameObject - Game object.
+ * @param gameObjects - All game objects.
+ * @param usedIDs - Ids taken so far.
+ */
 function sanitizeGameObjectID(gameObject: GameObjectData, gameObjects: GameObjectData[], usedIDs: string[] = []) {
   const { id } = gameObject;
   let newGameObjectID: string;
@@ -110,14 +129,20 @@ function sanitizeGameObjectID(gameObject: GameObjectData, gameObjects: GameObjec
   }
 }
 
+/**
+ * Appends an index to an id.
+ * @param originalID - Original id.
+ * @param index - Index.
+ * @returns Indexed id.
+ */
 function resolveGameObjectID(originalID: string, index: number): string {
   return `${originalID}_${index}`;
 }
 
 /**
  * Restructures game collection data after export.
- * @param gameObjects - The game objects to restructure.
- * @returns The restructured game collection data.
+ * @param gameObjects - Game objects to restructure.
+ * @returns Restructured game collection data.
  */
 function restructureGameObjects(gameObjects: GameObjectData[]) {
   const processedNodes: GameObjectData[] = [];
@@ -138,8 +163,8 @@ function restructureGameObjects(gameObjects: GameObjectData[]) {
 
 /**
  * Refreshes game object children after restructuring.
- * @param gameObject - The game object.
- * @param children - The children.
+ * @param gameObject - Game object.
+ * @param children - Children.
  */
 function refreshGameObjectChildren(gameObject: GameObjectData, children: GameObjectData[]) {
   if (!gameObject.children) {
@@ -154,7 +179,7 @@ function refreshGameObjectChildren(gameObject: GameObjectData, children: GameObj
 
 /**
  * Cleans up game object properties after export.
- * @param gameObject - The game object to clean up.
+ * @param gameObject - Game object to clean up.
  */
 function cleanupGameObjectProperties(gameObject: GameObjectData) {
   const keys = Object.keys(gameObject) as (keyof GameObjectData)[];
@@ -169,10 +194,10 @@ function cleanupGameObjectProperties(gameObject: GameObjectData) {
 }
 
 /**
- * Checks if a property should be removed from the game object.
- * @param key - The property to check.
- * @param type - The game object type.
- * @returns True if the property should be removed, false otherwise.
+ * Checks whether a property should be removed from the game object.
+ * @param key - Property to check.
+ * @param type - Game object type.
+ * @returns Whether the property should be removed.
  */
 function shouldRemoveProperty(key: keyof GameObjectData, type?: GameObjectType) {
   if (isGameObjectSpriteType(type)) {
@@ -189,7 +214,7 @@ function shouldRemoveProperty(key: keyof GameObjectData, type?: GameObjectType) 
 
 /**
  * Cleans up game object components after export.
- * @param gameObject - The game object to clean up.
+ * @param gameObject - Game object to clean up.
  */
 function cleanupGameObjectComponents(gameObject: GameObjectData) {
   if (gameObject.components) {

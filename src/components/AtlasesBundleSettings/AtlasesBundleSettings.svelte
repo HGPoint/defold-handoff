@@ -1,3 +1,8 @@
+<!--
+  @component
+  Bundle settings shared by the selected atlases.
+-->
+
 <script lang="ts">
   import ToggleProperty from "components/ToggleProperty";
   import selectionState from "state/selection";
@@ -45,4 +50,4 @@
   $: updatePlugin(sharedSettings);
 </script>
 
-<ToggleProperty label="Leave Out of Bundles" bind:value={sharedSettings.ignore} />
+<ToggleProperty label="Leave Out of Bundles" tip="atlas.leaveOutOfBundles" bind:value={sharedSettings.ignore} />

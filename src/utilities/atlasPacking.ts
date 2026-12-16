@@ -1,28 +1,66 @@
 /**
- * Packs atlas sprites into a compact layout.
+ * Packs sprites into compact atlas layouts.
  * @packageDocumentation
  */
 
 
+/**
+ * Scores a spot for an item; lower is better.
+ */
 type PlacementScorer = (free: PackingRectangle, width: number, height: number, placed: PackingRectangle[]) => number[];
+
+/**
+ * Orders items for packing.
+ */
 type ItemComparer = (first: PackingItem, second: PackingItem) => number;
 
+/**
+ * State of a fixed-size bin packing.
+ */
 type BinPacking = {
   freeRectangles: PackingRectangle[],
   placed: PackingRectangle[],
   placements: PackingPlacement[],
 }
 
+/**
+ * Widths to try, relative to the ideal square side.
+ */
 const CANDIDATE_WIDTH_FACTORS = [ 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.5, 3 ];
 
+/**
+ * Number of widths tried by compact packing.
+ */
 const COMPACT_WIDTH_STEPS = 24;
+
+/**
+ * Widest compact layout, relative to the ideal square side.
+ */
 const COMPACT_MAX_WIDTH_FACTOR = 2.5;
+
+/**
+ * Aspect ratio above which compact layouts are penalized.
+ */
 const COMPACT_MAX_ASPECT_RATIO = 2;
 
+/**
+ * Creates a rectangle.
+ * @param x - X position.
+ * @param y - Y position.
+ * @param width - Width.
+ * @param height - Height.
+ * @returns Rectangle.
+ */
 function createRectangle(x: number, y: number, width: number, height: number): PackingRectangle {
   return { x, y, width, height };
 }
 
+/**
+ * Checks whether two rectangles overlap.
+ * @param first - First rectangle.
+ * @param second - Second rectangle.
+ * @returns Whether they overlap.
+ */
 function doRectanglesIntersect(first: PackingRectangle, second: PackingRectangle): boolean {
   return (
     first.x < second.x + second.width &&
@@ -32,6 +70,12 @@ function doRectanglesIntersect(first: PackingRectangle, second: PackingRectangle
   );
 }
 
+/**
+ * Checks whether a rectangle lies inside another.
+ * @param inner - Inner rectangle.
+ * @param outer - Outer rectangle.
+ * @returns Whether it is contained.
+ */
 function isRectangleContained(inner: PackingRectangle, outer: PackingRectangle): boolean {
   return (
     inner.x >= outer.x &&
@@ -41,15 +85,20 @@ function isRectangleContained(inner: PackingRectangle, outer: PackingRectangle):
   );
 }
 
+/**
+ * Checks whether a rectangle has a positive area.
+ * @param rectangle - Rectangle.
+ * @returns Whether it has area.
+ */
 function hasArea(rectangle: PackingRectangle): boolean {
   return rectangle.width > 0 && rectangle.height > 0;
 }
 
 /**
- * Splits the free rectangle around the used rectangle into the (up to four) maximal free rectangles left over.
- * @param free - The free rectangle.
- * @param used - The rectangle just occupied by a sprite.
- * @returns The free rectangles remaining.
+ * Splits a free rectangle around a used one.
+ * @param free - Free rectangle.
+ * @param used - Used rectangle.
+ * @returns Remaining free rectangles.
  */
 function splitFreeRectangle(free: PackingRectangle, used: PackingRectangle): PackingRectangle[] {
   if (!doRectanglesIntersect(free, used)) {
@@ -68,9 +117,9 @@ function splitFreeRectangle(free: PackingRectangle, used: PackingRectangle): Pac
 }
 
 /**
- * Removes the free rectangles that are fully contained in another free rectangle.
- * @param rectangles - The free rectangles.
- * @returns The maximal free rectangles.
+ * Removes free rectangles contained in others.
+ * @param rectangles - Free rectangles.
+ * @returns Maximal free rectangles.
  */
 function pruneFreeRectangles(rectangles: PackingRectangle[]): PackingRectangle[] {
   return rectangles.filter((rectangle, index) => !rectangles.some((other, otherIndex) => (
@@ -81,11 +130,11 @@ function pruneFreeRectangles(rectangles: PackingRectangle[]): PackingRectangle[]
 }
 
 /**
- * Finds the bottom-left position for the item: the free rectangle where the item's bottom edge is the highest, then the leftmost.
- * @param freeRectangles - The free rectangles.
- * @param width - The width of the item.
- * @param height - The height of the item.
- * @returns The position for the item, or null if it fits nowhere.
+ * Finds the bottom-left spot for an item.
+ * @param freeRectangles - Free rectangles.
+ * @param width - Item width.
+ * @param height - Item height.
+ * @returns Spot, or null.
  */
 function findBottomLeftPosition(freeRectangles: PackingRectangle[], width: number, height: number): WithNull<PackingRectangle> {
   return freeRectangles.
@@ -102,10 +151,10 @@ function findBottomLeftPosition(freeRectangles: PackingRectangle[], width: numbe
 }
 
 /**
- * Places the item into the bin and updates the free rectangles.
- * @param state - The current packing state.
- * @param item - The item to place, already inflated by the spacing.
- * @returns The updated packing state.
+ * Places an item and updates the free rectangles.
+ * @param state - Packing state.
+ * @param item - Item, inflated by spacing.
+ * @returns Updated packing state.
  */
 function placeItem(state: MaxRectsState, item: PackingItem): MaxRectsState {
   const position = findBottomLeftPosition(state.freeRectangles, item.width, item.height);
@@ -118,7 +167,10 @@ function placeItem(state: MaxRectsState, item: PackingItem): MaxRectsState {
 }
 
 /**
- * Orders items so that the hardest to place come first: longest side, then area, then id for a stable result.
+ * Orders items hardest-first: longest side, then area, then id.
+ * @param first - First item.
+ * @param second - Second item.
+ * @returns Sort order.
  */
 function compareItemsBySize(first: PackingItem, second: PackingItem): number {
   const sideDifference = Math.max(second.width, second.height) - Math.max(first.width, first.height);
@@ -133,14 +185,20 @@ function compareItemsBySize(first: PackingItem, second: PackingItem): number {
 }
 
 /**
- * Inflates the item by the spacing, so that spacing is kept between neighboring sprites only.
+ * Grows an item by the spacing.
+ * @param item - Item.
+ * @param spacing - Spacing.
+ * @returns Inflated item.
  */
 function inflateItem(item: PackingItem, spacing: number): PackingItem {
   return { ...item, width: item.width + spacing, height: item.height + spacing };
 }
 
 /**
- * Measures the layout from the placements: the bounding box of all placed items.
+ * Measures the bounds of placed items.
+ * @param placements - Placements.
+ * @param items - Items at their own size.
+ * @returns Layout.
  */
 function measureLayout(placements: PackingPlacement[], items: PackingItem[]): PackingLayout {
   const sizes = new Map(items.map(item => [ item.id, item ]));
@@ -150,11 +208,11 @@ function measureLayout(placements: PackingPlacement[], items: PackingItem[]): Pa
 }
 
 /**
- * Packs the items into a bin of the given width using MaxRects with the bottom-left heuristic.
- * @param items - The items to pack, sorted.
- * @param width - The width of the bin.
- * @param spacing - The spacing between items.
- * @returns The packed layout.
+ * Packs items into a bin of a fixed width.
+ * @param items - Items to pack, sorted.
+ * @param width - Width of the bin.
+ * @param spacing - Spacing between items.
+ * @returns Packed layout.
  */
 function packIntoWidth(items: PackingItem[], width: number, spacing: number): PackingLayout {
   const inflatedItems = items.map(item => inflateItem(item, spacing));
@@ -165,11 +223,11 @@ function packIntoWidth(items: PackingItem[], width: number, spacing: number): Pa
 }
 
 /**
- * Resolves the candidate atlas widths around the square root of the total area, never narrower than the widest item.
- * @param items - The items to pack.
- * @param spacing - The spacing between items.
- * @param maxWidth - The maximum atlas width.
- * @returns The unique candidate widths.
+ * Gets widths to try around the ideal square side.
+ * @param items - Items to pack.
+ * @param spacing - Spacing between items.
+ * @param maxWidth - Maximum atlas width.
+ * @returns Candidate widths.
  */
 export function resolveCandidateWidths(items: PackingItem[], spacing: number, maxWidth: number): number[] {
   const widestItem = items.reduce((maximum, item) => Math.max(maximum, item.width), 0);
@@ -183,7 +241,10 @@ export function resolveCandidateWidths(items: PackingItem[], spacing: number, ma
 }
 
 /**
- * Compares layouts: the shorter longer side wins (the smallest bounding square), then the smaller area.
+ * Checks whether a layout is smaller than the best so far.
+ * @param candidate - Candidate layout.
+ * @param best - Best layout.
+ * @returns Whether the candidate is better.
  */
 function isLayoutBetter(candidate: PackingLayout, best: PackingLayout): boolean {
   const candidateLongerSide = Math.max(candidate.width, candidate.height);
@@ -195,10 +256,10 @@ function isLayoutBetter(candidate: PackingLayout, best: PackingLayout): boolean 
 }
 
 /**
- * Packs the items as tightly as possible, regardless of their order.
- * @param items - The items to pack.
- * @param options - The spacing between items and the maximum layout width.
- * @returns The tightest layout found. Its size excludes any atlas margin.
+ * Packs items as tightly as possible, ignoring order.
+ * @param items - Items to pack.
+ * @param options - Spacing and maximum width.
+ * @returns Tightest layout.
  */
 export function packItemsBySize(items: PackingItem[], options: PackingOptions): PackingLayout {
   if (items.length === 0) {
@@ -211,10 +272,10 @@ export function packItemsBySize(items: PackingItem[], options: PackingOptions): 
 }
 
 /**
- * Packs the items in rows, keeping their order (left to right, top to bottom).
- * @param items - The items to pack, in the order to keep.
- * @param options - The spacing between items and the row width.
- * @returns The packed layout. Its size excludes any atlas margin.
+ * Packs items in rows, keeping their order.
+ * @param items - Items to pack, in the order to keep.
+ * @param options - Spacing and row width.
+ * @returns Packed layout.
  */
 export function packItemsInRows(items: PackingItem[], options: PackingOptions): PackingLayout {
   const { spacing, maxWidth } = options;
@@ -237,11 +298,10 @@ export function packItemsInRows(items: PackingItem[], options: PackingOptions): 
 }
 
 /**
- * Packs the items as tightly as possible while placing them in the given order: each item goes to the highest, then leftmost,
- * free spot, so the order still reads left to right and top to bottom, but smaller items fill the gaps next to larger ones.
- * @param items - The items to pack, in the order to place them.
- * @param options - The spacing between items and the maximum layout width.
- * @returns The tightest ordered layout found.
+ * Packs items tightly while keeping their reading order.
+ * @param items - Items to pack, in the order to place them.
+ * @param options - Spacing and maximum width.
+ * @returns Layout.
  */
 export function packItemsInOrder(items: PackingItem[], options: PackingOptions): PackingLayout {
   const { spacing, maxWidth } = options;
@@ -253,14 +313,22 @@ export function packItemsInOrder(items: PackingItem[], options: PackingOptions):
 }
 
 /**
- * Scores a spot by where the item's bottom edge ends up, then how far left it is (lower is better).
+ * Scores a spot by bottom edge, then left edge.
+ * @param free - Free rectangle.
+ * @param width - Item width.
+ * @param height - Item height.
+ * @returns Score.
  */
 function scoreBottomLeft(free: PackingRectangle, width: number, height: number): number[] {
   return [ free.y + height, free.x ];
 }
 
 /**
- * Scores a spot by the smaller leftover side, then the larger one (lower is better).
+ * Scores a spot by its smaller leftover side.
+ * @param free - Free rectangle.
+ * @param width - Item width.
+ * @param height - Item height.
+ * @returns Score.
  */
 function scoreBestShortSideFit(free: PackingRectangle, width: number, height: number): number[] {
   const leftoverWidth = free.width - width;
@@ -269,7 +337,11 @@ function scoreBestShortSideFit(free: PackingRectangle, width: number, height: nu
 }
 
 /**
- * Scores a spot by the larger leftover side, then the smaller one (lower is better).
+ * Scores a spot by its larger leftover side.
+ * @param free - Free rectangle.
+ * @param width - Item width.
+ * @param height - Item height.
+ * @returns Score.
  */
 function scoreBestLongSideFit(free: PackingRectangle, width: number, height: number): number[] {
   const leftoverWidth = free.width - width;
@@ -278,7 +350,11 @@ function scoreBestLongSideFit(free: PackingRectangle, width: number, height: num
 }
 
 /**
- * Scores a spot by the free area left over, then the smaller leftover side (lower is better).
+ * Scores a spot by its leftover area.
+ * @param free - Free rectangle.
+ * @param width - Item width.
+ * @param height - Item height.
+ * @returns Score.
  */
 function scoreBestAreaFit(free: PackingRectangle, width: number, height: number): number[] {
   const leftoverArea = free.width * free.height - width * height;
@@ -288,7 +364,12 @@ function scoreBestAreaFit(free: PackingRectangle, width: number, height: number)
 }
 
 /**
- * Measures the length along which two ranges overlap.
+ * Measures how much two ranges overlap.
+ * @param firstStart - First range start.
+ * @param firstEnd - First range end.
+ * @param secondStart - Second range start.
+ * @param secondEnd - Second range end.
+ * @returns Overlap length.
  */
 function measureOverlap(firstStart: number, firstEnd: number, secondStart: number, secondEnd: number): number {
   const overlap = Math.min(firstEnd, secondEnd) - Math.max(firstStart, secondStart);
@@ -296,7 +377,10 @@ function measureOverlap(firstStart: number, firstEnd: number, secondStart: numbe
 }
 
 /**
- * Measures how long the edges of the candidate touch the bin's top and left edges and the items already placed.
+ * Measures how much of a spot's outline touches bin edges and placed items.
+ * @param candidate - Candidate spot.
+ * @param placed - Placed items.
+ * @returns Contact length.
  */
 function measureContactLength(candidate: PackingRectangle, placed: PackingRectangle[]): number {
   const binEdgesContact = (candidate.x === 0 ? candidate.height : 0) + (candidate.y === 0 ? candidate.width : 0);
@@ -310,7 +394,12 @@ function measureContactLength(candidate: PackingRectangle, placed: PackingRectan
 }
 
 /**
- * Scores a spot by how much of the item's outline touches the bin edges and placed items, then by its bottom edge (lower is better).
+ * Scores a spot by contact length, then bottom edge.
+ * @param free - Free rectangle.
+ * @param width - Item width.
+ * @param height - Item height.
+ * @param placed - Placed items.
+ * @returns Score.
  */
 function scoreContactPoint(free: PackingRectangle, width: number, height: number, placed: PackingRectangle[]): number[] {
   const candidate = createRectangle(free.x, free.y, width, height);
@@ -318,6 +407,9 @@ function scoreContactPoint(free: PackingRectangle, width: number, height: number
   return [ -contactLength, free.y + height ];
 }
 
+/**
+ * Placement rules tried by compact packing.
+ */
 const PLACEMENT_SCORERS: readonly PlacementScorer[] = [
   scoreBottomLeft,
   scoreBestShortSideFit,
@@ -326,22 +418,49 @@ const PLACEMENT_SCORERS: readonly PlacementScorer[] = [
   scoreContactPoint,
 ];
 
+/**
+ * Orders items by area, largest first.
+ * @param first - First item.
+ * @param second - Second item.
+ * @returns Sort order.
+ */
 function compareItemsByArea(first: PackingItem, second: PackingItem): number {
   return second.width * second.height - first.width * first.height || compareItemsBySize(first, second);
 }
 
+/**
+ * Orders items by height, tallest first.
+ * @param first - First item.
+ * @param second - Second item.
+ * @returns Sort order.
+ */
 function compareItemsByHeight(first: PackingItem, second: PackingItem): number {
   return second.height - first.height || compareItemsBySize(first, second);
 }
 
+/**
+ * Orders items by width, widest first.
+ * @param first - First item.
+ * @param second - Second item.
+ * @returns Sort order.
+ */
 function compareItemsByWidth(first: PackingItem, second: PackingItem): number {
   return second.width - first.width || compareItemsBySize(first, second);
 }
 
+/**
+ * Orders items by perimeter, largest first.
+ * @param first - First item.
+ * @param second - Second item.
+ * @returns Sort order.
+ */
 function compareItemsByPerimeter(first: PackingItem, second: PackingItem): number {
   return second.width + second.height - first.width - first.height || compareItemsBySize(first, second);
 }
 
+/**
+ * Item orders tried by compact packing.
+ */
 const ITEM_COMPARERS: readonly ItemComparer[] = [
   compareItemsBySize,
   compareItemsByArea,
@@ -351,8 +470,10 @@ const ITEM_COMPARERS: readonly ItemComparer[] = [
 ];
 
 /**
- * Compares two placement scores item by item.
- * @returns True if the first score is lower, otherwise false.
+ * Compares two scores element by element.
+ * @param first - First score.
+ * @param second - Second score.
+ * @returns Whether the first score is lower.
  */
 function isScoreLower(first: number[], second: number[]): boolean {
   const differingIndex = first.findIndex((value, index) => value !== second[index]);
@@ -360,8 +481,11 @@ function isScoreLower(first: number[], second: number[]): boolean {
 }
 
 /**
- * Finds the spot for the item with the lowest score among the free rectangles it fits in.
- * @returns The spot, or null if the item fits nowhere.
+ * Finds the lowest-scoring spot for an item.
+ * @param packing - Bin state.
+ * @param item - Item.
+ * @param scorer - Placement rule.
+ * @returns Spot, or null if the item fits nowhere.
  */
 function findBestPosition(packing: BinPacking, item: PackingItem, scorer: PlacementScorer): WithNull<PackingRectangle> {
   let bestPosition: WithNull<PackingRectangle> = null;
@@ -380,7 +504,11 @@ function findBestPosition(packing: BinPacking, item: PackingItem, scorer: Placem
 }
 
 /**
- * Places the item at the given spot and updates the free rectangles.
+ * Places an item at a spot.
+ * @param packing - Bin state.
+ * @param item - Item.
+ * @param position - Spot.
+ * @returns Updated bin state.
  */
 function occupyPosition(packing: BinPacking, item: PackingItem, position: PackingRectangle): BinPacking {
   const splitRectangles = packing.freeRectangles.flatMap(free => splitFreeRectangle(free, position));
@@ -391,12 +519,12 @@ function occupyPosition(packing: BinPacking, item: PackingItem, position: Packin
 }
 
 /**
- * Packs the items, in their order, into a bin of fixed size.
- * @param items - The items to pack, already inflated by the spacing.
- * @param width - The width of the bin.
- * @param height - The height of the bin.
- * @param scorer - The rule that picks a spot for each item.
- * @returns The placements, or null if not every item fits.
+ * Packs items in order into a fixed-size bin.
+ * @param items - Items, inflated by spacing.
+ * @param width - Bin width.
+ * @param height - Bin height.
+ * @param scorer - Placement rule.
+ * @returns Placements, or null if not every item fits.
  */
 function packIntoBin(items: PackingItem[], width: number, height: number, scorer: PlacementScorer): WithNull<PackingPlacement[]> {
   let packing: WithNull<BinPacking> = { freeRectangles: [ createRectangle(0, 0, width, height) ], placed: [], placements: [] };
@@ -408,9 +536,11 @@ function packIntoBin(items: PackingItem[], width: number, height: number, scorer
 }
 
 /**
- * Tries every item order and placement rule until the items fit into the bin.
- * @param orderings - The items in each order to try, already inflated by the spacing.
- * @returns The placements of the first combination that fits, or null if none does.
+ * Tries every order and rule until the items fit a bin.
+ * @param orderings - Item orders, inflated by spacing.
+ * @param width - Bin width.
+ * @param height - Bin height.
+ * @returns Placements of the first combination that fits, or null if none does.
  */
 function tryPackIntoBin(orderings: PackingItem[][], width: number, height: number): WithNull<PackingPlacement[]> {
   let placements: WithNull<PackingPlacement[]> = null;
@@ -423,12 +553,12 @@ function tryPackIntoBin(orderings: PackingItem[][], width: number, height: numbe
 }
 
 /**
- * Finds the lowest bin of the given width that holds every item, by binary search over its height.
- * @param orderings - The items in each order to try, already inflated by the spacing.
- * @param width - The width of the bin.
- * @param minimumHeight - A height known to be too low or just enough.
- * @param maximumHeight - A height known to be enough (every item stacked).
- * @returns The placements in the lowest bin found.
+ * Binary-searches the lowest bin height that fits every item.
+ * @param orderings - Item orders, inflated by spacing.
+ * @param width - Bin width.
+ * @param minimumHeight - Height known to be too low or just enough.
+ * @param maximumHeight - Height known to be enough.
+ * @returns Placements, or null.
  */
 function findLowestBin(orderings: PackingItem[][], width: number, minimumHeight: number, maximumHeight: number): WithNull<PackingPlacement[]> {
   let lowHeight = minimumHeight;
@@ -448,10 +578,10 @@ function findLowestBin(orderings: PackingItem[][], width: number, minimumHeight:
 }
 
 /**
- * Resolves evenly spread bin widths from the widest item up to a few times the ideal square side, capped by the maximum width.
- * @param items - The items, already inflated by the spacing.
- * @param maxWidth - The maximum layout width, already inflated by the spacing.
- * @returns The unique bin widths.
+ * Gets evenly spread widths to try for compact packing.
+ * @param items - Items, inflated by spacing.
+ * @param maxWidth - Maximum width, inflated by spacing.
+ * @returns Widths.
  */
 function resolveCompactWidths(items: PackingItem[], maxWidth: number): number[] {
   const widestItem = items.reduce((maximum, item) => Math.max(maximum, item.width), 0);
@@ -465,7 +595,9 @@ function resolveCompactWidths(items: PackingItem[], maxWidth: number): number[] 
 }
 
 /**
- * Rates a layout by its area, raised for layouts longer than the allowed aspect ratio (lower is better).
+ * Rates a layout by area, penalizing elongated ones.
+ * @param layout - Layout.
+ * @returns Cost.
  */
 function calculateLayoutCost(layout: PackingLayout): number {
   const longerSide = Math.max(layout.width, layout.height);
@@ -476,11 +608,11 @@ function calculateLayoutCost(layout: PackingLayout): number {
 }
 
 /**
- * Packs the items into a layout of the given width as low as possible.
- * @param orderings - The items in each order to try, already inflated by the spacing.
- * @param items - The items, at their own size.
- * @param width - The width of the bin.
- * @returns The layout, or null if the items do not fit.
+ * Packs items into the lowest layout of a width.
+ * @param orderings - Item orders, inflated by spacing.
+ * @param items - Items at their own size.
+ * @param width - Bin width.
+ * @returns Layout, or null.
  */
 function packIntoLowestBin(orderings: PackingItem[][], items: PackingItem[], width: number): WithNull<PackingLayout> {
   const [ inflatedItems ] = orderings;
@@ -493,12 +625,10 @@ function packIntoLowestBin(orderings: PackingItem[][], items: PackingItem[], wid
 }
 
 /**
- * Packs the items as compactly as possible, leaving the least empty area between them. Searches harder than `packItemsBySize`:
- * several item orders and placement rules, at many widths, each in the lowest bin that holds them. Meant for a few dozen large
- * items (the atlases of a section), where a quick search leaves large gaps.
- * @param items - The items to pack.
- * @param options - The spacing between items and the maximum layout width.
- * @returns The most compact layout found, no longer than twice its width (or height) unless that leaves less empty area.
+ * Packs items with the least empty area.
+ * @param items - Items to pack.
+ * @param options - Spacing and maximum width.
+ * @returns Most compact layout.
  */
 export function packItemsCompactly(items: PackingItem[], options: PackingOptions): PackingLayout {
   const { spacing, maxWidth } = options;

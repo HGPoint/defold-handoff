@@ -1,5 +1,5 @@
 /**
- * Handles error management.
+ * Error reporting helpers.
  * @packageDocumentation
  */
 
@@ -17,8 +17,8 @@ export function processError(error: Error) {
 
 /**
  * Attempts to convert Figma's error messages to a user-friendly and readable form.
- * @param error - The error to decipher.
- * @returns The deciphered error message.
+ * @param error - Error to decipher.
+ * @returns Deciphered error message.
  */
 function decipherError(error: Error): string {
   if (error.message === "in get_variantProperties: Component set for node has existing errors") {

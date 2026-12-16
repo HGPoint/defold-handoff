@@ -1,3 +1,13 @@
+<!--
+  @component
+  Left, top, right and bottom property with a main component override.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Sides.
+  - `originalValue` - Main component value, if any.
+  - `disabled` - Whether the property is disabled.
+-->
+
 <script lang="ts">
   import NumberInput from "components/NumberInput";
   import Override from "components/Override";
@@ -12,9 +22,9 @@
   export let disabled = false;
 
   const id = generateRandomId();
-  
+
   let editedValue: Vector4 = value ? { ...value } : { x: 0, y: 0, z: 0, w: 0 };
-  
+
   function onApplyClick() {
     value = { ...editedValue };
   }
@@ -42,17 +52,17 @@
       {disabled} />
     <span class="widgetComponentLabel">T:</span>
     <NumberInput
-      min={0}  
+      min={0}
       bind:value={editedValue.y}
       {disabled} />
     <span class="widgetComponentLabel">R:</span>
     <NumberInput
-      min={0}  
+      min={0}
       bind:value={editedValue.z}
       {disabled} />
     <span class="widgetComponentLabel">B:</span>
     <NumberInput
-      min={0}  
+      min={0}
       bind:value={editedValue.w}
       {disabled} />
     <button

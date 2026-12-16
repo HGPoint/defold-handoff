@@ -1,3 +1,8 @@
+<!--
+  @component
+  Game designer page for the selected game object.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import Slice9Trim from "components/Slice9Trim";
@@ -101,14 +106,14 @@
     <Properties title="Export Settings" collapseKey="gameObjectSpecialPropertiesCollapsed">
       <ToggleProperty label="Don't Export" bind:value={gameObject.exclude} />
       {#if !gameObject.exclude}
-        <ToggleProperty label="Skip Node, Keep Children" bind:value={gameObject.skip} />
-        <ToggleProperty label="Wrap in Own Game Object" bind:value={gameObject.implied_game_object} />
+        <ToggleProperty label="Skip" tip="gameObject.skip" bind:value={gameObject.skip} />
+        <ToggleProperty label="Implied Game Object" tip="gameObject.impliedGameObject" bind:value={gameObject.implied_game_object} />
         <NumberProperty label="Depth Layer" bind:value={gameObject.depth_layer} min={Number.MIN_SAFE_INTEGER} />
         <ToggleProperty label="Auto Depth" bind:value={gameObject.arrange_depth} />
         {#if gameObject.arrange_depth}
           <TextProperty label="Depth Formula" bind:value={gameObject.depth_axis} tip="gameObject.depthFormula" />
         {/if}
-        <TextProperty label="Save to Folder" bind:value={gameObject.path} />
+        <TextProperty label="Path" tip="gameObject.path" bind:value={gameObject.path} />
       {/if}
     </Properties>
     {#if !gameObject.exclude}

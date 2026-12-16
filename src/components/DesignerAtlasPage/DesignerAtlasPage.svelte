@@ -1,3 +1,8 @@
+<!--
+  @component
+  Designer page for the selected atlas.
+-->
+
 <script lang="ts">
   import AtlasBundleSettings from "components/AtlasBundleSettings";
   import ActionButton from "components/ActionButton";

@@ -1,5 +1,16 @@
+/**
+ * UI state and Maintenance Mode types.
+ * @packageDocumentation
+ */
+
+/**
+ * UI mode the plugin was launched in.
+ */
 type UIMode = "developer" | "designer" | "game-designer" | "maintenance";
 
+/**
+ * UI state.
+ */
 type UIData = {
   mode: UIMode,
   collapsed: boolean,
@@ -50,6 +61,9 @@ type UIData = {
   spritesToolsCollapsed?: boolean,
 };
 
+/**
+ * Layer found by a Maintenance Mode scan.
+ */
 type MaintenanceNodeRecord = {
   id: FigmaNodeId,
   name: string,
@@ -62,10 +76,16 @@ type MaintenanceNodeRecord = {
   atlasInstanceCount: number,
 }
 
+/**
+ * Key of a UI collapse flag.
+ */
 type UICollapseKey = {
   [Key in keyof UIData]: Key extends `${string}Collapsed` ? Key : never
 }[keyof UIData]
 
+/**
+ * Layer listed in a scan report.
+ */
 type MaintenanceItemUIData = {
   id: FigmaNodeId,
   name: string,
@@ -73,10 +93,16 @@ type MaintenanceItemUIData = {
   detail: string,
 }
 
+/**
+ * Leftover plugin data listed in a scan report.
+ */
 type MaintenanceLeftoverUIData = MaintenanceItemUIData & {
   key: string,
 }
 
+/**
+ * Maintenance Mode scan report.
+ */
 type MaintenanceReportUIData = {
   pageName: string,
   scannedCount: number,
@@ -87,6 +113,9 @@ type MaintenanceReportUIData = {
   overriddenInstances: MaintenanceItemUIData[],
 }
 
+/**
+ * Plugin data entry shown in Maintenance Mode.
+ */
 type PluginDataEntryUIData = {
   key: string,
   label: string,
@@ -94,6 +123,9 @@ type PluginDataEntryUIData = {
   inherited: boolean,
 }
 
+/**
+ * Instance override shown in Maintenance Mode.
+ */
 type OverrideEntryUIData = {
   key: string,
   label: string,
@@ -101,6 +133,9 @@ type OverrideEntryUIData = {
   mainValue: string,
 }
 
+/**
+ * Selected layer's plugin data shown in Maintenance Mode.
+ */
 type LayerInspectionUIData = {
   id: FigmaNodeId,
   name: string,
@@ -112,6 +147,9 @@ type LayerInspectionUIData = {
   hasBothNodeData: boolean,
 }
 
+/**
+ * Target of a Maintenance Mode action.
+ */
 type MaintenanceTargetData = {
   layerId?: FigmaNodeId,
   key?: string,

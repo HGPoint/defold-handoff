@@ -1,7 +1,7 @@
 /* global PKG */
 
 /**
- * Handles operations within UI application.
+ * UI helpers: plugin messages, overrides and downloads.
  * @packageDocumentation
  */
 
@@ -10,7 +10,7 @@ import { areMultipleAtlasesSelected, areMultipleGUINodesSelected, areMultipleGam
 
 /**
  * Resolves the plugin version.
- * @returns The plugin version.
+ * @returns Plugin version.
  */
 export function resolvePluginVersion(): string {
   // @ts-expect-error: Undefined PKG variable.
@@ -19,17 +19,17 @@ export function resolvePluginVersion(): string {
 
 /**
  * Generates a random alphanumeric ID.
- * @returns A random alphanumeric ID.
+ * @returns Random alphanumeric ID.
  */
 export function generateRandomId(): string {
   return Math.random().toString(36).substring(2, 9);
 }
 
 /**
- * Determines whether a property value overrides the original value. Checks using JSON.stringify have a tiny probability of false positives because of key orders, floats, etc.
- * @param value - The value to check.
- * @param originalValue - The original value to compare against.
- * @returns True if the value is an override, otherwise false.
+ * Checks whether a property value overrides the original value.
+ * @param value - Value to check.
+ * @param originalValue - Original value to compare against.
+ * @returns Whether the value is an override.
  */
 export function isValueOverridden<T extends PluginGUINodeData[keyof PluginGUINodeData]>(value: WithNull<T>, originalValue?: WithNull<T>): boolean {
   if (originalValue !== null && originalValue !== undefined) {
@@ -42,22 +42,27 @@ export function isValueOverridden<T extends PluginGUINodeData[keyof PluginGUINod
 }
 
 /**
- * Determines whether the message event contains a message from the plugin.
- * @param event - The message event to check.
- * @returns True if the message event contains a message from the plugin, otherwise false.
+ * Checks whether the message event contains a message from the plugin.
+ * @param event - Message event to check.
+ * @returns Whether the message event contains a message from the plugin.
  */
 export function isPluginMessage(event: MessageEvent): event is MessageEvent<UIMessage> {
   return !!event?.data?.pluginMessage;
 }
 
+/**
+ * Checks whether an event holds a UI message.
+ * @param event - Message event.
+ * @returns Whether it holds a UI message.
+ */
 export function isUIMessage(event: MessageEvent): event is MessageEvent<UIMessage> {
   return !!event?.data?.UIMessage;
 }
 
 /**
- * Determines whether the data contains a valid plugin message payload.
- * @param data - The data to check.
- * @returns True if the data contains a valid plugin message payload, otherwise false.
+ * Checks whether the data contains a valid plugin message payload.
+ * @param data - Data to check.
+ * @returns Whether the data contains a valid plugin message payload.
  */
 export function isPluginMessagePayload(data?: PluginMessagePayload): data is PluginMessagePayload {
   return !!data &&
@@ -80,9 +85,9 @@ export function isPluginMessagePayload(data?: PluginMessagePayload): data is Plu
 }
 
 /**
- * Determines whether the selection data is valid.
- * @param selection - The selection data to check.
- * @returns True if the selection data is valid, otherwise false.
+ * Checks whether the selection data is valid.
+ * @param selection - Selection data to check.
+ * @returns Whether the selection data is valid.
  */
 export function isSelectionUIData(selection?: SelectionUIData): selection is SelectionUIData {
   return !!selection &&
@@ -97,9 +102,9 @@ export function isSelectionUIData(selection?: SelectionUIData): selection is Sel
 }
 
 /**
- * Determines whether the UI mode is valid.
- * @param mode - The UI mode to check.
- * @returns True if the UI mode is valid, otherwise false.
+ * Checks whether the UI mode is valid.
+ * @param mode - UI mode to check.
+ * @returns Whether the UI mode is valid.
  */
 export function isUIMode(mode: string): mode is UIMode {
   return isUIModeDeveloper(mode) ||
@@ -109,36 +114,36 @@ export function isUIMode(mode: string): mode is UIMode {
 }
 
 /**
- * Checks if the UI mode is "developer".
- * @param mode - The UI mode to check.
- * @returns True if the UI mode is "developer", otherwise false.
+ * Checks whether the UI mode is "developer".
+ * @param mode - UI mode to check.
+ * @returns Whether the UI mode is "developer".
  */
 export function isUIModeDeveloper(mode: string): mode is "developer" {
   return mode === "developer";
 }
 
 /**
- * Checks if the UI mode is "designer".
- * @param mode - The UI mode to check.
- * @returns True if the UI mode is "designer", otherwise false.
+ * Checks whether the UI mode is "designer".
+ * @param mode - UI mode to check.
+ * @returns Whether the UI mode is "designer".
  */
 export function isUIModeDesigner(mode: string): mode is "designer" {
   return mode === "designer";
 }
 
 /**
- * Checks if the UI mode is "game designer".
- * @param mode - The UI mode to check.
- * @returns True if the UI mode is "game designer", otherwise false.
+ * Checks whether the UI mode is "game designer".
+ * @param mode - UI mode to check.
+ * @returns Whether the UI mode is "game designer".
  */
 export function isUIModeGameDesigner(mode: string): mode is "game-designer" {
   return mode === "game-designer";
 }
 
 /**
- * Checks if the UI mode is "maintenance".
- * @param mode - The UI mode to check.
- * @returns True if the UI mode is "maintenance", otherwise false.
+ * Checks whether the UI mode is "maintenance".
+ * @param mode - UI mode to check.
+ * @returns Whether the UI mode is "maintenance".
  */
 export function isUIModeMaintenance(mode: string): mode is "maintenance" {
   return mode === "maintenance";
@@ -146,15 +151,15 @@ export function isUIModeMaintenance(mode: string): mode is "maintenance" {
 
 /**
  * Retrieves the current UI mode.
- * @returns The current UI mode.
+ * @returns Current UI mode.
  */
 export function getCurrentUIMode(): string {
   return figma.command;
 }
 
 /**
- * Determines whether the current UI mode is "developer".
- * @returns True if the current UI mode is "developer", otherwise false.
+ * Checks whether the current UI mode is "developer".
+ * @returns Whether the current UI mode is "developer".
  */
 export function isCurrentUIModeDeveloper(): boolean {
   const mode = getCurrentUIMode();
@@ -162,8 +167,8 @@ export function isCurrentUIModeDeveloper(): boolean {
 }
 
 /**
- * Determines whether the current UI mode is "designer".
- * @returns True if the current UI mode is "designer", otherwise false.
+ * Checks whether the current UI mode is "designer".
+ * @returns Whether the current UI mode is "designer".
  */
 export function isCurrentUIModeDesigner(): boolean {
   const mode = getCurrentUIMode();
@@ -171,8 +176,8 @@ export function isCurrentUIModeDesigner(): boolean {
 }
 
 /**
- * Determines whether the current UI mode is "game designer".
- * @returns True if the current UI mode is "game designer", otherwise false.
+ * Checks whether the current UI mode is "game designer".
+ * @returns Whether the current UI mode is "game designer".
  */
 export function isCurrentUIModeGameDesigner(): boolean {
   const mode = getCurrentUIMode();
@@ -180,8 +185,8 @@ export function isCurrentUIModeGameDesigner(): boolean {
 }
 
 /**
- * Determines whether the current UI mode is "maintenance".
- * @returns True if the current UI mode is "maintenance", otherwise false.
+ * Checks whether the current UI mode is "maintenance".
+ * @returns Whether the current UI mode is "maintenance".
  */
 export function isCurrentUIModeMaintenance(): boolean {
   const mode = getCurrentUIMode();
@@ -190,8 +195,8 @@ export function isCurrentUIModeMaintenance(): boolean {
 
 /**
  * Formats the original (main component) value of an overridden property for display.
- * @param value - The value to format.
- * @returns The formatted value.
+ * @param value - Value to format.
+ * @returns Formatted value.
  */
 export function formatOverrideValue<T extends PluginGUINodeData[keyof PluginGUINodeData]>(value: WithNull<T>): string {
   if (value === null || value === undefined || value === "") {
@@ -207,9 +212,9 @@ export function formatOverrideValue<T extends PluginGUINodeData[keyof PluginGUIN
 }
 
 /**
- * Copies the original value before restoring it, so that the restored property never shares an object with the original data.
- * @param value - The value to copy.
- * @returns The copied value.
+ * Copies a value so restored data never shares objects with the original.
+ * @param value - Value to copy.
+ * @returns Copied value.
  */
 export function copyOverrideValue<T extends PluginGUINodeData[keyof PluginGUINodeData]>(value: T): T {
   if (typeof value === "object" && value !== null) {
@@ -220,8 +225,8 @@ export function copyOverrideValue<T extends PluginGUINodeData[keyof PluginGUINod
 
 /**
  * Formats the scale for display: a single value for uniform scale, otherwise both axes.
- * @param scale - The scale to format.
- * @returns The formatted scale.
+ * @param scale - Scale to format.
+ * @returns Formatted scale.
  */
 export function formatScale(scale: Vector4): string {
   const { x, y } = scale;
@@ -229,20 +234,20 @@ export function formatScale(scale: Vector4): string {
 }
 
 /**
- * Determines whether the selection has been updated.
- * @param selection - The new selection.
- * @param currentSelection - The current selection.
- * @returns True if the selection has been updated, otherwise false.
+ * Checks whether the selection has been updated.
+ * @param selection - New selection.
+ * @param currentSelection - Current selection.
+ * @returns Whether the selection has been updated.
  */
 export function isSelectionUpdated(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
   return JSON.stringify(selection) !== JSON.stringify(currentSelection);
 }
 
 /**
- * Determines whether the scroll in the UI window should be reset.
- * @param selection - The new selection.
- * @param currentSelection - The current selection.
- * @returns True if the scroll should be reset, otherwise false.
+ * Checks whether the scroll in the UI window should be reset.
+ * @param selection - New selection.
+ * @param currentSelection - Current selection.
+ * @returns Whether the scroll should be reset.
  */
 export function shouldResetScroll(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
   if (
@@ -274,8 +279,8 @@ export function shouldResetScroll(selection: SelectionUIData, currentSelection: 
 
 /**
  * Sends a message to the plugin.
- * @param type - The type of plugin message.
- * @param data - The data associated with the message.
+ * @param type - Type of plugin message.
+ * @param data - Data associated with the message.
  */
 export function postMessageToPlugin(type: PluginMessageAction, data?: PluginMessagePayload): void {
   parent.postMessage({ pluginMessage: { type, data } }, "*");
@@ -283,8 +288,8 @@ export function postMessageToPlugin(type: PluginMessageAction, data?: PluginMess
 
 /**
  * Processes a plugin message and triggers corresponding action.
- * @param type - The type of plugin message.
- * @param data - The data associated with the message.
+ * @param type - Type of plugin message.
+ * @param data - Data associated with the message.
  */
 export function onPluginMessage(type: PluginMessageAction, data?: PluginMessagePayload): void {
   if (data) {
@@ -312,50 +317,90 @@ export function onPluginMessage(type: PluginMessageAction, data?: PluginMessageP
   }
 }
 
+/**
+ * Downloads exported GUI.
+ * @param data - Message payload.
+ */
 function onGUIExported(data: PluginMessagePayload): void {
   exportGUI(data);
 }
 
+/**
+ * Copies a GUI file to the clipboard.
+ * @param data - Message payload.
+ */
 function onGUICopied(data: PluginMessagePayload): void {
   copyGUI(data);
 }
 
+/**
+ * Copies GUI scheme code to the clipboard.
+ * @param data - Message payload.
+ */
 function onGUISchemeCopied(data: PluginMessagePayload): void {
   copyGUIScheme(data);
 }
 
+/**
+ * Downloads exported game collections.
+ * @param data - Message payload.
+ */
 function onGameCollectionsExported(data: PluginMessagePayload): void {
   exportGameCollection(data);
 }
 
+/**
+ * Copies a game collection to the clipboard.
+ * @param data - Message payload.
+ */
 function onGameCollectionCopied(data: PluginMessagePayload): void {
   copyGameObjects(data);
 }
 
+/**
+ * Downloads exported atlases.
+ * @param data - Message payload.
+ */
 function onAtlasesExported(data: PluginMessagePayload): void {
   exportAtlases(data);
 }
 
+/**
+ * Downloads exported sprites.
+ * @param data - Message payload.
+ */
 function onSpritesExported(data: PluginMessagePayload): void {
   exportSprites(data);
 }
 
+/**
+ * Downloads exported Spine files.
+ * @param data - Message payload.
+ */
 function onSpinesExported(data: PluginMessagePayload): void {
   exportSpines(data);
 }
 
+/**
+ * Downloads exported PSD files.
+ * @param data - Message payload.
+ */
 function onPSDExported(data: PluginMessagePayload): void {
   exportPSD(data);
 }
 
+/**
+ * Downloads an exported bundle.
+ * @param data - Message payload.
+ */
 function onBundleExported(data: PluginMessagePayload): void {
   exportBundle(data);
 }
 
 /**
  * Resolves the Figma id of the single selected GUI node or game object.
- * @param selection - The selection.
- * @returns The id of the first selected GUI node or game object, or null.
+ * @param selection - Selection.
+ * @returns Id of the first selected GUI node or game object, or null.
  */
 function resolveSelectedNodeId(selection?: WithNull<SelectionUIData>): WithNull<string> {
   const [ guiNode ] = selection?.gui ?? [];
@@ -365,11 +410,10 @@ function resolveSelectedNodeId(selection?: WithNull<SelectionUIData>): WithNull<
 }
 
 /**
- * Determines whether the extracted sprite image should be dropped: only when another node is selected.
- * The plugin extracts an image once per selected layer, so it is kept while that layer's data changes.
- * @param selection - The new selection.
- * @param currentSelection - The current selection.
- * @returns True if the image should be reset, otherwise false.
+ * Checks whether the sprite image should be dropped because another node was selected.
+ * @param selection - New selection.
+ * @param currentSelection - Current selection.
+ * @returns Whether the image should be reset.
  */
 export function shouldResetImage(selection: SelectionUIData, currentSelection?: WithNull<SelectionUIData>): boolean {
   const selectedNodeId = resolveSelectedNodeId(selection);

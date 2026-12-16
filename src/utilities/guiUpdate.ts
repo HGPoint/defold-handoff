@@ -1,5 +1,5 @@
 /**
- * Handles editing of GUI nodes in Figma.
+ * Update pipeline stages for GUI node layers.
  * @packageDocumentation
  */
 
@@ -13,8 +13,8 @@ import { mirrorTemplateReplacement } from "utilities/templateReplacement";
 
 /**
  * Ensures that the layer is a GUI node layer.
- * @param layer - The layer to ensure is a GUI node layer.
- * @returns The GUI node layer, or null if the layer is not a GUI node layer.
+ * @param layer - Layer to ensure is a GUI node layer.
+ * @returns GUI node layer, or null if the layer is not a GUI node layer.
  */
 export function ensureGUILayer(layer: DataLayer) {
   const originalLayer = ensureOriginalLayer(layer);
@@ -26,8 +26,8 @@ export function ensureGUILayer(layer: DataLayer) {
 
 /**
  * Extracts the GUI node data before updating it.
- * @param layer - The Figma layer to extract the GUI node data from.
- * @returns The original GUI node data, or null if the layer is not a GUI node layer.
+ * @param layer - Layer to extract the GUI node data from.
+ * @returns Original GUI node data, or null if the layer is not a GUI node layer.
  */
 export async function extractGUIOriginalData(layer: DataLayer) {
   if (isLayerNode(layer)) {
@@ -39,10 +39,10 @@ export async function extractGUIOriginalData(layer: DataLayer) {
 
 /**
  * Completes the GUI node data with the original data.
- * @param layer - The Figma layer to complete the GUI node data for.
- * @param update - The updated GUI node data.
- * @param originalData - The original GUI node data.
- * @returns The complete GUI node data.
+ * @param layer - Layer to complete the GUI node data for.
+ * @param update - Updated GUI node data.
+ * @param originalData - Original GUI node data.
+ * @returns Complete GUI node data.
  */
 export async function completeGUIData(layer: DataLayer, update: PluginGUINodeData, originalData: WithNull<PluginGUINodeData>) {
   // Null marks a setting that differs across a multiple selection, never a value to store: it is dropped, and so are nulls stored by earlier versions.
@@ -55,10 +55,10 @@ export async function completeGUIData(layer: DataLayer, update: PluginGUINodeDat
 
 /**
  * Updates the GUI node data.
- * @param layer - The Figma layer to update the GUI node data for.
- * @param updateData - The updated GUI node data.
- * @param originalData - The original GUI node data.
- * @returns True if the GUI node data was updated, false otherwise.
+ * @param layer - Layer to update the GUI node data for.
+ * @param updateData - Updated GUI node data.
+ * @param originalData - Original GUI node data.
+ * @returns Whether the GUI node data was updated.
  */
 export async function updateGUIData(layer: DataLayer, updateData: PluginGUINodeData, originalData: WithNull<PluginGUINodeData>) {
   if (await shouldUpdatePluginData(layer, updateData, originalData)) {
@@ -71,9 +71,9 @@ export async function updateGUIData(layer: DataLayer, updateData: PluginGUINodeD
 
 /**
  * Updates the GUI node layer.
- * @param layer - The Figma layer to update.
- * @param updateData - The updated GUI node data.
- * @param originalData - The original GUI node data.
+ * @param layer - Layer to update.
+ * @param updateData - Updated GUI node data.
+ * @param originalData - Original GUI node data.
  */
 export async function updateGUILayer(layer: DataLayer, updateData: PluginGUINodeData, originalData: WithNull<PluginGUINodeData>) {
   if (isLayerNode(layer)) {
@@ -88,6 +88,12 @@ export async function updateGUILayer(layer: DataLayer, updateData: PluginGUINode
   }
 }
 
+/**
+ * Selects the new slice 9 placeholder after slice 9 is turned on.
+ * @param layer - GUI node layer.
+ * @param updatedSlice9 - New slice 9 borders.
+ * @param originalSlice9 - Previous slice 9 borders.
+ */
 async function trySelectCreatedSlice9Placeholder(layer: DataLayer, updatedSlice9: Vector4, originalSlice9?: Vector4) {
   if (slice9WasCreated(updatedSlice9, originalSlice9)) {
     await delay(0.1);

@@ -1,11 +1,12 @@
 /**
- * Handles clipboard interactions.
+ * Clipboard helpers.
  * @packageDocumentation
  */
 
 /**
- * Copies data on the clipboard as a string.
- * @param data - The data to be copied on the clipboard.
+ * Copies text to the clipboard.
+ * @param data - Text to copy.
+ * @returns Whether copying succeeded.
  */
 export default function copyOnClipboard(data: string): boolean {
   const textarea = document.createElement("textarea");

@@ -1,6 +1,5 @@
 /**
- * Makes temporary copies of the component sets behind GUI nodes that export their variants, so the generated-atlas export can move
- * the sprites of every exported variant to the generated atlas without changing the document.
+ * Temporary component set copies for exporting variants with a generated atlas.
  * @packageDocumentation
  */
 
@@ -9,20 +8,26 @@ import { matchesVariantProperties, resolveExportedVariantProperties } from "util
 import { findMainFigmaComponent, isFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet } from "utilities/figma";
 import { extractExportVariants } from "utilities/variantPipeline";
 
+/**
+ * Component set copies and the variants to export.
+ */
 type ExportVariantCopies = {
   componentSets: ComponentSetNode[],
   variants: ComponentNode[],
 }
 
+/**
+ * Component set copies and variants collected so far.
+ */
 type ExportVariantCollection = {
   componentSetCopies: Map<string, ComponentSetNode>,
   variants: Map<string, ComponentNode>,
 }
 
 /**
- * Finds the instances that export their variants: the layers themselves and every instance inside them.
- * @param layers - The layers to search.
- * @returns The instances with exported variants.
+ * Finds the instances that export their variants, nested ones included.
+ * @param layers - Layers to search.
+ * @returns Instances with exported variants.
  */
 function findExportVariantInstances(layers: SceneNode[]): InstanceNode[] {
   const ownInstances = layers.filter(isFigmaComponentInstance);
@@ -33,8 +38,8 @@ function findExportVariantInstances(layers: SceneNode[]): InstanceNode[] {
 
 /**
  * Copies the component set with its plugin data (GUI node settings live on the variants).
- * @param componentSet - The component set.
- * @returns The copy.
+ * @param componentSet - Component set.
+ * @returns Copy.
  */
 function copyComponentSet(componentSet: ComponentSetNode): ComponentSetNode {
   const copy = componentSet.clone();
@@ -46,9 +51,9 @@ function copyComponentSet(componentSet: ComponentSetNode): ComponentSetNode {
 
 /**
  * Finds the variant with the variant properties in the component set.
- * @param componentSet - The component set.
- * @param properties - The variant properties.
- * @returns The variant, or null if there is none.
+ * @param componentSet - Component set.
+ * @param properties - Variant properties.
+ * @returns Variant, or null if there is none.
  */
 function findVariant(componentSet: ComponentSetNode, properties: Record<string, string>): WithNull<ComponentNode> {
   const variants = componentSet.children.filter(isFigmaComponent);
@@ -58,9 +63,9 @@ function findVariant(componentSet: ComponentSetNode, properties: Record<string, 
 
 /**
  * Resolves the copy of the component set, copying it the first time.
- * @param componentSet - The component set.
- * @param collection - The collection being filled.
- * @returns The copy.
+ * @param componentSet - Component set.
+ * @param collection - Collection being filled.
+ * @returns Copy.
  */
 function resolveComponentSetCopy(componentSet: ComponentSetNode, collection: ExportVariantCollection): ComponentSetNode {
   const existingCopy = collection.componentSetCopies.get(componentSet.id);
@@ -70,9 +75,9 @@ function resolveComponentSetCopy(componentSet: ComponentSetNode, collection: Exp
 }
 
 /**
- * Moves the instance to the copy of its variant, and takes the copies of the variants it exports.
- * @param instance - The instance with exported variants.
- * @param collection - The collection being filled.
+ * Moves an instance to its variant's copy and collects its exported variant copies.
+ * @param instance - Instance with exported variants.
+ * @param collection - Collection being filled.
  */
 async function copyInstanceVariants(instance: InstanceNode, collection: ExportVariantCollection) {
   const mainComponent = await findMainFigmaComponent(instance);
@@ -96,10 +101,9 @@ async function copyInstanceVariants(instance: InstanceNode, collection: ExportVa
 }
 
 /**
- * Copies the component sets behind the instances that export their variants (each set once) and moves the instances to the copies,
- * so their exported variants can be changed for the export. The copies are temporary and must be removed afterwards.
- * @param layers - The temporary export copies.
- * @returns The component set copies, and the copied variants the export shows.
+ * Copies the component sets of variant-exporting instances and moves the instances there.
+ * @param layers - Temporary export copies.
+ * @returns Component set copies, and the copied variants the export shows.
  */
 export async function createExportVariantCopies(layers: SceneNode[]): Promise<ExportVariantCopies> {
   const collection: ExportVariantCollection = { componentSetCopies: new Map(), variants: new Map() };

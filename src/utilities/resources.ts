@@ -1,5 +1,5 @@
 /**
- * Handles resource handoff.
+ * Downloads exported resources in the UI.
  * @packageDocumentation
  */
 
@@ -13,9 +13,9 @@ import download from "utilities/download";
 import { generateAtlasesFileName, generateBundleFileName, generateGameCollectionFileName, generateGameCollectionsFileName, generateGUIFileName, generateGUINodesFileName, generatePSDFileName, generatePSDFilesFileName, generateSpinesFileName, generateSpritesFileName, sanitizeGUIFileName } from "utilities/path";
 
 /**
- * Determines whether the bundle data contains valid data for export.
- * @param bundle - The bundle data to check.
- * @returns True if the bundle data contains valid data for export, otherwise false.
+ * Checks whether the bundle data contains valid data for export.
+ * @param bundle - Bundle data to check.
+ * @returns Whether the bundle data contains valid data for export.
  */
 export function isBundleData(bundle?: BundleData): bundle is BundleData {
   return !!bundle &&
@@ -30,44 +30,53 @@ export function isBundleData(bundle?: BundleData): bundle is BundleData {
 }
 
 /**
- * Determines whether the serialized GUI data is valid for export.
- * @param gui - The serialized GUI data to check.
- * @returns True if the serialized GUI data is valid for export, otherwise false.
+ * Checks whether the serialized GUI data is valid for export.
+ * @param gui - Serialized GUI data to check.
+ * @returns Whether the serialized GUI data is valid for export.
  */
 function isSerializedGUIData(gui?: SerializedGUIData[]): gui is SerializedGUIData[] {
   return checkMeaningfulArray(gui);
 }
 
 /**
- * Determines whether the serialized game collection data is valid for export.
- * @param gameObjects - The serialized game collection data to check.
- * @returns True if the serialized game collection data is valid for export, otherwise false.
+ * Checks whether the serialized game collection data is valid for export.
+ * @param gameObjects - Serialized game collection data to check.
+ * @returns Whether the serialized game collection data is valid for export.
  */
 function isSerializedGameCollectionData(gameObjects?: SerializedGameCollectionData[]): gameObjects is SerializedGameCollectionData[] {
   return checkMeaningfulArray(gameObjects);
 }
 
 /**
- * Determines whether the serialized atlas data is valid for export.
- * @param atlases - The serialized atlas data to check.
- * @returns True if the serialized atlas data is valid for export, otherwise false.
+ * Checks whether the serialized atlas data is valid for export.
+ * @param atlases - Serialized atlas data to check.
+ * @returns Whether the serialized atlas data is valid for export.
  */
 function isSerializedAtlasData(atlases?: SerializedAtlasData[]): atlases is SerializedAtlasData[] {
   return checkMeaningfulArray(atlases);
 }
 
+/**
+ * Checks whether a value is a non-empty list of Spine files.
+ * @param spines - Value to check.
+ * @returns Whether it holds Spine files.
+ */
 function isSerializedSpineData(spines?: SerializedSpineData[]): spines is SerializedSpineData[] {
   return checkMeaningfulArray(spines);
 }
 
+/**
+ * Checks whether a value is a non-empty list of PSD files.
+ * @param psd - Value to check.
+ * @returns Whether it holds PSD files.
+ */
 function isSerializedPSDData(psd?: SerializedPSDData[]): psd is SerializedPSDData[] {
   return checkMeaningfulArray(psd);
 }
 
 /**
- * Exports resources contained in the bundle data as a single zip file and triggers a download.
- * @param bundle - The bundle data.
- * @param project - The project configuration data.
+ * Downloads a bundle as a zip file.
+ * @param data - Message payload with the bundle and project.
  */
 export async function exportBundle({ bundle, project }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -81,9 +90,8 @@ export async function exportBundle({ bundle, project }: PluginMessagePayload) {
 }
 
 /**
- * Exports atlases contained in the bundle data as a single zip file and triggers a download.
- * @param bundle - The bundle data.
- * @param project - The project configuration data.
+ * Downloads exported atlases as a zip file.
+ * @param data - Message payload with the bundle and project.
  */
 export async function exportAtlases({ bundle, project }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -97,8 +105,8 @@ export async function exportAtlases({ bundle, project }: PluginMessagePayload) {
 }
 
 /**
- * Exports sprites contained in the bundle data as a single zip file and triggers a download.
- * @param bundle - The bundle data.
+ * Downloads exported sprites as a zip file.
+ * @param data - Message payload with the bundle and project.
  */
 export async function exportSprites({ bundle }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -111,6 +119,10 @@ export async function exportSprites({ bundle }: PluginMessagePayload) {
   }
 }
 
+/**
+ * Downloads Spine files as a zip file.
+ * @param data - Message payload with the bundle.
+ */
 export async function exportSpines({ bundle }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
     const { spines } = bundle;
@@ -122,6 +134,10 @@ export async function exportSpines({ bundle }: PluginMessagePayload) {
   }
 }
 
+/**
+ * Downloads PSD files, zipped if there are several.
+ * @param data - Message payload with the bundle.
+ */
 export async function exportPSD({ bundle }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
     const { psd } = bundle;
@@ -137,6 +153,10 @@ export async function exportPSD({ bundle }: PluginMessagePayload) {
   }
 }
 
+/**
+ * Downloads PSD files as a zip file.
+ * @param data - PSD files.
+ */
 export async function exportPSDFiles(data: SerializedPSDData[]) {
   const fileName = generatePSDFilesFileName(data);
   const psdFiles = await createPSDFiles(data);
@@ -144,6 +164,10 @@ export async function exportPSDFiles(data: SerializedPSDData[]) {
   download(blob, fileName);
 }
 
+/**
+ * Downloads a PSD file.
+ * @param data - PSD files; only the first is used.
+ */
 export async function exportPSDFile(data: SerializedPSDData[]) {
   const [ psd ] = data;
   const psdFile = await createPSDFile(psd);
@@ -153,8 +177,8 @@ export async function exportPSDFile(data: SerializedPSDData[]) {
 }
 
 /**
- * Exports GUI components contained in the plugin message payload as a single gui file or a single zip file and triggers a download.
- * @param data - The plugin message payload.
+ * Downloads GUI files, zipped if there are several.
+ * @param data - Plugin message payload.
  */
 export async function exportGUI(data: PluginMessagePayload) {
   const { bundle } = data;
@@ -171,9 +195,8 @@ export async function exportGUI(data: PluginMessagePayload) {
 }
 
 /**
- * Exports multiple GUI components contained in the bundle data as a single zip file and triggers a download.
- * @param bundle - The bundle data.
- * @param project - The project configuration data.
+ * Downloads GUI files as a zip file.
+ * @param data - Message payload with the bundle and project.
  */
 export async function exportGUINodes({ bundle, project }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -188,7 +211,7 @@ export async function exportGUINodes({ bundle, project }: PluginMessagePayload) 
 
 /**
  * Exports the GUI component as a single gui file and triggers a download.
- * @param bundle - The bundle data.
+ * @param bundle - Bundle data.
  */
 export function exportGUINode({ bundle }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -205,8 +228,8 @@ export function exportGUINode({ bundle }: PluginMessagePayload) {
 }
 
 /**
- * Exports game collections contained in the plugin message payload as a single collection file or a single zip file and triggers a download.
- * @param data - The plugin message payload.
+ * Downloads game collections, zipped if there are several.
+ * @param data - Plugin message payload.
  */
 export function exportGameCollection(data: PluginMessagePayload) {
   const { bundle } = data;
@@ -223,9 +246,8 @@ export function exportGameCollection(data: PluginMessagePayload) {
 }
 
 /**
- * Exports multiple game collections contained in the bundle data as a single zip file and triggers a download.
- * @param bundle - The bundle data.
- * @param project - The project configuration data.
+ * Downloads game collections as a zip file.
+ * @param data - Message payload with the bundle and project.
  */
 export async function exportGameObjects({ bundle, project }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -240,7 +262,7 @@ export async function exportGameObjects({ bundle, project }: PluginMessagePayloa
 
 /**
  * Exports the game collection as a single collection file and triggers a download.
- * @param bundle - The bundle data.
+ * @param bundle - Bundle data.
  */
 export function exportGameObject({ bundle }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -258,7 +280,7 @@ export function exportGameObject({ bundle }: PluginMessagePayload) {
 
 /**
  * Copies the serialized gui node to the clipboard.
- * @param bundle - The bundle data.
+ * @param bundle - Bundle data.
  */
 export function copyGUI({ bundle }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -275,7 +297,7 @@ export function copyGUI({ bundle }: PluginMessagePayload) {
 
 /**
  * Copies the GUI scheme boilerplate Lua code on the clipboard.
- * @param scheme - The extracted scheme.
+ * @param scheme - Extracted scheme.
  */
 export function copyGUIScheme({ scheme }: PluginMessagePayload) {
   if (scheme) {
@@ -288,7 +310,7 @@ export function copyGUIScheme({ scheme }: PluginMessagePayload) {
 
 /**
  * Copies the serialized game object to the clipboard.
- * @param bundle - The bundle data.
+ * @param bundle - Bundle data.
  */
 export function copyGameObjects({ bundle }: PluginMessagePayload) {
   if (isBundleData(bundle)) {
@@ -303,11 +325,21 @@ export function copyGameObjects({ bundle }: PluginMessagePayload) {
   }
 }
 
+/**
+ * Encodes PSD files.
+ * @param files - PSD data.
+ * @returns Encoded PSD files.
+ */
 function createPSDFiles(files: SerializedPSDData[]) {
   const psdFiles = files.map(createPSDFile);
   return Promise.all(psdFiles);
 }
 
+/**
+ * Encodes a PSD file.
+ * @param psd - PSD data.
+ * @returns File name and bytes.
+ */
 async function createPSDFile({ layers, name, size }: SerializedPSDData) {
   const { x: width, y: height } = size;
   const sanitizedGUIName = sanitizeGUIFileName(name);
@@ -322,6 +354,11 @@ async function createPSDFile({ layers, name, size }: SerializedPSDData) {
   return { fileName, buffer };
 }
 
+/**
+ * Converts rendered layers to PSD layers.
+ * @param layers - Rendered layers.
+ * @returns PSD layers.
+ */
 async function createPSDLayers(layers: SerializedPSDLayerData[]) {
   const psdLayers = [];
   for (const layer of layers) {
@@ -333,6 +370,11 @@ async function createPSDLayers(layers: SerializedPSDLayerData[]) {
   return psdLayers;
 }
 
+/**
+ * Converts a rendered layer to a PSD layer.
+ * @param layer - Rendered layer.
+ * @returns PSD layer, or undefined without image data.
+ */
 async function createPSDLayer(layer: SerializedPSDLayerData) {
   const { data } = layer;
   if (data) {
@@ -351,6 +393,11 @@ async function createPSDLayer(layer: SerializedPSDLayerData) {
   return null;
 }
 
+/**
+ * Decodes PNG bytes to image data.
+ * @param data - PNG bytes.
+ * @returns Image data, or null.
+ */
 async function convertUint8ArrayToImageData(data: Uint8Array) {
   const arrayBufferData = new Uint8Array(data);
   const blob = new Blob([arrayBufferData], { type: "image/png" });

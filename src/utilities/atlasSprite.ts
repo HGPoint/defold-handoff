@@ -1,5 +1,5 @@
 /**
- * Handles individual atlas sprites: their settings, renaming, resizing and fixing.
+ * Atlas sprite settings, renaming, resizing and fixing.
  * @packageDocumentation
  */
 
@@ -10,12 +10,15 @@ import { vector4 } from "utilities/math";
 import { parseSpriteName } from "utilities/spriteName";
 import { areSpriteSettingsDefault, completeSpriteSettings, pickSpriteSettings, resolveSpriteRename, resolveSpriteResize } from "utilities/spriteSettings";
 
+/**
+ * Default sprite settings.
+ */
 const SPRITE_DEFAULT_SETTINGS: SpriteSettingsData = config.spriteDefaultSpecialValues;
 
 /**
- * Determines whether the layer is a sprite component inside an atlas.
- * @param layer - The layer to check.
- * @returns True if the layer is an atlas sprite component, otherwise false.
+ * Checks whether a layer is a sprite component in an atlas.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is an atlas sprite component.
  */
 export function isAtlasSpriteComponent(layer: BaseNode): layer is ComponentNode {
   const { parent } = layer;
@@ -23,9 +26,9 @@ export function isAtlasSpriteComponent(layer: BaseNode): layer is ComponentNode 
 }
 
 /**
- * Reads the sprite settings, completed with the defaults.
- * @param sprite - The sprite component.
- * @returns The sprite settings.
+ * Reads sprite settings, filling in defaults.
+ * @param sprite - Sprite component.
+ * @returns Sprite settings.
  */
 export function getSpriteSettings(sprite: ComponentNode): SpriteSettingsData {
   const storedSettings = getPluginData(sprite, "defoldSprite");
@@ -33,9 +36,9 @@ export function getSpriteSettings(sprite: ComponentNode): SpriteSettingsData {
 }
 
 /**
- * Determines whether the layer is an atlas sprite excluded from export.
- * @param layer - The layer to check.
- * @returns True if the sprite is excluded from export, otherwise false.
+ * Checks whether a layer is an atlas sprite excluded from export.
+ * @param layer - Layer to check.
+ * @returns Whether the sprite is excluded from export.
  */
 export function isSpriteExcluded(layer: SceneNode): boolean {
   let excluded = false;
@@ -47,9 +50,9 @@ export function isSpriteExcluded(layer: SceneNode): boolean {
 }
 
 /**
- * Converts the sprite component to the plugin sprite data shown in the UI.
- * @param sprite - The sprite component.
- * @returns The plugin sprite data.
+ * Builds the sprite data shown in the UI.
+ * @param sprite - Sprite component.
+ * @returns Sprite data.
  */
 export function convertSpriteToPluginSpriteData(sprite: ComponentNode): PluginSpriteData {
   const settings = getSpriteSettings(sprite);
@@ -61,9 +64,9 @@ export function convertSpriteToPluginSpriteData(sprite: ComponentNode): PluginSp
 }
 
 /**
- * Collects the sprite names of the other sprites in the same atlas.
- * @param sprite - The sprite component.
- * @returns The sibling sprite names.
+ * Collects the names of the other sprites in the atlas.
+ * @param sprite - Sprite component.
+ * @returns Sprite names.
  */
 function collectSiblingSpriteNames(sprite: ComponentNode): string[] {
   const { parent } = sprite;
@@ -72,9 +75,9 @@ function collectSiblingSpriteNames(sprite: ComponentNode): string[] {
 }
 
 /**
- * Renames the sprite when the requested name is valid and free in its atlas.
- * @param sprite - The sprite component.
- * @param requestedName - The requested sprite name.
+ * Renames a sprite if the name is valid and free.
+ * @param sprite - Sprite component.
+ * @param requestedName - Requested sprite name.
  */
 function tryRenameSprite(sprite: ComponentNode, requestedName: string) {
   const siblingSpriteNames = collectSiblingSpriteNames(sprite);
@@ -85,10 +88,9 @@ function tryRenameSprite(sprite: ComponentNode, requestedName: string) {
 }
 
 /**
- * Resizes the sprite and its content. Proportional resizes rescale the content (strokes and effects included);
- * other resizes stretch the content through scale constraints.
- * @param sprite - The sprite component.
- * @param size - The new whole-pixel size.
+ * Resizes a sprite and its content.
+ * @param sprite - Sprite component.
+ * @param size - New size in whole pixels.
  */
 function resizeSpriteContent(sprite: ComponentNode, size: { width: number, height: number }) {
   const { width, height } = size;
@@ -104,10 +106,10 @@ function resizeSpriteContent(sprite: ComponentNode, size: { width: number, heigh
 }
 
 /**
- * Stretches the sprite content to the new size, restoring the children's constraints afterwards.
- * @param sprite - The sprite component.
- * @param width - The new width.
- * @param height - The new height.
+ * Stretches sprite content to a new size.
+ * @param sprite - Sprite component.
+ * @param width - New width.
+ * @param height - New height.
  */
 function stretchSpriteContent(sprite: ComponentNode, width: number, height: number) {
   const constrainedChildren = sprite.children.filter(child => "constraints" in child) as (SceneNode & ConstraintMixin)[];
@@ -118,9 +120,9 @@ function stretchSpriteContent(sprite: ComponentNode, width: number, height: numb
 }
 
 /**
- * Resizes the sprite when the requested size is valid and differs, then fits the atlas around it.
- * @param sprite - The sprite component.
- * @param requestedSize - The requested size (x is the width, y is the height).
+ * Resizes a sprite if the size is valid and changed, then fits its atlas.
+ * @param sprite - Sprite component.
+ * @param requestedSize - Requested size.
  */
 function tryResizeSprite(sprite: ComponentNode, requestedSize: Vector4) {
   const size = resolveSpriteResize(sprite, requestedSize);
@@ -131,8 +133,8 @@ function tryResizeSprite(sprite: ComponentNode, requestedSize: Vector4) {
 }
 
 /**
- * Fits the atlas holding the sprite around its sprites.
- * @param sprite - The sprite component.
+ * Fits the sprite's atlas.
+ * @param sprite - Sprite component.
  */
 function tryFitSpriteAtlas(sprite: ComponentNode) {
   const { parent } = sprite;
@@ -142,9 +144,9 @@ function tryFitSpriteAtlas(sprite: ComponentNode) {
 }
 
 /**
- * Stores the sprite settings; settings equal to the defaults are removed instead.
- * @param sprite - The sprite component.
- * @param settings - The sprite settings.
+ * Stores sprite settings, removing them if they are all defaults.
+ * @param sprite - Sprite component.
+ * @param settings - Sprite settings.
  */
 function saveSpriteSettings(sprite: ComponentNode, settings: SpriteSettingsData) {
   if (areSpriteSettingsDefault(settings, SPRITE_DEFAULT_SETTINGS)) {
@@ -155,9 +157,9 @@ function saveSpriteSettings(sprite: ComponentNode, settings: SpriteSettingsData)
 }
 
 /**
- * Applies the plugin sprite data from the UI: renames, resizes and stores the settings.
- * @param sprite - The sprite component.
- * @param data - The plugin sprite data.
+ * Applies UI edits to a sprite: name, size and settings.
+ * @param sprite - Sprite component.
+ * @param data - Edited sprite data.
  */
 export function updateSprite(sprite: ComponentNode, data: PluginSpriteData) {
   const settings = pickSpriteSettings(data);
@@ -167,9 +169,9 @@ export function updateSprite(sprite: ComponentNode, data: PluginSpriteData) {
 }
 
 /**
- * Applies the shared settings edited for several sprites; null values are left as they are.
- * @param sprite - The sprite component.
- * @param data - The shared sprite settings.
+ * Applies settings edited across several sprites; null values are skipped.
+ * @param sprite - Sprite component.
+ * @param data - Shared settings.
  */
 export function updateSpriteSharedSettings(sprite: ComponentNode, data: PluginSpritesData) {
   const currentSettings = getSpriteSettings(sprite);
@@ -180,8 +182,8 @@ export function updateSpriteSharedSettings(sprite: ComponentNode, data: PluginSp
 }
 
 /**
- * Fixes the sprites (name, locked content, trimmed to the visible area) and fits their atlases.
- * @param sprites - The sprite components.
+ * Fixes sprites and fits their atlases.
+ * @param sprites - Sprite components.
  */
 export function fixAtlasSprites(sprites: ComponentNode[]) {
   sprites.forEach(fixSprite);

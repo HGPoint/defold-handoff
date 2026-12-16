@@ -1,43 +1,90 @@
+/**
+ * Figma layer types used by the plugin.
+ * @packageDocumentation
+ */
+
+/**
+ * Figma node id.
+ */
 type FigmaNodeId = Brand<string, "FigmaNodeId">
 
+/**
+ * Layer that can hold plugin data.
+ */
 type DataLayer = BoxLayer | TextLayer | RectangleNode | ComponentSetNode | SectionNode | DocumentNode
 
+/**
+ * Layer that can be exported as a GUI node or game object.
+ */
 type ExportableLayer = BoxLayer | TextLayer | RectangleNode | SliceLayer
 
+/**
+ * Layer that can supply export context.
+ */
 type ContextLayer = ExportableLayer | ComponentSetNode
 
+/**
+ * Layer exported as a box node.
+ */
 type BoxLayer = FrameNode | ComponentNode | InstanceNode
 
+/**
+ * Layer exported as a text node.
+ */
 type TextLayer = TextNode
 
+/**
+ * Atlas layer, static or dynamic.
+ */
 type AtlasLayer = ComponentSetNode | DynamicAtlas
 
+/**
+ * Slice layer.
+ */
 type SliceLayer = SliceNode
 
+/**
+ * Slot layer.
+ */
 type SlotLayer = SlotNode
 
+/**
+ * Figma node id and type of an exported node.
+ */
 type FigmaNodeIdentityData = {
   figma_node_id: FigmaNodeId,
   figma_node_type: NodeType,
 }
 
+/**
+ * Figma size and position of an exported node.
+ */
 type FigmaLayerGeometryData = {
   figma_size: Vector4,
   figma_position: Vector4,
 }
 
+/**
+ * Source layer of an exported node.
+ */
 type ExportableLayerData = {
   exportable_layer: ExportableLayer,
   exportable_layer_name: string,
   exportable_layer_id: FigmaNodeId,
 }
 
+/**
+ * Decoded RGBA image.
+ */
 type PixelImage = {
   width: number,
   height: number,
   data: Uint8ClampedArray,
 }
 
+/**
+ * Layer image sent to the UI for slice 9 trimming.
+ */
 type Slice9TrimSourceData = {
   layerId: FigmaNodeId,
   layerName: string,
@@ -47,6 +94,9 @@ type Slice9TrimSourceData = {
   borders: Vector4,
 }
 
+/**
+ * Trimmed image sent back from the UI.
+ */
 type Slice9TrimResultData = {
   layerId: FigmaNodeId,
   image: Uint8Array,
@@ -55,21 +105,33 @@ type Slice9TrimResultData = {
   borders: Vector4,
 }
 
+/**
+ * Axes a slice 9 trim cuts along.
+ */
 type Slice9CutAxes = {
   horizontal: boolean,
   vertical: boolean,
 }
 
+/**
+ * Pixel range removed by a slice 9 trim.
+ */
 type Slice9CutRange = {
   start: number,
   end: number,
 }
 
+/**
+ * Column and row ranges removed by a slice 9 trim.
+ */
 type Slice9CutZones = {
   columns: WithNull<Slice9CutRange>,
   rows: WithNull<Slice9CutRange>,
 }
 
+/**
+ * Slice 9 borders after trimming.
+ */
 type Slice9TrimData = {
   borders: Vector4,
 }

@@ -1,5 +1,5 @@
 /**
- * Provides endpoints for managing contextual resource organization features using Figma sections, primarily focusing on configuration (e.g., bundling and combining atlases, managing layers and materials).
+ * Section endpoints: section settings and atlas arrangement.
  * @packageDocumentation
  */
 
@@ -7,9 +7,9 @@ import { getPluginData, removePluginData, setPluginData } from "utilities/figma"
 import { arrangeSectionAtlasesByName, packSectionAtlasesTightly } from "utilities/sectionArrangement";
 
 /**
- * Updates the data bound to a section.
- * @param layer - The section to update.
- * @param update - The update data to apply.
+ * Applies UI edits to a section.
+ * @param layer - Section to update.
+ * @param update - Edited data.
  */
 export function updateSection(layer: SectionNode, update: PluginSectionData): void {
   const pluginData = getPluginData(layer, "defoldSection");
@@ -18,8 +18,8 @@ export function updateSection(layer: SectionNode, update: PluginSectionData): vo
 }
 
 /**
- * Destroys an array of context sections, by removing bound context section data from the Figma sections.
- * @param layers - The context sections to destroy.
+ * Removes section data from sections.
+ * @param layers - Sections to unmark.
  */
 export function removeSections(layers: SectionNode[]): void {
   layers.forEach(removeSection);
@@ -27,24 +27,24 @@ export function removeSections(layers: SectionNode[]): void {
 
 
 /**
- * Destroys a context section, by removing bound context section data from the Figma layer.
- * @param layer - The section layer to reset.
+ * Removes section data from a section.
+ * @param layer - Section to unmark.
  */
 export function removeSection(layer: SectionNode): void {
   removePluginData(layer, "defoldSection");
 }
 
 /**
- * Packs the atlases of each section tightly in name order.
- * @param layers - The sections to arrange.
+ * Packs each section's atlases in name order.
+ * @param layers - Sections to arrange.
  */
 export function sortSectionAtlasesByName(layers: SectionNode[]): void {
   layers.forEach(arrangeSectionAtlasesByName);
 }
 
 /**
- * Packs the atlases of each section as tightly as possible.
- * @param layers - The sections to arrange.
+ * Packs each section's atlases as tightly as possible.
+ * @param layers - Sections to arrange.
  */
 export function packSectionAtlases(layers: SectionNode[]): void {
   layers.forEach(packSectionAtlasesTightly);

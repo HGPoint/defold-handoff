@@ -1,5 +1,5 @@
 /**
- * Handles atlas data export.
+ * Exports atlas layers with their sprite images.
  * @packageDocumentation
  */
 
@@ -10,10 +10,9 @@ import { resolveExportFormat } from "utilities/figma";
 import { checkMeaningfulSpriteSize } from "utilities/sprite";
 
 /**
- * Exports atlas data.
- * @param layer - The layer to export atlas data from.
- * @param scale - The scale to export images at.
- * @returns The atlas data.
+ * Exports an atlas with its sprites.
+ * @param data - Atlas, image scale and ids of sprites to render (empty for all).
+ * @returns Atlas data.
  */
 export async function exportAtlasData({ layer, parameters: { scale, usedSprites } }: AtlasExportPipelineData): Promise<AtlasData> {
   const { name: directory } = layer;
@@ -32,13 +31,12 @@ export async function exportAtlasData({ layer, parameters: { scale, usedSprites 
 }
 
 /**
- * Exports sprite data. Every sprite that is not excluded is listed, so the atlas keeps all its images;
- * when a list of used sprites is given, only those sprites carry image data.
- * @param images - The layers to export sprite data from.
- * @param directory - The directory where the sprite images are stored.
- * @param scale - The scale to export images at.
- * @param usedSprites - The ids of the sprites whose images are exported, or an empty list to export every image.
- * @returns The sprite data.
+ * Exports an atlas's sprites.
+ * @param images - Sprite layers.
+ * @param directory - Image directory.
+ * @param scale - Image scale.
+ * @param usedSprites - Ids of sprites to render; empty for all.
+ * @returns Sprite data.
  */
 async function exportSpriteData(images: readonly (SceneNode | SliceNode)[], directory: string, scale: number = 1, usedSprites: string[] = []): Promise<SpriteData[]> {
   const spriteData = [];
@@ -54,22 +52,22 @@ async function exportSpriteData(images: readonly (SceneNode | SliceNode)[], dire
 }
 
 /**
- * Determines whether the sprite image should be exported.
- * @param layer - The sprite layer.
- * @param usedSprites - The ids of the used sprites, or an empty list when every sprite counts as used.
- * @returns True if the sprite image should be exported, otherwise false.
+ * Checks whether a sprite's image is rendered.
+ * @param layer - Sprite layer.
+ * @param usedSprites - Ids of sprites to render; empty for all.
+ * @returns Whether the sprite image should be exported.
  */
 function shouldExportSpriteImage(layer: SceneNode, usedSprites: string[]) {
   return !usedSprites.length || usedSprites.includes(layer.id);
 }
 
 /**
- * Exports the sprite with its image when it is used, otherwise as an atlas entry without image data.
- * @param layer - The layer to export sprite data from.
- * @param directory - The directory where the sprite image is stored.
- * @param scale - The scale to export image at.
- * @param usedSprites - The ids of the sprites whose images are exported.
- * @returns The sprite data.
+ * Exports a sprite, rendering its image only if it is used.
+ * @param layer - Sprite layer.
+ * @param directory - Image directory.
+ * @param scale - Image scale.
+ * @param usedSprites - Ids of sprites to render.
+ * @returns Sprite data.
  */
 async function exportListedSprite(layer: SceneNode, directory: string, scale: number, usedSprites: string[]): Promise<WithNull<SpriteData>> {
   const exportImage = shouldExportSpriteImage(layer, usedSprites);
@@ -80,11 +78,11 @@ async function exportListedSprite(layer: SceneNode, directory: string, scale: nu
 }
 
 /**
- * Exports sprite data.
- * @param layer - The layer to export sprite data from.
- * @param directory - The directory where the sprite image is stored.
- * @param scale - The scale to export image at.
- * @returns The sprite data.
+ * Exports a sprite with its image.
+ * @param layer - Sprite layer.
+ * @param directory - Image directory.
+ * @param scale - Image scale.
+ * @returns Sprite data.
  */
 async function exportSprite(layer: SceneNode, directory: string, scale: number = 1): Promise<WithNull<SpriteData>> {
   const sprite = convertSpriteData();
@@ -107,12 +105,11 @@ async function exportSprite(layer: SceneNode, directory: string, scale: number =
 }
 
 /**
- * Exports sprite data without rendering the image: the sprite is listed in the atlas, but no image file is written for it.
- * The size check uses the layer's own size, since no image is rendered.
- * @param layer - The layer to export sprite data from.
- * @param directory - The directory where the sprite image is stored.
- * @param scale - The scale the image would be exported at.
- * @returns The sprite data without image data.
+ * Exports a sprite as an atlas entry without an image.
+ * @param layer - Sprite layer.
+ * @param directory - Image directory.
+ * @param scale - Image scale.
+ * @returns Sprite data without an image.
  */
 async function exportSpriteEntry(layer: SceneNode, directory: string, scale: number = 1): Promise<WithNull<SpriteData>> {
   const sprite = convertSpriteData();
@@ -132,6 +129,12 @@ async function exportSpriteEntry(layer: SceneNode, directory: string, scale: num
   return null;
 }
 
+/**
+ * Gets the image format and scale constraint for a sprite.
+ * @param layer - Sprite layer.
+ * @param scale - Image scale.
+ * @returns Export format and constraint.
+ */
 async function resolveExportParameters(layer: SceneNode, scale: number) {
   const { exportSettings } = layer;
   const format = resolveExportFormat(exportSettings);
@@ -140,9 +143,11 @@ async function resolveExportParameters(layer: SceneNode, scale: number) {
 }
 
 /**
- * Packs the atlases with parameters for export.
- * @param layers - The atlases to pack.
- * @param scale - The scale to export images at.
+ * Prepares atlases for the export pipeline.
+ * @param layers - Atlases.
+ * @param scale - Image scale.
+ * @param usedSprites - Ids of sprites to render.
+ * @returns Pipeline inputs.
  */
 export function packAtlases(layers: AtlasLayer[], scale = 1, usedSprites: string[] = []) {
   return layers.map((layer) => packAtlas(layer, scale, usedSprites));
@@ -150,9 +155,11 @@ export function packAtlases(layers: AtlasLayer[], scale = 1, usedSprites: string
 }
 
 /**
- * Packs the atlas with parameters for export.
- * @param layer - The atlas to pack.
- * @param scale - The scale to export images at.
+ * Prepares an atlas for the export pipeline.
+ * @param layer - Atlas.
+ * @param scale - Image scale.
+ * @param usedSprites - Ids of sprites to render.
+ * @returns Pipeline input.
  */
 export function packAtlas(layer: AtlasLayer, scale = 1, usedSprites: string[] = []): AtlasExportPipelineData {
   const parameters = { scale, usedSprites };

@@ -1,3 +1,8 @@
+<!--
+  @component
+  Developer page for the selected section.
+-->
+
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import ActionOptionButton from "components/ActionOptionButton";
@@ -21,7 +26,7 @@
     }
     return false;
   }
-  
+
   function updatePlugin(_updateProperties: WithNull<PluginSectionData>) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateSection", { section });
@@ -39,15 +44,15 @@
 {#if section}
   <Page>
     <Properties title="GUI" collapseKey="sectionGUIPropertiesCollapsed">
-      <ToggleProperty label="Plain Ids (No Instance Prefix)" bind:value={section.ignorePrefixes} />
+      <ToggleProperty label="Ignore Prefixes" tip="section.ignorePrefixes" bind:value={section.ignorePrefixes} />
       <TextSetProperty label="Layers" action="Add Layer" bind:value={section.layers} />
       <TextSetProperty label="Materials" action="Add Material" bind:value={section.materials} disabled={true} />
     </Properties>
     <Properties title="Atlases" collapseKey="sectionAtlasPropertiesCollapsed">
-      <ToggleProperty label="Always Export Together" bind:value={section.bundled} />
-      <TextProperty label="Combine into One Atlas Named" bind:value={section.jumbo} />
-      <TextProperty label="Atlas File Extension" bind:value={section.extension} />
-      <ToggleProperty label="Leave Out of Bundles" bind:value={section.ignore} />
+      <ToggleProperty label="Export Together" tip="section.exportTogether" bind:value={section.bundled} />
+      <TextProperty label="Combine As" tip="section.combineAs" bind:value={section.jumbo} />
+      <TextProperty label="Extension" tip="atlas.extension" bind:value={section.extension} />
+      <ToggleProperty label="Leave Out of Bundles" tip="atlas.leaveOutOfBundles" bind:value={section.ignore} />
     </Properties>
     <Actions title="Tools" collapseKey="sectionToolsCollapsed">
       <ActionButton label="Tidy Up Atlases" action="fixAtlases" />

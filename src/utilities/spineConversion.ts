@@ -1,5 +1,5 @@
 /**
- * 
+ * Converts GUI nodes into Spine bones, slots and attachments.
  * @packageDocumentation
  */
 
@@ -8,10 +8,20 @@ import { calculateTextSpriteAdjustment, isFigmaText } from "utilities/figma";
 import { addVectors, flipVector, flipVectorY, isZeroVector, subVectors, vector4 } from "utilities/math";
 import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivot";
 
+/**
+ * Gets a bone name from a GUI node.
+ * @param node - GUI node.
+ * @returns Bone name.
+ */
 export function convertSpineBoneName(node: GUINodeData) {
   return node.id;
 }
 
+/**
+ * Gets a bone's position and transform from a GUI node.
+ * @param node - GUI node.
+ * @returns Bone transform.
+ */
 export function convertSpineBoneTransformations(node: GUINodeData) {
   const { position: startPosition } = node;
   const onScreenShift = calculateSpineBonePositionOnScreenShift(node);
@@ -23,6 +33,11 @@ export function convertSpineBoneTransformations(node: GUINodeData) {
   return data;
 }
 
+/**
+ * Calculates the offset of an on-screen node's bone.
+ * @param node - GUI node.
+ * @returns Offset.
+ */
 function calculateSpineBonePositionOnScreenShift(node: GUINodeData) {
   if (node.screen) {
     const { position } = node;
@@ -35,10 +50,20 @@ function calculateSpineBonePositionOnScreenShift(node: GUINodeData) {
   return vector4(0);
 }
 
+/**
+ * Gets a slot name from a GUI node.
+ * @param node - GUI node.
+ * @returns Slot name.
+ */
 export function convertSpineSlotName(node: GUINodeData) {
   return node.id;
 }
 
+/**
+ * Gets an attachment name from a node's texture.
+ * @param node - GUI node.
+ * @returns Attachment name.
+ */
 export function convertSpineSlotAttachment(node: GUINodeData & { texture: string }) {
   const { texture } = node;
   const textureName = texture.split("/").pop();
@@ -46,11 +71,21 @@ export function convertSpineSlotAttachment(node: GUINodeData & { texture: string
   return attachment;
 }
 
+/**
+ * Gets an image attachment's size from the texture size.
+ * @param node - GUI node.
+ * @returns Size.
+ */
 export function convertSpineSkinImageAttachmentSize(node: GUINodeData & { texture: string, texture_size: Vector4 }) {
   const { texture_size: { x, y } } = node;
   return vector4(x, y, 0, 0);
 }
 
+/**
+ * Gets an image attachment's offset from its bone.
+ * @param node - GUI node.
+ * @returns Offset.
+ */
 export function convertSpineSkinImageAttachmentPosition(node: GUINodeData & { texture: string, texture_size: Vector4, exportable_layer: ExportableLayer }) {
   const pivotShift = calculateSpineSkinImageAttachmentPivotShift(node);
   const adjustmentShift = calculateSpineSkinImageAttachmentAdjustmentShift(node);
@@ -58,6 +93,11 @@ export function convertSpineSkinImageAttachmentPosition(node: GUINodeData & { te
   return position;
 }
 
+/**
+ * Calculates the attachment offset caused by the node pivot.
+ * @param node - GUI node.
+ * @returns Offset.
+ */
 function calculateSpineSkinImageAttachmentPivotShift(node: GUINodeData & { texture: string, texture_size: Vector4 }) {
   const { pivot, texture_size: { x: width, y: height } } = node;
   const position = vector4(0);
@@ -74,6 +114,11 @@ function calculateSpineSkinImageAttachmentPivotShift(node: GUINodeData & { textu
   return position;
 }
 
+/**
+ * Calculates the attachment offset of a text sprite.
+ * @param node - GUI node.
+ * @returns Offset.
+ */
 function calculateSpineSkinImageAttachmentAdjustmentShift(node: GUINodeData & { texture: string, texture_size: Vector4, exportable_layer: ExportableLayer }) {
   const { exportable_layer: layer } = node;
   if (isFigmaText(layer)) {
@@ -83,6 +128,11 @@ function calculateSpineSkinImageAttachmentAdjustmentShift(node: GUINodeData & { 
   return vector4(0);
 }
 
+/**
+ * Gets an image attachment's scale.
+ * @param node - GUI node.
+ * @returns Scale.
+ */
 export function convertSpineSkinImageAttachmentScale(node: GUINodeData & { texture: string, texture_size: Vector4, exportable_layer: ExportableLayer }) {
   if (shouldCalculateSpineSkinImageAttachmentScale(node)) {
     return calculateSpineSkinImageAttachmentScale(node);
@@ -90,11 +140,21 @@ export function convertSpineSkinImageAttachmentScale(node: GUINodeData & { textu
   return vector4(1);
 }
 
+/**
+ * Checks whether an attachment is scaled to the node size.
+ * @param node - GUI node.
+ * @returns Whether to scale it.
+ */
 function shouldCalculateSpineSkinImageAttachmentScale(node: GUINodeData & { exportable_layer: ExportableLayer }) {
   const { exportable_layer: layer, slice9 } = node;
   return !isFigmaText(layer) && (!slice9 || isZeroVector(slice9));
 }
 
+/**
+ * Calculates the node size over the texture size.
+ * @param node - GUI node.
+ * @returns Scale.
+ */
 function calculateSpineSkinImageAttachmentScale(node: GUINodeData & { texture: string, texture_size: Vector4 }) {
   const { size, texture_size: textureSize } = node;
   const { x: width, y: height } = size;
@@ -105,6 +165,11 @@ function calculateSpineSkinImageAttachmentScale(node: GUINodeData & { texture: s
   return vector4(scale, scale, 0, 0);
 }
 
+/**
+ * Builds a slice 9 mesh: vertices, UVs, triangles and edges.
+ * @param node - GUI node.
+ * @returns Mesh geometry.
+ */
 export function convertSpineSkinMeshAttachmentGeometry(node: GUINodeData & { texture_size: Vector4 }) {
   const { size: { x: width, y: height }, texture_size: { x: textureWidth, y: textureHeight }, slice9 } = node;
   const halfWidth = width / 2;
@@ -132,6 +197,12 @@ export function convertSpineSkinMeshAttachmentGeometry(node: GUINodeData & { tex
   };
 }
 
+/**
+ * Gets the four corner vertices of a quad.
+ * @param halfWidth - Half width.
+ * @param halfHeight - Half height.
+ * @returns Vertices.
+ */
 function resolveBaseVertices(halfWidth: number, halfHeight: number) {
   return [
     [-halfWidth, halfHeight],
@@ -141,6 +212,10 @@ function resolveBaseVertices(halfWidth: number, halfHeight: number) {
   ];
 }
 
+/**
+ * Gets the four corner UVs of a quad.
+ * @returns UVs.
+ */
 function resolveBaseUVs() {
   return [
     [0, 0],
@@ -150,6 +225,17 @@ function resolveBaseUVs() {
   ];
 }
 
+/**
+ * Adds the slice 9 vertices and UVs on a quad edge.
+ * @param index - Corner index.
+ * @param slice9 - Slice 9 borders.
+ * @param halfWidth - Half width.
+ * @param halfHeight - Half height.
+ * @param textureWidth - Texture width.
+ * @param textureHeight - Texture height.
+ * @param vertices - Vertices to fill.
+ * @param uvs - UVs to fill.
+ */
 function tryConvertMiddleVerticesAndUVs(index: number, slice9: Vector4, halfWidth: number, halfHeight: number, textureWidth: number, textureHeight: number, vertices: number[][], uvs: number[][]) {
   if (index == 0) {
     if (slice9.x > 0) {
@@ -206,6 +292,16 @@ function tryConvertMiddleVerticesAndUVs(index: number, slice9: Vector4, halfWidt
   }
 }
 
+/**
+ * Adds the inner slice 9 vertices and UVs.
+ * @param slice9 - Slice 9 borders.
+ * @param halfWidth - Half width.
+ * @param halfHeight - Half height.
+ * @param textureWidth - Texture width.
+ * @param textureHeight - Texture height.
+ * @param vertices - Vertices to fill.
+ * @param uvs - UVs to fill.
+ */
 function tryConvertInsideVerticesAndUVs(slice9: Vector4, halfWidth: number, halfHeight: number, textureWidth: number, textureHeight: number, vertices: number[][], uvs: number[][]) {
   if (slice9.x > 0) {
     if (slice9.y > 0) {
@@ -237,6 +333,13 @@ function tryConvertInsideVerticesAndUVs(slice9: Vector4, halfWidth: number, half
   }
 }
 
+/**
+ * Splits a quad into slice 9 cells.
+ * @param width - Width.
+ * @param height - Height.
+ * @param slice9 - Slice 9 borders.
+ * @returns Cells as rectangles.
+ */
 function findPolygons(width: number, height: number, slice9: Vector4) {
   const x1 = -width / 2;
   const y1 = height / 2;
@@ -265,12 +368,23 @@ function findPolygons(width: number, height: number, slice9: Vector4) {
   }, []);
 }
 
+/**
+ * Converts cells into triangle vertex indices.
+ * @param polygons - Cells.
+ * @param vertices - Vertices.
+ * @returns Triangle indices.
+ */
 function convertTriangles(polygons: number[][], vertices: number[][]) {
   const trianglePoints = convertTrianglePoints(polygons);
   const triangles = convertTrianglePointsToIndices(trianglePoints, vertices);
   return triangles.flat();
 }
 
+/**
+ * Splits cells into triangle points.
+ * @param polygons - Cells.
+ * @returns Triangle points.
+ */
 function convertTrianglePoints(polygons: number[][]) {
   const triangles = polygons.reduce<number[][]>((cumulative, polygon) => {
     const point1 = [polygon[0], polygon[1]];
@@ -284,6 +398,12 @@ function convertTrianglePoints(polygons: number[][]) {
   return triangles;
 }
 
+/**
+ * Maps triangle points to vertex indices.
+ * @param trianglePoints - Triangle points.
+ * @param vertices - Vertices.
+ * @returns Triangle indices.
+ */
 function convertTrianglePointsToIndices(trianglePoints: number[][], vertices: number[][]) {
   return trianglePoints.map((triangle) => {
     const triangleIndices = [];
@@ -296,12 +416,23 @@ function convertTrianglePointsToIndices(trianglePoints: number[][], vertices: nu
   });
 }
 
+/**
+ * Converts cells into edge vertex indices.
+ * @param polygons - Cells.
+ * @param vertices - Vertices.
+ * @returns Edge indices.
+ */
 function convertEdges(polygons: number[][], vertices: number[][]) {
   const edgePoints = convertEdgePoints(polygons);
   const edges = convertEdgePointsToIndices(edgePoints, vertices);
   return edges.flat();
 }
 
+/**
+ * Gets the edges of cells as point pairs.
+ * @param polygons - Cells.
+ * @returns Edge points.
+ */
 function convertEdgePoints(polygons: number[][]) {
   const edgePoints = polygons.reduce<number[][]>((cumulative, polygon) => {
     const polygonEdge1 = [polygon[0], polygon[1], polygon[2], polygon[1]];
@@ -325,6 +456,12 @@ function convertEdgePoints(polygons: number[][]) {
   return edgePoints;
 }
 
+/**
+ * Maps edge points to vertex indices.
+ * @param edgePoints - Edge points.
+ * @param vertices - Vertices.
+ * @returns Edge indices.
+ */
 function convertEdgePointsToIndices(edgePoints: number[][], vertices: number[][]) {
   return edgePoints.map((edge) => {
     const edgeIndices = [];
@@ -337,6 +474,11 @@ function convertEdgePointsToIndices(edgePoints: number[][], vertices: number[][]
   });
 }
 
+/**
+ * Counts a mesh's hull vertices.
+ * @param node - GUI node.
+ * @returns Hull vertex count.
+ */
 export function convertSpineSkinMeshAttachmentHull(node: GUINodeData) {
   const { slice9 } = node;
   const additionalVertices = Object.values(slice9).reduce((cumulative, value) => cumulative + (value > 0 ? 2 : 0), 0);

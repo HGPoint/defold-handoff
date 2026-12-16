@@ -1,18 +1,29 @@
 /**
- * Pure helpers for atlas sprite settings: renaming, resizing and export names.
+ * Pure helpers for sprite settings and names.
  * @packageDocumentation
  */
 
 import { parseSpriteName } from "utilities/spriteName";
 
+/**
+ * Variant prefix of sprite component names.
+ */
 const SPRITE_VARIANT_PREFIX = "Sprite=";
+
+/**
+ * Characters not allowed in sprite names.
+ */
 const SPRITE_NAME_FORBIDDEN_CHARACTERS = /[,=]/g;
+
+/**
+ * Smallest sprite size.
+ */
 const MINIMUM_SPRITE_SIZE = 1;
 
 /**
  * Removes the characters Figma does not allow in variant values and trims the name.
- * @param name - The requested sprite name.
- * @returns The sanitized sprite name.
+ * @param name - Requested sprite name.
+ * @returns Sanitized sprite name.
  */
 export function sanitizeSpriteName(name: string): string {
   const withoutForbiddenCharacters = name.replace(SPRITE_NAME_FORBIDDEN_CHARACTERS, "");
@@ -20,10 +31,10 @@ export function sanitizeSpriteName(name: string): string {
 }
 
 /**
- * Replaces the sprite name in the sprite component name, keeping any other variant properties.
- * @param componentName - The current sprite component name.
- * @param spriteName - The new sprite name.
- * @returns The new sprite component name.
+ * Replaces the sprite name in a component name, keeping other variant properties.
+ * @param componentName - Current sprite component name.
+ * @param spriteName - New sprite name.
+ * @returns New sprite component name.
  */
 export function replaceSpriteName(componentName: string, spriteName: string): string {
   const pairs = componentName.split(",");
@@ -38,11 +49,11 @@ export function replaceSpriteName(componentName: string, spriteName: string): st
 }
 
 /**
- * Resolves the new sprite component name for a rename request.
- * @param componentName - The current sprite component name.
- * @param requestedName - The requested sprite name.
- * @param siblingSpriteNames - The names of the other sprites in the same atlas.
- * @returns The new component name, or null when the name is empty, unchanged or already taken in the atlas.
+ * Builds a renamed component name.
+ * @param componentName - Current sprite component name.
+ * @param requestedName - Requested sprite name.
+ * @param siblingSpriteNames - Names of the other sprites in the same atlas.
+ * @returns New name, or null if empty, unchanged or taken.
  */
 export function resolveSpriteRename(componentName: string, requestedName: string, siblingSpriteNames: string[]): WithNull<string> {
   const spriteName = sanitizeSpriteName(requestedName);
@@ -53,9 +64,9 @@ export function resolveSpriteRename(componentName: string, requestedName: string
 
 /**
  * Resolves the new sprite size for a resize request.
- * @param currentSize - The current size of the sprite.
- * @param requestedSize - The requested size (x is the width, y is the height).
- * @returns The new whole-pixel size, or null when the size is too small or unchanged.
+ * @param currentSize - Current size of the sprite.
+ * @param requestedSize - Requested size (x is the width, y is the height).
+ * @returns New whole-pixel size, or null when the size is too small or unchanged.
  */
 export function resolveSpriteResize(currentSize: { width: number, height: number }, requestedSize: Vector4): WithNull<{ width: number, height: number }> {
   const width = Math.round(requestedSize.x);
@@ -68,10 +79,10 @@ export function resolveSpriteResize(currentSize: { width: number, height: number
 }
 
 /**
- * Keeps the proportions of a size when only one of its dimensions was changed.
- * @param previousSize - The size before the change.
- * @param nextSize - The size after the change.
- * @returns The size with the unchanged dimension scaled to keep the previous proportions.
+ * Scales the unchanged dimension to keep proportions.
+ * @param previousSize - Size before the change.
+ * @param nextSize - Size after the change.
+ * @returns Proportional size.
  */
 export function resolveProportionalSize(previousSize: Vector4, nextSize: Vector4): Vector4 {
   const widthChanged = previousSize.x !== nextSize.x;
@@ -88,10 +99,10 @@ export function resolveProportionalSize(previousSize: Vector4, nextSize: Vector4
 }
 
 /**
- * Resolves the name a sprite is exported and referenced by: its alias when set, otherwise its sprite name.
- * @param spriteName - The sprite name.
- * @param settings - The sprite settings, if any.
- * @returns The export name.
+ * Gets a sprite's export name: its alias, or its name.
+ * @param spriteName - Sprite name.
+ * @param settings - Sprite settings, if any.
+ * @returns Export name.
  */
 export function resolveSpriteExportName(spriteName: string, settings?: WithNull<Partial<SpriteSettingsData>>): string {
   const alias = settings?.alias ? sanitizeSpriteName(settings.alias) : "";
@@ -100,9 +111,9 @@ export function resolveSpriteExportName(spriteName: string, settings?: WithNull<
 
 /**
  * Completes stored sprite settings with the defaults.
- * @param settings - The stored sprite settings, if any.
- * @param defaults - The default sprite settings.
- * @returns The complete sprite settings.
+ * @param settings - Stored sprite settings, if any.
+ * @param defaults - Default sprite settings.
+ * @returns Complete sprite settings.
  */
 export function completeSpriteSettings(settings: WithNull<Partial<SpriteSettingsData>>, defaults: SpriteSettingsData): SpriteSettingsData {
   return { ...defaults, ...settings };
@@ -110,8 +121,8 @@ export function completeSpriteSettings(settings: WithNull<Partial<SpriteSettings
 
 /**
  * Picks the stored settings from the plugin sprite data.
- * @param data - The plugin sprite data.
- * @returns The sprite settings.
+ * @param data - Plugin sprite data.
+ * @returns Sprite settings.
  */
 export function pickSpriteSettings(data: SpriteSettingsData): SpriteSettingsData {
   const { alias, exclude, theme } = data;
@@ -119,10 +130,10 @@ export function pickSpriteSettings(data: SpriteSettingsData): SpriteSettingsData
 }
 
 /**
- * Determines whether the sprite settings equal the defaults (nothing needs to be stored).
- * @param settings - The sprite settings.
- * @param defaults - The default sprite settings.
- * @returns True if the settings equal the defaults, otherwise false.
+ * Checks whether the sprite settings equal the defaults (nothing needs to be stored).
+ * @param settings - Sprite settings.
+ * @param defaults - Default sprite settings.
+ * @returns Whether the settings equal the defaults.
  */
 export function areSpriteSettingsDefault(settings: SpriteSettingsData, defaults: SpriteSettingsData): boolean {
   return settings.alias === defaults.alias && settings.exclude === defaults.exclude && settings.theme === defaults.theme;

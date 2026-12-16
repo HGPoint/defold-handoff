@@ -1,20 +1,21 @@
 /**
- * Orders layers in the Figma layers panel to match a sorted order.
+ * Reorders children in the layers panel.
  * @packageDocumentation
  */
 
+/**
+ * Child order being built.
+ */
 type ChildOrderAccumulator = {
   order: string[],
   remainingIds: string[],
 }
 
 /**
- * Resolves the new child order of a parent, so the sorted children read top to bottom in the layers panel.
- * Figma lists children bottom to top (the last child is at the top of the panel), so the sorted ids fill the slots the sorted children
- * already occupy, in reverse. Children that are not sorted keep their slots.
- * @param childIds - The ids of the parent's children, in their current order.
- * @param sortedIds - The ids of the children to sort, in the order they should read top to bottom in the layers panel.
- * @returns The ids of all children, in their new order.
+ * Gets a new child order where the sorted children read top to bottom.
+ * @param childIds - Child ids, in current order.
+ * @param sortedIds - Ids to sort, in the order to read.
+ * @returns Ids of all children, in their new order.
  */
 export function resolveSortedChildOrder(childIds: string[], sortedIds: string[]): string[] {
   const sortedIdSet = new Set(sortedIds);
@@ -31,9 +32,9 @@ export function resolveSortedChildOrder(childIds: string[], sortedIds: string[])
 
 /**
  * Moves the child to the index, if it is not there yet.
- * @param parent - The parent layer.
- * @param child - The child to move.
- * @param index - The index to move the child to.
+ * @param parent - Parent layer.
+ * @param child - Child to move.
+ * @param index - Index to move the child to.
  */
 function moveChildToIndex(parent: ChildrenMixin, child: SceneNode, index: number) {
   const currentChild = parent.children[index];
@@ -43,9 +44,9 @@ function moveChildToIndex(parent: ChildrenMixin, child: SceneNode, index: number
 }
 
 /**
- * Reorders the children of a parent as given. Each child is moved down to its index in turn, so the children before it are already in place.
- * @param parent - The parent layer.
- * @param orderedIds - The ids of the children, in their new order.
+ * Reorders the children of a parent as given.
+ * @param parent - Parent layer.
+ * @param orderedIds - Ids of the children, in their new order.
  */
 export function applyChildOrder(parent: ChildrenMixin, orderedIds: string[]) {
   const childrenById = new Map(parent.children.map(child => [ child.id, child ]));
@@ -58,9 +59,9 @@ export function applyChildOrder(parent: ChildrenMixin, orderedIds: string[]) {
 }
 
 /**
- * Reorders the given children of a parent in the layers panel, so they read top to bottom in the given order.
- * @param parent - The parent layer.
- * @param sortedChildren - The children to reorder, in the order they should read top to bottom.
+ * Reorders children so they read top to bottom in the given order.
+ * @param parent - Parent layer.
+ * @param sortedChildren - Children, in the order to read.
  */
 export function reorderChildrenInLayersPanel(parent: ChildrenMixin, sortedChildren: SceneNode[]) {
   const childIds = parent.children.map(child => child.id);

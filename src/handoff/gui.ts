@@ -1,5 +1,5 @@
 /**
- * Provides endpoints for managing GUI-related features, including editing, updating, and exporting GUI nodes.
+ * GUI endpoints: editing, fixing, resizing and exporting GUI nodes.
  * @packageDocumentation
  */
 
@@ -14,16 +14,16 @@ import { runTransformPipeline, runTransformPipelines } from "utilities/transform
 import { runUpdatePipeline, runUpdatePipelines } from "utilities/updatePipeline";
 
 /**
- * Logs GUI data from an array of GUI layers.
- * @param layers - The GUI nodes to log.
+ * Logs the GUI data of layers.
+ * @param layers - GUI nodes to log.
  */
 export function logGUI(layers: ExportableLayer[]): void {
   layers.forEach(logGUINode);
 }
 
 /**
- * Logs GUI data from a GUI node layer.
- * @param layer - The GUI node to log.
+ * Logs the GUI data of a layer.
+ * @param layer - GUI node to log.
  */
 function logGUINode(layer: ExportableLayer): void {
   const data = resolveGUINodePluginData(layer);
@@ -33,9 +33,10 @@ function logGUINode(layer: ExportableLayer): void {
 }
 
 /**
- * Exports serialized GUI data from an array of GUI layers.
- * @param layers - The GUI nodes to export.
- * @returns An array of serialized GUI data.
+ * Exports GUI layers as GUI files.
+ * @param layers - GUI nodes to export.
+ * @param packOptions - GUI pack options.
+ * @returns Serialized GUI files.
  */
 export async function exportGUI(layers: ExportableLayer[], packOptions: GUIPackOptions = DEFAULT_PACK_OPTIONS): Promise<SerializedGUIData[]> {
   const data = packGUI(layers, packOptions);
@@ -45,9 +46,9 @@ export async function exportGUI(layers: ExportableLayer[], packOptions: GUIPackO
 }
 
 /**
- * Exports serialized GUI data from a GUI node layer.
- * @param layer - The GUI node to export.
- * @returns Serialized GUI data.
+ * Exports a GUI layer as a GUI file.
+ * @param layer - GUI node to export.
+ * @returns Serialized GUI file.
  */
 export async function copyGUI(layer: ExportableLayer): Promise<SerializedGUIData> {
   const data = packGUINode(layer, DEFAULT_PACK_OPTIONS);
@@ -57,9 +58,9 @@ export async function copyGUI(layer: ExportableLayer): Promise<SerializedGUIData
 }
 
 /**
- * Exports GUI scheme boilerplate code from a GUI node layer.
- * @param layer - The GUI node to export.
- * @returns GUI scheme boilerplate code.
+ * Generates GUI scheme boilerplate code for a GUI layer.
+ * @param layer - GUI node to generate for.
+ * @returns GUI scheme code.
  */
 export async function copyGUIScheme(layer: ExportableLayer): Promise<SerializedGUIData> {
   const options: GUIPackOptions = {
@@ -74,10 +75,10 @@ export async function copyGUIScheme(layer: ExportableLayer): Promise<SerializedG
 }
 
 /**
- * Updates the data bound to each of the GUI node layers.
- * @param layers - The GUI nodes to update.
- * @param updates - The data updates to apply to each GUI node.
- * @returns An array of results for each GUI node update.
+ * Applies UI edits to GUI nodes.
+ * @param layers - GUI nodes to update.
+ * @param updates - Edited data, one per node.
+ * @returns Update results, one per node.
  */
 export async function updateGUI(layers: DataLayer[], updates: PluginGUINodeData[]): Promise<boolean[]> {
   const result = await runUpdatePipelines(GUI_UPDATE_PIPELINE, layers, updates);
@@ -85,10 +86,10 @@ export async function updateGUI(layers: DataLayer[], updates: PluginGUINodeData[
 }
 
 /**
- * Updates the data bound to a GUI node layer.
- * @param layer - The GUI node to update.
- * @param update - The update data to apply.
- * @returns True if the update was successful, false otherwise.
+ * Applies UI edits to a GUI node.
+ * @param layer - GUI node to update.
+ * @param update - Edited data.
+ * @returns Whether the update succeeded.
  */
 export async function updateGUINode(layer: DataLayer, update: PluginGUINodeData): Promise<boolean> {
   const result = await runUpdatePipeline(GUI_UPDATE_PIPELINE, layer, update);
@@ -96,16 +97,16 @@ export async function updateGUINode(layer: DataLayer, update: PluginGUINodeData)
 }
 
 /**
- * Destroys an array of GUI nodes, by removing bound GUI data from the Figma layers.
- * @param layers - The GUI nodes to destroy.
+ * Removes GUI data from layers.
+ * @param layers - GUI nodes to unmark.
  */
 export function removeGUI(layers: SceneNode[]): void {
   layers.forEach(tryRemoveGUINode);
 }
 
 /**
- * Attempts to destroy a GUI node, by removing bound GUI data from the Figma layer.
- * @param layer - The GUI nodes to destroy.
+ * Removes GUI data from a layer, if it has any.
+ * @param layer - GUI node to unmark.
  */
 function tryRemoveGUINode(layer: SceneNode): void {
   if (isLayerData(layer)) {
@@ -114,8 +115,8 @@ function tryRemoveGUINode(layer: SceneNode): void {
 }
 
 /**
- * Destroys a GUI node, by removing bound GUI data from the Figma layer.
- * @param layer - Figma layer to reset GUI node data for.
+ * Removes GUI data from a layer.
+ * @param layer - GUI node to unmark.
  */
 export function removeGUINode(layer: DataLayer): void {
   removeGUINodeOverridesPluginData(layer);
@@ -124,17 +125,16 @@ export function removeGUINode(layer: DataLayer): void {
 }
 
 /**
- * Pulls GUI node data from the main component for each Figma layer from an array.
- * @param layers - The layers to pull GUI node data for.
+ * Resets GUI data overrides so instances inherit from their main components.
+ * @param layers - Instances to reset.
  */
 export async function resetGUIOverrides(layers: SceneNode[]): Promise<void> {
   await Promise.all(layers.map(tryResetGUINodeOverrides));
 }
 
 /**
- * Attempts to reset data overrides for a GUI node layer, so that it inherits the main component's data again.
- * Only the GUI node data is cleared: other plugin data of the instance (e.g. slice9) is kept.
- * @param layer - The layer to pull GUI node data for.
+ * Resets an instance's GUI data overrides, if it is an instance.
+ * @param layer - Layer to reset.
  */
 async function tryResetGUINodeOverrides(layer: SceneNode): Promise<void> {
   if (await canChangeGUINodeOverridesPluginData(layer)) {
@@ -143,9 +143,9 @@ async function tryResetGUINodeOverrides(layer: SceneNode): Promise<void> {
 }
 
 /**
- * Collects the component instances among the layers and inside them, each instance once (selected layers may contain one another).
- * @param layers - The layers whose trees to search.
- * @returns The component instances found in the trees.
+ * Collects unique component instances among layers and their descendants.
+ * @param layers - Layers to search.
+ * @returns Component instances.
  */
 function collectComponentInstancesInTrees(layers: SceneNode[]): InstanceNode[] {
   const instancesById = new Map<string, InstanceNode>();
@@ -159,9 +159,9 @@ function collectComponentInstancesInTrees(layers: SceneNode[]): InstanceNode[] {
 }
 
 /**
- * Attempts to reset the GUI node data overrides of an instance found in a tree.
- * @param instance - The component instance to reset.
- * @returns True if the instance had overrides that were cleared, otherwise false.
+ * Resets the GUI data overrides of an instance found in a tree.
+ * @param instance - Instance to reset.
+ * @returns Whether it had overrides.
  */
 async function tryResetTreeInstanceGUINodeOverrides(instance: InstanceNode): Promise<boolean> {
   const canReset = await canChangeGUINodeOverridesPluginData(instance);
@@ -173,10 +173,9 @@ async function tryResetTreeInstanceGUINodeOverrides(instance: InstanceNode): Pro
 }
 
 /**
- * Pulls GUI node data from the main components for the layers and every component instance inside them, at any depth.
- * Sprite instances are skipped (they hold their own data). The whole operation is a single undo step.
- * @param layers - The layers whose trees to reset.
- * @returns The number of instances that had overrides.
+ * Resets GUI data overrides of every instance in the layer trees.
+ * @param layers - Layers to reset.
+ * @returns Number of instances that had overrides.
  */
 export async function resetGUITreeOverrides(layers: SceneNode[]): Promise<number> {
   const instances = collectComponentInstancesInTrees(layers);
@@ -188,16 +187,16 @@ export async function resetGUITreeOverrides(layers: SceneNode[]): Promise<number
 }
 
 /**
- * Infers GUI data from an array of Figma layers.
- * @param layers - The Figma layers to infer data for.
+ * Infers GUI data for layers.
+ * @param layers - Layers to fix.
  */
 export function fixGUI(layers: SceneNode[]): void {
   inferGUI(layers, true, true);
 }
 
 /**
- * Attempts to infer GUI data for a text node from a Figma layer.
- * @param layer - The Figma layer to infer data for.
+ * Infers text node GUI data for a layer, if it is text.
+ * @param layer - Layer to fix.
  */
 export function tryFixGUIText(layer: SceneNode): void {
   if (isFigmaText(layer)) {
@@ -207,8 +206,8 @@ export function tryFixGUIText(layer: SceneNode): void {
 
 
 /**
- * Attempts to match GUI node layer to the dimensions of the parent GUI node layer.
- * @param layer - The GUI node to match to the parent.
+ * Resizes a GUI node to its parent, if it has a GUI parent.
+ * @param layer - GUI node to resize.
  */
 export function tryMatchGUINodeToGUIParent(layer: ExportableLayer): void {
   if (isFigmaBox(layer)) {
@@ -217,8 +216,8 @@ export function tryMatchGUINodeToGUIParent(layer: ExportableLayer): void {
 }
 
 /**
- * Matches GUI node layer to the dimensions of the parent GUI node layer.
- * @param layer - The GUI node to match to the parent.
+ * Resizes a GUI node to its parent.
+ * @param layer - GUI node to resize.
  */
 function matchGUINodeToGUIParent(layer: BoxLayer): void {
   const actualLayer = isSlice9Layer(layer) ? findSlice9PlaceholderLayer(layer) : layer;
@@ -231,8 +230,8 @@ function matchGUINodeToGUIParent(layer: BoxLayer): void {
 }
 
 /**
- * Attempts to match parent GUI node layer to the dimensions of the GUI node layer.
- * @param layer - The GUI node to match parent to.
+ * Resizes a GUI node's parent to the node, if it has a GUI parent.
+ * @param layer - GUI node to match.
  */
 export function tryMatchGUINodeToGUIChild(layer: ExportableLayer): void {
   if (isFigmaBox(layer)) {
@@ -241,8 +240,8 @@ export function tryMatchGUINodeToGUIChild(layer: ExportableLayer): void {
 }
 
 /**
- * Matches parent GUI node layer to the dimensions of the GUI node layer.
- * @param layer - The GUI node to match parent to.
+ * Resizes a GUI node's parent to the node.
+ * @param layer - GUI node to match.
  */
 function matchGUIToGUIChild(layer: BoxLayer): void {
   const actualLayer = isSlice9Layer(layer) ? findSlice9PlaceholderLayer(layer) : layer;
@@ -255,16 +254,16 @@ function matchGUIToGUIChild(layer: BoxLayer): void {
 }
 
 /**
- * Attempts to resize GUI node layers to the dimensions of the screen.
- * @param layers - The GUI nodes to resize.
+ * Resizes GUI nodes to the screen.
+ * @param layers - GUI nodes to resize.
  */
 export function resizeGUIToScreen(layers: SceneNode[]): void {
   layers.forEach(tryResizeGUINodeToScreen);
 }
 
 /**
- * Attempts to resize GUI node layer to the dimensions of the screen.
- * @param layer - The GUI node to resize.
+ * Resizes a GUI node to the screen, if possible.
+ * @param layer - GUI node to resize.
  */
 function tryResizeGUINodeToScreen(layer: SceneNode): void {
   if (isFigmaFrame(layer) || isFigmaComponent(layer)) {
@@ -273,8 +272,8 @@ function tryResizeGUINodeToScreen(layer: SceneNode): void {
 }
 
 /**
- * Resizes GUI node layer to the dimensions of the screen, in design units (the screen size is set in target units).
- * @param layer - The GUI node to resize.
+ * Resizes a GUI node to the screen size in design units.
+ * @param layer - GUI node to resize.
  */
 function resizeGUINodeToScreen(layer: FrameNode | ComponentNode): void {
   const { x, y } = resolveProjectDesignScreenSize();
@@ -282,8 +281,8 @@ function resizeGUINodeToScreen(layer: FrameNode | ComponentNode): void {
 }
 
 /**
- * Attempts to force all direct children of the given GUI node layer to be exported "on screen".
- * @param layer - The GUI node to force the children "on screen" for.
+ * Marks the direct children of a GUI node to export on screen.
+ * @param layer - Parent GUI node.
  */
 export function tryForceGUIChildrenOnScreen(layer: SceneNode): void {
   if (isFigmaBox(layer)) {
@@ -292,8 +291,8 @@ export function tryForceGUIChildrenOnScreen(layer: SceneNode): void {
 }
 
 /**
- * Attempts to force a GUI node layer to be exported "on screen".
- * @param layer - The GUI node to force "on screen".
+ * Marks a GUI node to export on screen, if possible.
+ * @param layer - GUI node to mark.
  */
 function tryForceGUIChildOnScreen(layer: SceneNode): void {
   const originalLayer = ensureOriginalLayer(layer);
@@ -303,8 +302,8 @@ function tryForceGUIChildOnScreen(layer: SceneNode): void {
 }
 
 /**
- * Forces a GUI node layer to be exported "on screen".
- * @param layer - The GUI node to force "on screen".
+ * Marks a GUI node to export on screen.
+ * @param layer - GUI node to mark.
  */
 function forceGUIChildOnScreen(layer: Exclude<ExportableLayer, SliceLayer>): void {
   const pluginData = getGUINodePluginData(layer);

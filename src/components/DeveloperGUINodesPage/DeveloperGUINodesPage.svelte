@@ -1,3 +1,8 @@
+<!--
+  @component
+  Developer page for several selected GUI nodes.
+-->
+
 <script lang="ts">
   import GUIBundleExport from "components/GUIBundleExport";
   import ActionButton from "components/ActionButton";
@@ -29,7 +34,7 @@
       skip: resolveProperty(gui, "skip"),
       fixed: resolveProperty(gui, "fixed"),
       cloneable: resolveProperty(gui, "cloneable"),
-    };         
+    };
   }
 
   function shouldSendUpdate() {
@@ -64,9 +69,9 @@
     <ToggleProperty label="Don't Export" bind:value={massProperties.exclude} />
     {#if !massProperties.exclude}
       <ToggleProperty label="On Screen" bind:value={massProperties.screen} />
-      <ToggleProperty label="Skip Node, Keep Children" bind:value={massProperties.skip} />
-      <ToggleProperty label="Keep as Separate Node" bind:value={massProperties.fixed} />
-      <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={massProperties.cloneable} disabled={!!$selectionState.meta?.componentSettingsLocked} />
+      <ToggleProperty label="Skip" tip="guiNode.skip" bind:value={massProperties.skip} />
+      <ToggleProperty label="Don't Collapse" tip="guiNode.dontCollapse" bind:value={massProperties.fixed} />
+      <ToggleProperty label="Cloneable" tip="guiNode.cloneable" bind:value={massProperties.cloneable} disabled={!!$selectionState.meta?.componentSettingsLocked} />
     {/if}
   </Properties>
   {#if !massProperties.exclude}

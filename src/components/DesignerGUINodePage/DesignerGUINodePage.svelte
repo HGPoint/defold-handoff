@@ -1,3 +1,8 @@
+<!--
+  @component
+  Designer page for the selected GUI node.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import Slice9Trim from "components/Slice9Trim";

@@ -1,5 +1,5 @@
 /**
- * Handles GUI-related data processing and transformation.
+ * Pre- and post-processes GUI data around export.
  * @packageDocumentation
  */
 
@@ -15,8 +15,8 @@ import { resolveDefaultRootSpineBone } from "utilities/spine";
 
 /**
  * Prepares the GUI node layer before export.
- * @param data - The GUI export pipeline data.
- * @returns The GUI export pipeline data.
+ * @param data - GUI export pipeline data.
+ * @returns GUI export pipeline data.
  */
 export async function preprocessGUIData(data: GUIExportPipelineData): Promise<GUIExportPipelineData> {
   const { layer } = data;
@@ -27,8 +27,8 @@ export async function preprocessGUIData(data: GUIExportPipelineData): Promise<GU
 
 /**
  * Postprocesses the GUI data after export.
- * @param gui - The GUI data to postprocess.
- * @returns The postprocessed GUI data.
+ * @param gui - GUI data to postprocess.
+ * @returns Postprocessed GUI data.
  */
 export async function postprocessGUIData(gui: GUIData): Promise<GUIData> {
   const { nodes } = gui;
@@ -42,11 +42,22 @@ export async function postprocessGUIData(gui: GUIData): Promise<GUIData> {
   return gui;
 }
 
+/**
+ * Generates wrapper nodes for nodes that need them.
+ * @param nodes - GUI nodes.
+ * @returns Wrapper nodes.
+ */
 function tryGenerateImpliedNodes(nodes: GUINodeData[]) {
   const impliedNodes = nodes.reduce<GUINodeData[]>(tryGenerateImpliedNode, []);
   return impliedNodes;
 }
 
+/**
+ * Adds a wrapper node if the node needs one.
+ * @param impliedNodes - Wrapper nodes so far.
+ * @param node - GUI node.
+ * @returns Wrapper nodes.
+ */
 function tryGenerateImpliedNode(impliedNodes: GUINodeData[], node: GUINodeData) {
   if (shouldGenerateWrapperNode(node)) {
     const wrapperNode = generateWrapperNode(node);
@@ -55,10 +66,20 @@ function tryGenerateImpliedNode(impliedNodes: GUINodeData[], node: GUINodeData) 
   return impliedNodes;
 }
 
+/**
+ * Checks whether a node needs a wrapper.
+ * @param node - GUI node.
+ * @returns Whether it needs a wrapper.
+ */
 function shouldGenerateWrapperNode(node: GUINodeData) {
   return node.wrapper;
 }
 
+/**
+ * Creates a wrapper node around a node.
+ * @param node - GUI node.
+ * @returns Wrapper node.
+ */
 function generateWrapperNode(node: GUINodeData) {
   const wrapperID = `${node.id}_wrapper`;
   const wrapperSize = resolveWrapperSize(node);
@@ -86,9 +107,9 @@ function generateWrapperNode(node: GUINodeData) {
 }
 
 /**
- * Calculates the shift of the node's center from the wrapper's center, in the node's local space.
- * @param padding - The wrapper padding (left, top, right, bottom).
- * @returns The shift of the node's center.
+ * Calculates the offset of a node's center from its wrapper's center.
+ * @param padding - Wrapper padding (left, top, right, bottom).
+ * @returns Shift of the node's center.
  */
 function calculateWrapperNodeShift(padding: Vector4) {
   const { x: left, y: top, z: right, w: bottom } = padding;
@@ -98,11 +119,10 @@ function calculateWrapperNodeShift(padding: Vector4) {
 }
 
 /**
- * Calculates the positions of the wrapper node (in the node's parent space) and the wrapped node (in the wrapper's space),
- * so that the wrapped node stays visually in place, regardless of its pivot, rotation and scale.
- * @param node - The GUI node to wrap.
- * @param wrapperSize - The size of the wrapper node.
- * @returns The position of the wrapper node and the new position of the wrapped node.
+ * Positions a wrapper and its node so the node stays in place.
+ * @param node - GUI node to wrap.
+ * @param wrapperSize - Size of the wrapper node.
+ * @returns Position of the wrapper node and the new position of the wrapped node.
  */
 function calculateWrapperPlacement(node: GUINodeData, wrapperSize: Vector4) {
   const { position, rotation: { z: rotation }, scale, pivot, size, wrapper_padding: padding } = node;
@@ -117,6 +137,11 @@ function calculateWrapperPlacement(node: GUINodeData, wrapperSize: Vector4) {
   return { wrapperPosition, nodePosition };
 }
 
+/**
+ * Calculates a wrapper's size from the node and padding.
+ * @param node - GUI node.
+ * @returns Wrapper size.
+ */
 function resolveWrapperSize(node: GUINodeData) {
   const { size, wrapper_padding: padding } = node;
   const width = size.x + padding.x + padding.z;
@@ -124,11 +149,21 @@ function resolveWrapperSize(node: GUINodeData) {
   return vector4(width, height, 0, 0);
 }
 
+/**
+ * Makes GUI node ids unique.
+ * @param nodes - GUI nodes.
+ */
 function sanitizeGUINodeIDs(nodes: GUINodeData[]) {
   const used: { [id: string]: true } = {};
   nodes.forEach((node) => { sanitizeGUINodeID(node, "", used); });
 }
 
+/**
+ * Renames a GUI node if its id is taken and updates its parent.
+ * @param node - GUI node.
+ * @param newParentID - New parent id.
+ * @param used - Ids taken so far.
+ */
 function sanitizeGUINodeID(node: GUINodeData, newParentID: string = "", used: { [id: string]: true }) {
   const id = node.id;
   let newNodeID: string;
@@ -151,14 +186,28 @@ function sanitizeGUINodeID(node: GUINodeData, newParentID: string = "", used: { 
   }
 }
 
+/**
+ * Appends an index to an id.
+ * @param originalID - Original id.
+ * @param index - Index.
+ * @returns Indexed id.
+ */
 function resolveGUINodeID(originalID: string, index: number): string {
   return `${originalID}_${index}`;
 }
 
+/**
+ * Sets template and Spine node types.
+ * @param nodes - GUI nodes.
+ */
 function adjustGUINodeTypes(nodes: GUINodeData[]) {
   nodes.forEach(adjustGUINodeType);
 }
 
+/**
+ * Sets a node's type if it is replaced by a template or Spine scene.
+ * @param node - GUI node.
+ */
 function adjustGUINodeType(node: GUINodeData) {
   if (isGUIBoxType(node.type)) {
     if (isGUIReplacedByTemplate(node)) {
@@ -175,8 +224,8 @@ function adjustGUINodeType(node: GUINodeData) {
 
 /**
  * Flattens the GUI nodes data.
- * @param nodes - The GUI nodes data.
- * @returns The flattened GUI nodes data.
+ * @param nodes - GUI nodes data.
+ * @returns Flattened GUI nodes data.
  */
 function flattenGUINodes(nodes: GUINodeData[]): GUINodeData[] {
   const processedNodes = [];
@@ -189,11 +238,20 @@ function flattenGUINodes(nodes: GUINodeData[]): GUINodeData[] {
   return processedNodes;
 }
 
+/**
+ * Removes unused bones from Spine data.
+ * @param spine - Spine data.
+ * @returns Spine data.
+ */
 export async function postProcessGUISpineData(spine: SpineData): Promise<SpineData> {
   removeEmptyBones(spine);
   return spine;
 }
 
+/**
+ * Removes bones with no slots or children.
+ * @param spine - Spine data.
+ */
 function removeEmptyBones(spine: SpineData) {
   const { bones, slots } = spine;
   const slotBones = slots.map(slot => slot.bone);
@@ -207,6 +265,11 @@ function removeEmptyBones(spine: SpineData) {
   spine.bones = sanitizedBones;
 }
 
+/**
+ * Moves every attachment onto the root bone.
+ * @param spine - Spine data.
+ * @returns Spine data with one bone.
+ */
 export async function postProcessGUISpineAttachmentsData(spine: SpineData): Promise<SpineData> {
   const { bones, slots, skins } = spine;
   const rootBone = findRootSpineBone(bones);
@@ -215,6 +278,11 @@ export async function postProcessGUISpineAttachmentsData(spine: SpineData): Prom
   return { ...spine, bones: rootBone };
 }
 
+/**
+ * Finds the root bone, or creates one.
+ * @param bones - Bones.
+ * @returns Root bone.
+ */
 function findRootSpineBone(bones: SpineBoneData[]) {
   const rootBone = bones.find(rootBoneFilter);
   if (!rootBone) {
@@ -224,10 +292,20 @@ function findRootSpineBone(bones: SpineBoneData[]) {
   return [rootBone];
 }
 
+/**
+ * Checks whether a bone has no parent.
+ * @param bone - Bone.
+ * @returns Whether it is a root.
+ */
 function rootBoneFilter(bone: SpineBoneData) {
   return !bone.parent;
 }
 
+/**
+ * Resolves each bone's coordinates relative to the root.
+ * @param originalBones - Bones.
+ * @returns Coordinates by bone name.
+ */
 function collapseBoneCoordinates(originalBones: SpineBoneData[]) {
   const boneDepths = originalBones.reduce((depth, bone) => {
     const { name } = bone;
@@ -267,6 +345,13 @@ function collapseBoneCoordinates(originalBones: SpineBoneData[]) {
   return collapsedBoneCoordinates;
 }
 
+/**
+ * Re-attaches every slot to the root bone, keeping positions.
+ * @param skins - Skins.
+ * @param slots - Slots.
+ * @param collapsedBones - Root bone.
+ * @param rootedBoneCoordinates - Bone coordinates relative to the root.
+ */
 function moveAttachmentsToRoot(skins: SpineSkinData[], slots: SpineSlotData[], collapsedBones: SpineBoneData[], rootedBoneCoordinates: Record<string, Vector4>) {
   const [ rootBone ] = collapsedBones;
   const [ { attachments } ] = skins;
@@ -289,12 +374,22 @@ function moveAttachmentsToRoot(skins: SpineSkinData[], slots: SpineSlotData[], c
   });
 }
 
+/**
+ * Flattens PSD layers.
+ * @param psdData - PSD data.
+ * @returns PSD data.
+ */
 export async function postProcessGUIPSDData(psdData: PSDData): Promise<PSDData> {
   const { layers } = psdData;
   const flatLayers = flattenCenterPSDLayers(layers);
   return { ...psdData, layers: flatLayers };
 }
 
+/**
+ * Flattens PSD layers; currently a pass-through.
+ * @param layers - PSD layers.
+ * @returns PSD layers.
+ */
 function flattenCenterPSDLayers(layers: PSDLayerData[]): PSDLayerData[] {
   return layers;
 }

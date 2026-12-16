@@ -1,3 +1,8 @@
+<!--
+  @component
+  Maintenance page with the page scan report and cleanup actions.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import InfoProperty from "components/InfoProperty";

@@ -1,5 +1,5 @@
 /**
- * Provides endpoints for managing project-related features, primarily focusing on configuration (e.g., screen size, paths, fonts).
+ * Project endpoints: screen size, scales, paths and font settings.
  * @packageDocumentation
  */
 
@@ -8,7 +8,7 @@ import { getPluginData, setPluginData } from "utilities/figma";
 import { resolveDesignScreenSize, resolveTargetScaleRatio } from "utilities/targetScale";
 
 /**
- * The project configuration data.
+ * Current project configuration.
  */
 export const PROJECT_CONFIG: ProjectData = {
   screenSize: { ...config.screenSize },
@@ -23,7 +23,7 @@ export const PROJECT_CONFIG: ProjectData = {
 };
 
 /**
- * Initializes the project configuration data.
+ * Loads the project configuration from the document.
  */
 export function initializeProject(): void {
   const { root: document } = figma;
@@ -34,8 +34,8 @@ export function initializeProject(): void {
 }
 
 /**
- * Updates the project configuration data.
- * @param update - Project configuration update to apply.
+ * Applies a project configuration update and saves it.
+ * @param update - Configuration update.
  */
 export function updateProject(update: Partial<ProjectData>): void {
   updateProjectProperties(update);
@@ -43,8 +43,8 @@ export function updateProject(update: Partial<ProjectData>): void {
 }
 
 /**
- * Updates the project configuration properties.
- * @param update - Project configuration update to apply.
+ * Applies a project configuration update.
+ * @param update - Configuration update.
  */
 function updateProjectProperties(update: Partial<ProjectData>): void {
   updateScreenSize(update.screenSize);
@@ -59,8 +59,8 @@ function updateProjectProperties(update: Partial<ProjectData>): void {
 }
 
 /**
- * Updates the screen size property.
- * @param screenSize - The screen size property update to apply. 
+ * Sets the screen size.
+ * @param screenSize - Screen size, if changed.
  */
 function updateScreenSize(screenSize?: Vector4): void {
   if (screenSize) {
@@ -69,8 +69,8 @@ function updateScreenSize(screenSize?: Vector4): void {
 }
 
 /**
- * Updates the design scale property: the scale the design is drawn at. Only positive numbers are accepted.
- * @param designScale - The design scale update to apply.
+ * Sets the scale the design is drawn at.
+ * @param designScale - Design scale, if changed.
  */
 function updateDesignScale(designScale?: number): void {
   if (designScale !== undefined && designScale > 0) {
@@ -79,8 +79,8 @@ function updateDesignScale(designScale?: number): void {
 }
 
 /**
- * Updates the target scale property: the scale the game runs at. Only positive numbers are accepted.
- * @param targetScale - The target scale update to apply.
+ * Sets the scale the game runs at.
+ * @param targetScale - Target scale, if changed.
  */
 function updateTargetScale(targetScale?: number): void {
   if (targetScale !== undefined && targetScale > 0) {
@@ -89,8 +89,8 @@ function updateTargetScale(targetScale?: number): void {
 }
 
 /**
- * Resolves the ratio every exported measure is multiplied by: target scale / design scale.
- * @returns The target scale ratio.
+ * Gets the export scale ratio: target scale over design scale.
+ * @returns Target scale ratio.
  */
 export function resolveProjectTargetScaleRatio(): number {
   const { designScale, targetScale } = PROJECT_CONFIG;
@@ -98,8 +98,8 @@ export function resolveProjectTargetScaleRatio(): number {
 }
 
 /**
- * Resolves the project screen size (set in target units) in design units, the units of the Figma layout.
- * @returns The screen size in design units.
+ * Gets the screen size in design units.
+ * @returns Screen size.
  */
 export function resolveProjectDesignScreenSize(): Vector4 {
   const ratio = resolveProjectTargetScaleRatio();
@@ -107,8 +107,8 @@ export function resolveProjectDesignScreenSize(): Vector4 {
 }
 
 /**
- * Updates the path properties.
- * @param paths - The path properties update to apply.
+ * Sets path settings.
+ * @param paths - Path updates.
  */
 function updatePaths(paths?: Partial<ProjectPathData>): void {
   if (paths) {
@@ -118,9 +118,8 @@ function updatePaths(paths?: Partial<ProjectPathData>): void {
 }
 
 /**
- * Updates the particular path property.
- * @param key - The path property key to update.
- * @param updateValue - The new path property value update to apply.
+ * Sets one path setting.
+ * @param key - Path key.
  */
 function updatePath([key, updateValue]: [keyof ProjectPathData, ProjectPathData[keyof ProjectPathData]]): void {
   const value = updateValue || updateValue == "" ? updateValue : config.paths[key];
@@ -128,8 +127,8 @@ function updatePath([key, updateValue]: [keyof ProjectPathData, ProjectPathData[
 }
 
 /**
- * Updates the font size property.
- * @param fontSize - The font size property update to apply..
+ * Sets the font size.
+ * @param fontSize - Font size, if changed.
  */
 function updateFontSize(fontSize?: number): void {
   if (fontSize) {
@@ -138,8 +137,8 @@ function updateFontSize(fontSize?: number): void {
 }
 
 /**
- * Updates the font stroke ratio property.
- * @param fontStrokeRatio - The font stroke ratio property update to apply.
+ * Sets the font stroke ratio.
+ * @param fontStrokeRatio - Font stroke ratio, if changed.
  */
 function updateFontStrokeRatio(fontStrokeRatio?: number): void {
   if (fontStrokeRatio) {
@@ -148,8 +147,8 @@ function updateFontStrokeRatio(fontStrokeRatio?: number): void {
 }
 
 /**
- * Updates the font families property.
- * @param fontFamilies - The new font families property update to apply.
+ * Sets the font families.
+ * @param fontFamilies - Font families, if changed.
  */
 function updateFontFamilies(fontFamilies?: ProjectFontData[]): void {
   if (fontFamilies) {
@@ -158,8 +157,8 @@ function updateFontFamilies(fontFamilies?: ProjectFontData[]): void {
 }
 
 /**
- * Updates the autoskip property.
- * @param autoskip - The new autoskip property update to apply.
+ * Sets the autoskip setting.
+ * @param autoskip - Autoskip, if changed.
  */
 function updateAutoskip(autoskip?: string): void {
   if (autoskip) {
@@ -168,8 +167,8 @@ function updateAutoskip(autoskip?: string): void {
 }
 
 /**
- * Updates the exclude default values property.
- * @param omitDefaultValues - The new exclude default values property update to apply.
+ * Sets whether default values are omitted from exports.
+ * @param omitDefaultValues - Setting, if changed.
  */
 function updateOmitDefaultValues(omitDefaultValues?: boolean): void {
   if (omitDefaultValues !== undefined) {
@@ -178,7 +177,7 @@ function updateOmitDefaultValues(omitDefaultValues?: boolean): void {
 }
 
 /**
- * Updates the project data from the project configuration.
+ * Saves the project configuration to the document.
  */
 function updateProjectData(): void {
   const { root: document } = figma;

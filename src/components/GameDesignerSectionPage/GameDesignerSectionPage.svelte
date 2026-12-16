@@ -1,3 +1,8 @@
+<!--
+  @component
+  Game designer page for the selected section.
+-->
+
 <script lang="ts">
   import Properties from "components/Properties";
   import SectionBundleSettings from "components/SectionBundleSettings";

@@ -1,19 +1,30 @@
 /**
- * Renders layers for the Slice 9 Trim tool and creates the trimmed copies it produces.
+ * Slice 9 Trim tool actions on layers.
  * @packageDocumentation
  */
 
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaSceneNode, isLayerData, resolveFigmaNodeId, setPluginData } from "utilities/figma";
 import { vector4 } from "utilities/math";
 
+/**
+ * Scale layers are rendered at for trimming.
+ */
 const TRIM_RENDER_SCALE = 2;
+
+/**
+ * Gap between an original and its trimmed copy.
+ */
 const TRIMMED_COPY_GAP = 20;
+
+/**
+ * Name suffix of trimmed copies.
+ */
 const TRIMMED_COPY_SUFFIX = "_9s";
 
 /**
- * Picks the layer the Slice 9 Trim tool works on: the selected GUI node or game object (a sprite instance rather than its Slice 9 helper), otherwise the selected layer.
- * @param selection - The selection data.
- * @returns The layer to trim, or undefined when nothing suitable is selected.
+ * Picks the layer the Slice 9 Trim tool works on.
+ * @param selection - Selection data.
+ * @returns Layer to trim, or undefined when nothing suitable is selected.
  */
 export function resolveSlice9TrimTarget(selection: SelectionData): SceneNode | undefined {
   const [ guiNode ] = selection.gui;
@@ -23,10 +34,9 @@ export function resolveSlice9TrimTarget(selection: SelectionData): SceneNode | u
 }
 
 /**
- * Reads the Slice 9 borders the layer already has, as a starting point: the borders it was trimmed with,
- * its GUI node or game object Slice 9, otherwise none.
- * @param layer - The layer.
- * @returns The borders in layer units.
+ * Reads a layer's current slice 9 borders as a starting point.
+ * @param layer - Layer.
+ * @returns Borders in layer units.
  */
 function readExistingSlice9(layer: SceneNode): Vector4 {
   const trimData = isLayerData(layer) ? getPluginData(layer, "defoldSlice9Trim") : null;
@@ -36,9 +46,9 @@ function readExistingSlice9(layer: SceneNode): Vector4 {
 }
 
 /**
- * Renders the layer for trimming (shown for the moment if it is hidden).
- * @param layer - The layer.
- * @returns The trim source: the rendered image, its scale, the layer's size and its existing Slice 9 borders.
+ * Renders a layer for the Slice 9 Trim tool.
+ * @param layer - Layer.
+ * @returns Image, scale, size and current borders.
  */
 export async function extractSlice9TrimSource(layer: SceneNode): Promise<Slice9TrimSourceData> {
   const { visible } = layer;
@@ -52,18 +62,18 @@ export async function extractSlice9TrimSource(layer: SceneNode): Promise<Slice9T
 }
 
 /**
- * Determines whether the node is a layer on a page, of any type (rectangles, vectors and groups included), rather than the document or a page.
- * @param node - The node to check.
- * @returns True if the node is a scene layer, otherwise false.
+ * Checks whether a node is a layer on a page.
+ * @param node - Node to check.
+ * @returns Whether the node is a scene layer.
  */
 function isSceneLayer(node: BaseNode): node is SceneNode {
   return node.type !== "DOCUMENT" && node.type !== "PAGE";
 }
 
 /**
- * Resolves where the trimmed copy goes: beside the original in the same container, unless that container is an instance or a component set.
- * @param layer - The original layer.
- * @returns The container for the copy.
+ * Gets where a trimmed copy goes: beside the original, outside instances and sets.
+ * @param layer - Original layer.
+ * @returns Container for the copy.
  */
 function resolveTrimmedCopyContainer(layer: SceneNode): BaseNode & ChildrenMixin {
   const { parent } = layer;
@@ -72,9 +82,9 @@ function resolveTrimmedCopyContainer(layer: SceneNode): BaseNode & ChildrenMixin
 }
 
 /**
- * Creates the trimmed copy as an image rectangle next to the original, remembering the borders it was cut with.
- * @param result - The trimmed image, its scale, size and borders from the Slice 9 Trim tool.
- * @returns The trimmed copy, or null if the original layer no longer exists.
+ * Creates a trimmed image copy beside the original and records its borders.
+ * @param result - Trim result.
+ * @returns Trimmed copy, or null if the original layer no longer exists.
  */
 export async function createSlice9TrimmedCopy(result: Slice9TrimResultData): Promise<WithNull<RectangleNode>> {
   const original = await figma.getNodeByIdAsync(result.layerId);
@@ -99,9 +109,9 @@ export async function createSlice9TrimmedCopy(result: Slice9TrimResultData): Pro
 }
 
 /**
- * Reads the borders a sprite instance's sprite was trimmed with, to offer them as its Slice 9.
- * @param layer - The GUI node or game object layer.
- * @returns The trimmed borders, or null when the layer is not an instance of a trimmed sprite.
+ * Reads the trim borders of a sprite instance's sprite.
+ * @param layer - GUI node or game object layer.
+ * @returns Borders, or null if the sprite was not trimmed.
  */
 export async function readTrimmedSlice9(layer: SceneNode): Promise<WithNull<Vector4>> {
   let borders: WithNull<Vector4> = null;

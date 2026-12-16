@@ -1,3 +1,8 @@
+<!--
+  @component
+  Page container.
+-->
+
 <script lang="ts">
 </script>
 

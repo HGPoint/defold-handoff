@@ -1,5 +1,5 @@
 /**
- * Handles operations with atlases.
+ * Atlas and sprite layer operations, plus atlas pipelines.
  * @packageDocumentation
  */
 
@@ -12,14 +12,23 @@ import { findSectionWithContextData } from "utilities/context";
 import { findMainFigmaComponent, getPluginData, isFigmaComponent, isFigmaComponentSet, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, layerSorterByName, lockFigmaLayer, removePluginData, setPluginData } from "utilities/figma";
 import { reorderChildrenInLayersPanel } from "utilities/layerOrder";
 
+/**
+ * Pipeline that turns atlas layers into export data.
+ */
 export const ATLAS_EXPORT_PIPELINE: TransformPipeline<AtlasExportPipelineData, AtlasData> = {
   transform: exportAtlasData,
 };
 
+/**
+ * Pipeline that serializes atlas export data.
+ */
 export const ATLAS_SERIALIZATION_PIPELINE: TransformPipeline<AtlasData, SerializedAtlasData> = {
   transform: serializeAtlasData,
 };
 
+/**
+ * Pipeline that applies UI edits to atlas layers.
+ */
 export const ATLAS_UPDATE_PIPELINE: UpdatePipeline<PluginAtlasData> = {
   ensureLayer: ensureAtlasLayer,
   extractOriginalData: extractAtlasOriginalData,
@@ -28,18 +37,18 @@ export const ATLAS_UPDATE_PIPELINE: UpdatePipeline<PluginAtlasData> = {
 };
 
 /**
- * Determines whether the atlas is a static atlas.
- * @param layer - The atlas to check.
- * @returns True if the atlas is a static atlas, otherwise false.
+ * Checks whether an atlas is a document atlas.
+ * @param layer - Atlas to check.
+ * @returns Whether the atlas is a static atlas.
  */
 export function isAtlasStatic(layer: AtlasLayer): layer is ComponentSetNode {
   return !isAtlasDynamic(layer);
 }
 
 /**
- * Determines whether the atlas is a dynamic atlas.
- * @param layer - The atlas to check.
- * @returns True if the atlas is a dynamic atlas, otherwise false.
+ * Checks whether an atlas is generated at export time.
+ * @param layer - Atlas to check.
+ * @returns Whether the atlas is a dynamic atlas.
  */
 export function isAtlasDynamic(layer: AtlasLayer): layer is DynamicAtlas {
   return "name" in layer && "images" in layer && Array.isArray(layer.images);
@@ -47,13 +56,18 @@ export function isAtlasDynamic(layer: AtlasLayer): layer is DynamicAtlas {
 
 /**
  * Counts the sprites of the atlas.
- * @param atlas - The atlas to count sprites for.
- * @returns The number of sprites in the atlas.
+ * @param atlas - Atlas to count sprites for.
+ * @returns Number of sprites in the atlas.
  */
 export function countAtlasSprites(atlas: AtlasLayer): number {
   return isAtlasStatic(atlas) ? atlas.children.length : atlas.images.length;
 }
 
+/**
+ * Reads atlas data from a layer, filling in defaults.
+ * @param layer - Atlas layer.
+ * @returns Atlas data.
+ */
 export function getAtlasPluginData(layer: ComponentSetNode): PluginAtlasData {
   const pluginData = getPluginData(layer, "defoldAtlas");
   const id = pluginData?.id || layer.id;
@@ -65,9 +79,9 @@ export function getAtlasPluginData(layer: ComponentSetNode): PluginAtlasData {
 }
 
 /**
- * Resolves the name of the atlas.
- * @param atlas - The atlas to resolve the name for.
- * @returns The resolved name of the atlas.
+ * Gets an atlas name.
+ * @param atlas - Atlas to resolve the name for.
+ * @returns Atlas name.
  */
 export function resolveAtlasName(atlas: AtlasLayer) {
   if (isAtlasDynamic(atlas)) {
@@ -84,9 +98,9 @@ export function resolveAtlasName(atlas: AtlasLayer) {
 }
 
 /**
- * Determines whether the atlas is excluded from export by its own settings.
- * @param atlas - The atlas to check.
- * @returns True if the atlas is excluded from export, otherwise false.
+ * Checks whether an atlas is excluded by its own settings.
+ * @param atlas - Atlas to check.
+ * @returns Whether the atlas is excluded from export.
  */
 function isAtlasExcludedFromExport(atlas: ComponentSetNode): boolean {
   const atlasData = getPluginData(atlas, "defoldAtlas");
@@ -94,9 +108,9 @@ function isAtlasExcludedFromExport(atlas: ComponentSetNode): boolean {
 }
 
 /**
- * Finds the atlases of a combined (jumbo) atlas section that are exported, leaving out atlases excluded from export.
- * @param section - The section combining its atlases into one atlas.
- * @returns The atlases whose sprites are packed into the combined atlas.
+ * Finds the exported atlases of a combined (jumbo) atlas section.
+ * @param section - Jumbo atlas section.
+ * @returns Atlases packed into the combined atlas.
  */
 function findExportedSectionAtlases(section: SectionNode): ComponentSetNode[] {
   const sectionAtlases = section.children.filter((child): child is ComponentSetNode => isFigmaSceneNode(child) && isLayerAtlas(child));
@@ -104,9 +118,9 @@ function findExportedSectionAtlases(section: SectionNode): ComponentSetNode[] {
 }
 
 /**
- * Finds atlases based on their Ids.
- * @param textureAtlasesData - The texture atlases data.
- * @returns The found atlases.
+ * Finds atlas layers referenced by texture data.
+ * @param textureAtlasesData - Texture data.
+ * @returns Atlases.
  */
 export async function findAtlases(textureAtlasesData: (FigmaNodeId | TextureDynamicAtlasSpritesData)[]): Promise<AtlasLayer[]> {
   const atlases = [];
@@ -142,18 +156,19 @@ export async function findAtlases(textureAtlasesData: (FigmaNodeId | TextureDyna
 }
 
 /**
- * Reduces atlas ids from texture data.
- * @param textures - The texture data.
- * @returns The reduced atlas ids.
+ * Collects atlas ids from texture data.
+ * @param textures - Texture data.
+ * @returns Atlas ids.
  */
 export function reduceAtlasIdsFromResources(textures: TextureResourceData) {
   return Object.values(textures).reduce(atlasIdReducer, [] as (FigmaNodeId | TextureDynamicAtlasSpritesData)[]);
 }
 
 /**
- * Reducer function that collects atlas ids from texture data.
- * @param textures - The cumulative atlas ids.
- * @returns The updated cumulative atlas ids.
+ * Adds a texture's atlas id to the list.
+ * @param textures - Collected atlas ids.
+ * @param texture - Texture entry.
+ * @returns Collected atlas ids.
  */
 function atlasIdReducer(textures: (FigmaNodeId | TextureDynamicAtlasSpritesData)[], texture: TextureAtlasData) {
   if ("id" in texture && !texture.ignore) {
@@ -166,9 +181,9 @@ function atlasIdReducer(textures: (FigmaNodeId | TextureDynamicAtlasSpritesData)
 }
 
 /**
- * Creates the atlas component from a set of sprites.
- * @param sprites - The sprites to create the atlas from.
- * @returns The created atlas Figma layer.
+ * Creates an atlas component set from sprites.
+ * @param sprites - Sprites to create the atlas from.
+ * @returns Atlas layer.
  */
 export function createAtlasLayer(sprites: ComponentNode[]) {
   const atlas = figma.combineAsVariants(sprites, figma.currentPage);
@@ -180,8 +195,8 @@ export function createAtlasLayer(sprites: ComponentNode[]) {
 }
 
 /**
- * Creates atlas plugin data for the atlas.
- * @param layer - The atlas to create and bind the plugin data to.
+ * Stores default atlas data on a layer.
+ * @param layer - Atlas layer.
  */
 function createAtlasData(layer: ComponentSetNode) {
   const data = {
@@ -193,8 +208,8 @@ function createAtlasData(layer: ComponentSetNode) {
 }
 
 /**
- * Attempts to restore atlas data for the atlas.
- * @param layer - The atlas to restore the data for.
+ * Restores atlas data on a layer, if possible.
+ * @param layer - Atlas to restore the data for.
  */
 export function tryRestoreAtlasLayer(layer: SceneNode) {
   if (isFigmaComponentSet(layer)) {
@@ -203,16 +218,16 @@ export function tryRestoreAtlasLayer(layer: SceneNode) {
 }
 
 /**
- * Removes the atlas plugin data from the atlas.
- * @param layer - The atlas to remove the plugin data from.
+ * Removes atlas data from a layer.
+ * @param layer - Atlas to remove the plugin data from.
  */
 export function removeAtlas(layer: DataLayer) {
   removePluginData(layer, "defoldAtlas");
 }
 
 /**
- * Applies styling to the atlas layer.
- * @param atlas - The atlas to style.
+ * Styles an atlas layer.
+ * @param atlas - Atlas to style.
  */
 async function styleAtlas(atlas: ComponentSetNode) {
   atlas.clipsContent = false;
@@ -220,8 +235,8 @@ async function styleAtlas(atlas: ComponentSetNode) {
 }
 
 /**
- * Creates a checkered pattern background for the atlas.
- * @param atlas - The atlas to create the background for.
+ * Adds a checkered background to an atlas.
+ * @param atlas - Atlas to create the background for.
  */
 async function createAtlasBackground(atlas: ComponentSetNode) {
   const frame = figma.createFrame();
@@ -246,8 +261,8 @@ async function createAtlasBackground(atlas: ComponentSetNode) {
 }
 
 /**
- * Fixes the atlas component.
- * @param layer - The atlas to fix.
+ * Fixes an atlas and its sprites.
+ * @param layer - Atlas to fix.
  */
 export function fixAtlas(layer: ComponentSetNode) {
   styleAtlas(layer);
@@ -256,14 +271,18 @@ export function fixAtlas(layer: ComponentSetNode) {
 }
 
 /**
- * Fits the atlas to its render bounds.
- * @param atlas - The atlas to fit.
+ * Fits an atlas to its sprites.
+ * @param atlas - Atlas to fit.
  */
 export function fitAtlas(atlas: ComponentSetNode) {
   fitAtlasBounds(atlas);
   fitAtlasSprites(atlas);
 }
 
+/**
+ * Grows an atlas to cover its render bounds.
+ * @param atlas - Atlas to resize.
+ */
 function fitAtlasBounds(atlas: ComponentSetNode) {
   const bounds = atlas.absoluteRenderBounds;
   if (bounds !== null) {
@@ -275,6 +294,10 @@ function fitAtlasBounds(atlas: ComponentSetNode) {
   }
 }
 
+/**
+ * Moves sprites so none sit inside the atlas padding.
+ * @param atlas - Atlas to adjust.
+ */
 function fitAtlasSprites(atlas: ComponentSetNode) {
   let closestX = Infinity;
   let closestY = Infinity;
@@ -297,6 +320,11 @@ function fitAtlasSprites(atlas: ComponentSetNode) {
   }
 }
 
+/**
+ * Duplicates an atlas beside the original.
+ * @param atlas - Atlas to copy.
+ * @returns Copy.
+ */
 export function copyAtlas(atlas: ComponentSetNode) {
   const atlasCopy = atlas.clone();
   const { parent } = atlas;
@@ -310,18 +338,18 @@ export function copyAtlas(atlas: ComponentSetNode) {
 }
 
 /**
- * Creates the sprites from a set of Figma layers.
- * @param layers - The Figma layers to create the sprites from.
- * @returns The created sprite components.
+ * Creates sprite components from layers.
+ * @param layers - Layers to create the sprites from.
+ * @returns Sprites.
  */
 export function createSpriteLayers(layers: SceneNode[]) {
   return layers.map(createSpriteLayer);
 }
 
 /**
- * Creates the sprite component from the Figma layer.
- * @param layer - The Figma layer to create the sprite from.
- * @returns The created sprite component.
+ * Creates a sprite component from a layer.
+ * @param layer - Layer to create the sprite from.
+ * @returns Sprite.
  */
 export function createSpriteLayer(layer: SceneNode) {
   const trimData = layer.getPluginData("defoldSlice9Trim");
@@ -337,9 +365,9 @@ export function createSpriteLayer(layer: SceneNode) {
 }
 
 /**
- * Appends the sprites to the atlas.
- * @param atlas - The atlas to append the sprites to.
- * @param sprites - The sprites to append.
+ * Adds sprites to an atlas.
+ * @param atlas - Atlas to append the sprites to.
+ * @param sprites - Sprites to append.
  */
 export function appendSprites(atlas: ComponentSetNode, sprites: ComponentNode[]) {
   let nextSpritePositionX = 0;
@@ -351,10 +379,10 @@ export function appendSprites(atlas: ComponentSetNode, sprites: ComponentNode[])
 }
 
 /**
- * Appends a sprite component to an atlas component.
- * @param atlas - The atlas component to append the sprite component to.
- * @param sprite - Figma layer to append as a sprite component.
- * @param positionX - The x position to append the sprite component at.
+ * Adds a sprite to an atlas at a position.
+ * @param atlas - Atlas.
+ * @param sprite - Sprite to add.
+ * @param positionX - X position.
  */
 function appendSprite(atlas: ComponentSetNode, sprite: ComponentNode, positionX: number) {
   atlas.appendChild(sprite);
@@ -363,9 +391,9 @@ function appendSprite(atlas: ComponentSetNode, sprite: ComponentNode, positionX:
 }
 
 /**
- * Determines whether the Figma layer can be extracted as a sprite.
- * @param layer - The Figma layer to check.
- * @returns True if the Figma layer can be extracted as a sprite, otherwise false.
+ * Checks whether a layer can be exported as a sprite image.
+ * @param layer - Layer to check.
+ * @returns Whether the layer can be extracted as a sprite.
  */
 export async function canExtractSprite(layer: InstanceNode) {
   const mainComponent = await findMainFigmaComponent(layer);
@@ -377,9 +405,9 @@ export async function canExtractSprite(layer: InstanceNode) {
 }
 
 /**
- * Extracts the sprite from the Figma layer.
- * @param layer - The Figma layer to extract the sprite from.
- * @returns The extracted sprite image.
+ * Exports a layer as a sprite image.
+ * @param layer - Layer to extract the sprite from.
+ * @returns Image.
  */
 export async function extractSprite(layer: InstanceNode) {
   const { visible } = layer;
@@ -390,8 +418,8 @@ export async function extractSprite(layer: InstanceNode) {
 }
 
 /**
- * Packs the atlas sprites as tightly as possible and fits the atlas to them.
- * @param atlas - The atlas to pack.
+ * Packs sprites tightly and fits the atlas.
+ * @param atlas - Atlas to pack.
  */
 export function packSpritesBySize(atlas: ComponentSetNode) {
   const items = atlas.children.map(convertSpriteToPackingItem);
@@ -400,9 +428,8 @@ export function packSpritesBySize(atlas: ComponentSetNode) {
 }
 
 /**
- * Packs the atlas sprites in rows in alphabetical order, keeping the current atlas width, and fits the atlas to them.
- * The sprites are put in the same order in the layers panel.
- * @param atlas - The atlas to pack.
+ * Packs sprites in name order, keeping the atlas width.
+ * @param atlas - Atlas to pack.
  */
 export function packSpritesAlphabetically(atlas: ComponentSetNode) {
   const sprites = [...atlas.children].sort(layerSorterByName);
@@ -413,9 +440,9 @@ export function packSpritesAlphabetically(atlas: ComponentSetNode) {
 }
 
 /**
- * Resolves the packing options for the atlas of the given outer width.
- * @param atlasWidth - The outer width of the atlas, including its margins.
- * @returns The packing options.
+ * Gets packing options for an atlas width.
+ * @param atlasWidth - Atlas width, margins included.
+ * @returns Packing options.
  */
 function resolvePackingOptions(atlasWidth: number): PackingOptions {
   return {
@@ -425,9 +452,9 @@ function resolvePackingOptions(atlasWidth: number): PackingOptions {
 }
 
 /**
- * Converts the sprite into a packing item.
- * @param sprite - The sprite to convert.
- * @returns The packing item with the sprite's id and whole-pixel size.
+ * Converts a sprite to a packing item.
+ * @param sprite - Sprite to convert.
+ * @returns Packing item.
  */
 function convertSpriteToPackingItem(sprite: SceneNode): PackingItem {
   const { id, width, height } = sprite;
@@ -435,9 +462,9 @@ function convertSpriteToPackingItem(sprite: SceneNode): PackingItem {
 }
 
 /**
- * Moves the sprites to their packed positions (offset by the atlas margin) and resizes the atlas to fit them.
- * @param atlas - The atlas to apply the layout to.
- * @param layout - The packed layout.
+ * Moves sprites to their packed positions and resizes the atlas.
+ * @param atlas - Atlas to apply the layout to.
+ * @param layout - Packed layout.
  */
 function applyPackingLayout(atlas: ComponentSetNode, layout: PackingLayout) {
   const margin = config.atlasPadding;
@@ -453,16 +480,16 @@ function applyPackingLayout(atlas: ComponentSetNode, layout: PackingLayout) {
 }
 
 /**
- * Fixes the sprites within the atlas.
- * @param layer - The atlas to fix the sprites within.
+ * Fixes the sprites of an atlas.
+ * @param layer - Atlas.
  */
 function fixSprites(layer: ComponentSetNode) {
   layer.children.forEach(tryFixSprite);
 }
 
 /**
- * Attempts to fix the sprite.
- * @param layer - The Figma layer to fix.
+ * Fixes a layer if it is a sprite.
+ * @param layer - Layer to fix.
  */
 function tryFixSprite(layer: SceneNode) {
   if (isFigmaComponent(layer)) {
@@ -471,8 +498,8 @@ function tryFixSprite(layer: SceneNode) {
 }
 
 /**
- * Fixes the sprite.
- * @param sprite - The sprite to fix.
+ * Fixes a sprite's name, lock and size.
+ * @param sprite - Sprite to fix.
  */
 export function fixSprite(sprite: ComponentNode) {
   fixSpriteName(sprite);
@@ -484,8 +511,8 @@ export function fixSprite(sprite: ComponentNode) {
 }
 
 /**
- * Fixes the name of the sprite.
- * @param sprite - The sprite to fix the name for.
+ * Normalizes a sprite name.
+ * @param sprite - Sprite to fix the name for.
  */
 function fixSpriteName(sprite: ComponentNode) {
   const [, name] = sprite.name.split("=");
@@ -495,16 +522,16 @@ function fixSpriteName(sprite: ComponentNode) {
 }
 
 /**
- * Locks the sprite.
- * @param sprite - The sprite to lock.
+ * Locks a sprite's children.
+ * @param sprite - Sprite to lock.
  */
 function lockSprite(sprite: ComponentNode) {
   sprite.children.forEach(lockFigmaLayer);
 }
 
 /**
- * Fits the sprite to its render bounds.
- * @param sprite - The sprite to fit.
+ * Fits a sprite to its render bounds.
+ * @param sprite - Sprite to fit.
  */
 function fitSprite(sprite: ComponentNode) {
   const renderBounds = sprite.absoluteRenderBounds;

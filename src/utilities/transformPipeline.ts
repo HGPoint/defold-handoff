@@ -20,9 +20,9 @@ export async function runTransformPipelines<TData, TTransformedData>(pipeline: T
 
 /**
  * Runs a pipeline for transforming data.
- * @param pipeline - The transform pipeline to execute.
- * @param data - The data to transform.
- * @returns The result of the transform pipeline.
+ * @param pipeline - Transform pipeline to execute.
+ * @param data - Data to transform.
+ * @returns Result of the transform pipeline.
  */
 export async function runTransformPipeline<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TData) {
   const [ pipelineLayer, resources ] = await runPreparationPipelineSteps(pipeline, data);
@@ -33,9 +33,9 @@ export async function runTransformPipeline<TData, TTransformedData>(pipeline: Tr
 
 /**
  * Runs the preparation steps of the transform pipeline.
- * @param pipeline - The transform pipeline to execute.
- * @param data - The data to transform.
- * @returns The preprocessed data and resources.
+ * @param pipeline - Transform pipeline to execute.
+ * @param data - Data to transform.
+ * @returns Preprocessed data and resources.
  */
 async function runPreparationPipelineSteps<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TData): Promise < [Awaited<TData>, PipelineResources | undefined] > {
   const preprocessing = await runPreprocessingPipelineStep(pipeline, data);
@@ -45,9 +45,9 @@ async function runPreparationPipelineSteps<TData, TTransformedData>(pipeline: Tr
 
 /**
  * Runs the preprocessing step of the transform pipeline.
- * @param pipeline - The transform pipeline to execute.
- * @param data - The data to transform.
- * @returns The preprocessed data.
+ * @param pipeline - Transform pipeline to execute.
+ * @param data - Data to transform.
+ * @returns Preprocessed data.
  */
 async function runPreprocessingPipelineStep<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TData) {
   if (pipeline.beforeTransform) {
@@ -59,9 +59,9 @@ async function runPreprocessingPipelineStep<TData, TTransformedData>(pipeline: T
 
 /**
  * Runs the resources extraction step of the transform pipeline.
- * @param pipeline - The transform pipeline to execute.
- * @param data - The data to transform.
- * @returns The resources extracted from the data.
+ * @param pipeline - Transform pipeline to execute.
+ * @param data - Data to transform.
+ * @returns Resources extracted from the data.
  */
 async function runResourcesPipelineStep<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TData) {
   if (pipeline.extractResources) {
@@ -72,10 +72,10 @@ async function runResourcesPipelineStep<TData, TTransformedData>(pipeline: Trans
 
 /**
  * Runs the transformation steps of the transform pipeline.
- * @param pipeline - The transform pipeline to execute.
- * @param data - The data to transform.
- * @param resources - The resources to use during transformation.
- * @returns The transformed data.
+ * @param pipeline - Transform pipeline to execute.
+ * @param data - Data to transform.
+ * @param resources - Resources to use during transformation.
+ * @returns Transformed data.
  */
 async function runTransformPipelineSteps<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TData, resources?: PipelineResources) {
   const transformedData = await pipeline.transform(data, resources);
@@ -84,9 +84,9 @@ async function runTransformPipelineSteps<TData, TTransformedData>(pipeline: Tran
 
 /**
  * Runs the post-processing steps of the transform pipeline.
- * @param pipeline - The transform pipeline to execute.
- * @param data - The data to transform.
- * @returns The post-processed data.
+ * @param pipeline - Transform pipeline to execute.
+ * @param data - Data to transform.
+ * @returns Post-processed data.
  */
 async function runPostProcessingPipelineSteps<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TTransformedData) {
   if (pipeline.afterTransform) {

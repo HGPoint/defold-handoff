@@ -1,5 +1,5 @@
 /**
- * Handles 2D affine transformations of Figma layers and their conversion into Defold-like transformations.
+ * 2D affine transforms of Figma layers and their Defold equivalents.
  * @packageDocumentation
  */
 
@@ -13,7 +13,7 @@ const TRANSFORM_EPSILON = 1e-6;
 
 /**
  * Creates an identity transform matrix.
- * @returns The identity transform matrix.
+ * @returns Identity transform matrix.
  */
 export function createIdentityTransform(): TransformMatrix {
   return [
@@ -23,10 +23,10 @@ export function createIdentityTransform(): TransformMatrix {
 }
 
 /**
- * Multiplies two transform matrices. The resulting transform applies the right transform first, then the left one.
- * @param left - The outer transform.
- * @param right - The inner transform.
- * @returns The combined transform.
+ * Multiplies two transform matrices.
+ * @param left - Outer transform.
+ * @param right - Inner transform.
+ * @returns Combined transform.
  */
 export function multiplyTransforms(left: TransformMatrix, right: TransformMatrix): TransformMatrix {
   const [ [ leftA, leftC, leftTranslationX ], [ leftB, leftD, leftTranslationY ] ] = left;
@@ -47,8 +47,8 @@ export function multiplyTransforms(left: TransformMatrix, right: TransformMatrix
 
 /**
  * Calculates the determinant of the linear part of the transform.
- * @param transform - The transform to calculate the determinant for.
- * @returns The determinant of the transform.
+ * @param transform - Transform to calculate the determinant for.
+ * @returns Determinant of the transform.
  */
 export function calculateTransformDeterminant(transform: TransformMatrix): number {
   const [ [ a, c ], [ b, d ] ] = transform;
@@ -56,9 +56,9 @@ export function calculateTransformDeterminant(transform: TransformMatrix): numbe
 }
 
 /**
- * Inverts the transform matrix. Degenerate transforms are inverted into the identity transform.
- * @param transform - The transform to invert.
- * @returns The inverted transform.
+ * Inverts the transform matrix.
+ * @param transform - Transform to invert.
+ * @returns Inverted transform.
  */
 export function invertTransform(transform: TransformMatrix): TransformMatrix {
   const determinant = calculateTransformDeterminant(transform);
@@ -78,9 +78,9 @@ export function invertTransform(transform: TransformMatrix): TransformMatrix {
 
 /**
  * Calculates the transform of the child expressed in the local space of the parent.
- * @param parentAbsoluteTransform - The absolute transform of the parent.
- * @param childAbsoluteTransform - The absolute transform of the child.
- * @returns The transform of the child relative to the parent.
+ * @param parentAbsoluteTransform - Absolute transform of the parent.
+ * @param childAbsoluteTransform - Absolute transform of the child.
+ * @returns Transform of the child relative to the parent.
  */
 export function calculateRelativeTransform(parentAbsoluteTransform: TransformMatrix, childAbsoluteTransform: TransformMatrix): TransformMatrix {
   const inverseParentTransform = invertTransform(parentAbsoluteTransform);
@@ -89,9 +89,9 @@ export function calculateRelativeTransform(parentAbsoluteTransform: TransformMat
 
 /**
  * Applies the transform to the point.
- * @param transform - The transform to apply.
- * @param point - The point to transform. Only x and y components are used.
- * @returns The transformed point.
+ * @param transform - Transform to apply.
+ * @param point - Point to transform.
+ * @returns Transformed point.
  */
 export function transformPoint(transform: TransformMatrix, point: Vector4): Vector4 {
   const [ [ a, c, translationX ], [ b, d, translationY ] ] = transform;
@@ -102,9 +102,9 @@ export function transformPoint(transform: TransformMatrix, point: Vector4): Vect
 
 /**
  * Calculates the center of a rectangle of the given size placed by the transform.
- * @param transform - The transform of the rectangle.
- * @param size - The size of the rectangle.
- * @returns The center of the rectangle in the space of the transform.
+ * @param transform - Transform of the rectangle.
+ * @param size - Size of the rectangle.
+ * @returns Center of the rectangle in the space of the transform.
  */
 export function calculateTransformedCenter(transform: TransformMatrix, size: Vector4): Vector4 {
   const localCenter = vector4(size.x / 2, size.y / 2, 0, 0);
@@ -113,8 +113,8 @@ export function calculateTransformedCenter(transform: TransformMatrix, size: Vec
 
 /**
  * Normalizes the angle into the (-180, 180] degrees range.
- * @param degrees - The angle to normalize.
- * @returns The normalized angle.
+ * @param degrees - Angle to normalize.
+ * @returns Normalized angle.
  */
 export function normalizeDegrees(degrees: number): number {
   const wrappedDegrees = ((degrees % 360) + 360) % 360;
@@ -124,9 +124,9 @@ export function normalizeDegrees(degrees: number): number {
 
 /**
  * Calculates the rotation of the transform's x-axis in degrees.
- * @param xAxisX - The x component of the transformed x-axis.
- * @param xAxisY - The y component of the transformed x-axis (y-down).
- * @returns The rotation in degrees, counterclockwise.
+ * @param xAxisX - X component of the transformed x-axis.
+ * @param xAxisY - Y component of the transformed x-axis (y-down).
+ * @returns Rotation in degrees, counterclockwise.
  */
 function calculateAxisRotation(xAxisX: number, xAxisY: number): number {
   const radians = Math.atan2(-xAxisY, xAxisX);
@@ -134,11 +134,9 @@ function calculateAxisRotation(xAxisX: number, xAxisY: number): number {
 }
 
 /**
- * Decomposes the transform into rotation and flip-scale, so that the linear part equals `rotation * scale`.
- * When the transform is mirrored, the flip is put on the axis that results in the smallest rotation,
- * so that horizontally flipped layers get a negative x scale and vertically flipped layers get a negative y scale.
- * @param transform - The transform to decompose.
- * @returns The rotation in degrees and the scale, which components are either 1 or -1.
+ * Splits a transform into rotation and flip scale.
+ * @param transform - Transform to decompose.
+ * @returns Rotation in degrees and scale.
  */
 export function decomposeTransform(transform: TransformMatrix): TransformDecomposition {
   const [ [ a ], [ b ] ] = transform;
@@ -156,11 +154,10 @@ export function decomposeTransform(transform: TransformMatrix): TransformDecompo
 }
 
 /**
- * Converts the point in the parent's local Figma space (y-down, origin at the top-left corner)
- * into the position relative to the parent's center in Defold space (y-up).
- * @param point - The point in the parent's local Figma space.
- * @param parentSize - The size of the parent.
- * @returns The position relative to the parent's center.
+ * Converts a Figma point to a Defold position from the parent center.
+ * @param point - Point in the parent's local Figma space.
+ * @param parentSize - Size of the parent.
+ * @returns Position relative to the parent's center.
  */
 export function convertFigmaPointToCenteredPosition(point: Vector4, parentSize: Vector4): Vector4 {
   const x = point.x - parentSize.x / 2;
@@ -169,10 +166,10 @@ export function convertFigmaPointToCenteredPosition(point: Vector4, parentSize: 
 }
 
 /**
- * Calculates the offset of the pivot point from the center of the rectangle in Defold space (y-up).
- * @param pivot - The pivot point.
- * @param size - The size of the rectangle.
- * @returns The offset of the pivot point from the center.
+ * Calculates a pivot's offset from the center in Defold space.
+ * @param pivot - Pivot point.
+ * @param size - Size of the rectangle.
+ * @returns Offset of the pivot point from the center.
  */
 export function calculatePivotOffset(pivot: Pivot, size: Vector4): Vector4 {
   const halfWidth = size.x / 2;
@@ -183,10 +180,10 @@ export function calculatePivotOffset(pivot: Pivot, size: Vector4): Vector4 {
 }
 
 /**
- * Calculates where the pivot point lies inside a Figma layer: in the layer's own space, y-down, from its top-left corner.
- * @param pivot - The pivot point.
- * @param size - The size of the layer.
- * @returns The pivot point in the layer's space.
+ * Calculates a pivot's point in a layer's own space, from its top-left.
+ * @param pivot - Pivot point.
+ * @param size - Size of the layer.
+ * @returns Pivot point in the layer's space.
  */
 export function calculateFigmaPivotPoint(pivot: Pivot, size: Vector4): Vector4 {
   const pivotOffset = calculatePivotOffset(pivot, size);
@@ -196,13 +193,12 @@ export function calculateFigmaPivotPoint(pivot: Pivot, size: Vector4): Vector4 {
 }
 
 /**
- * Calculates how far a layer has to move after it is rescaled around its top-left corner (Figma's rescale) for its pivot point to stay in place.
- * The rescale keeps the layer's transform (position, rotation, flips) and multiplies its size, so only the pivot's place inside the layer changes.
- * @param transform - The layer's transform in its parent's space.
- * @param size - The layer's size before the rescale.
- * @param pivot - The pivot point to keep in place.
- * @param scaleRatio - The rescale ratio.
- * @returns The move to apply to the layer's position, in its parent's space.
+ * Calculates how far a layer moves after Figma's rescale so its pivot stays put.
+ * @param transform - Layer's transform in its parent's space.
+ * @param size - Layer's size before the rescale.
+ * @param pivot - Pivot point to keep in place.
+ * @param scaleRatio - Rescale ratio.
+ * @returns Move to apply to the layer's position, in its parent's space.
  */
 export function calculatePivotPreservingShift(transform: TransformMatrix, size: Vector4, pivot: Pivot, scaleRatio: number): Vector4 {
   const scaledSize = vector4(size.x * scaleRatio, size.y * scaleRatio, 0, 0);
@@ -217,9 +213,9 @@ export function calculatePivotPreservingShift(transform: TransformMatrix, size: 
 
 /**
  * Rotates the vector counterclockwise in Defold space (y-up).
- * @param vector - The vector to rotate. Only x and y components are used.
- * @param degrees - The rotation in degrees.
- * @returns The rotated vector.
+ * @param vector - Vector to rotate.
+ * @param degrees - Rotation in degrees.
+ * @returns Rotated vector.
  */
 export function rotateVector(vector: Vector4, degrees: number): Vector4 {
   const radians = degrees * Math.PI / 180;
@@ -231,12 +227,11 @@ export function rotateVector(vector: Vector4, degrees: number): Vector4 {
 }
 
 /**
- * Applies the node's local scale and rotation to the vector expressed in the node's local space,
- * resulting in the vector expressed in the parent's space.
- * @param vector - The vector in the node's local space.
- * @param rotation - The node's rotation in degrees.
- * @param scale - The node's scale.
- * @returns The vector in the parent's space.
+ * Converts a vector from a node's local space to its parent's.
+ * @param vector - Vector in the node's local space.
+ * @param rotation - Node's rotation in degrees.
+ * @param scale - Node's scale.
+ * @returns Vector in the parent's space.
  */
 export function applyRotationAndScale(vector: Vector4, rotation: number, scale: Vector4): Vector4 {
   const scaledVector = vector4(vector.x * scale.x, vector.y * scale.y, 0, 0);

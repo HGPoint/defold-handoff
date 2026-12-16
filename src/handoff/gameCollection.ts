@@ -1,5 +1,5 @@
 /**
- * Provides endpoints for managing game object-related features, including editing, updating, and exporting game objects.
+ * Game object endpoints: editing, fixing and exporting game collections.
  * @packageDocumentation
  */
 
@@ -10,9 +10,9 @@ import { runTransformPipeline, runTransformPipelines } from "utilities/transform
 import { runUpdatePipeline } from "utilities/updatePipeline";
 
 /**
- * Exports serialized game collection data from an array of game object layers.
- * @param layers - The game objects to export.
- * @returns An array of serialized game collection data.
+ * Exports game object layers as game collections.
+ * @param layers - Game objects to export.
+ * @returns Serialized game collections.
  */
 export async function exportGameCollections(layers: ExportableLayer[]): Promise<SerializedGameCollectionData[]> {
   const exportGameCollectionData = await runTransformPipelines(GAME_COLLECTION_EXPORT_PIPELINE, layers);
@@ -21,9 +21,9 @@ export async function exportGameCollections(layers: ExportableLayer[]): Promise<
 }
 
 /**
- * Exports serialized game collection data from a game object layer.
- * @param layer - The game object to export.
- * @returns Serialized game collection data.
+ * Exports a game object layer as a game collection.
+ * @param layer - Game object to export.
+ * @returns Serialized game collection.
  */
 export async function copyGameCollection(layer: ExportableLayer): Promise<SerializedGameCollectionData> {
   const exportGameCollectionData = await runTransformPipeline(GAME_COLLECTION_EXPORT_PIPELINE, layer);
@@ -32,10 +32,10 @@ export async function copyGameCollection(layer: ExportableLayer): Promise<Serial
 }
 
 /**
- * Updates the data bound to a game object layer.
- * @param layer - The game object to update.
- * @param update - The update data to apply.
- * @returns True if the update was successful, false otherwise.
+ * Applies UI edits to a game object.
+ * @param layer - Game object to update.
+ * @param update - Edited data.
+ * @returns Whether the update succeeded.
  */
 export async function updateGameObject(layer: DataLayer, update: PluginGameObjectData): Promise<boolean> {
   const result = await runUpdatePipeline(GAME_OBJECT_UPDATE_PIPELINE, layer, update);
@@ -43,16 +43,16 @@ export async function updateGameObject(layer: DataLayer, update: PluginGameObjec
 }
 
 /**
- * Destroys an array of game objects, by removing bound game object data from the Figma layers.
- * @param layers - The game objects to destroy.
+ * Removes game object data from layers.
+ * @param layers - Game objects to unmark.
  */
 export function removeGameObjects(layers: SceneNode[]): void {
   layers.forEach(tryRemoveGameObject);
 }
 
 /**
- * Attempts to destroy a game object, by removing bound game object data from the Figma layer.
- * @param layer - The game object to destroy.
+ * Removes game object data from a layer, if it has any.
+ * @param layer - Game object to unmark.
  */
 function tryRemoveGameObject(layer: SceneNode): void {
   if (isLayerData(layer)) {
@@ -61,8 +61,8 @@ function tryRemoveGameObject(layer: SceneNode): void {
 }
 
 /**
- * Destroys a game object, by removing bound game object data from the Figma layer.
- * @param layer - The game object to destroy.
+ * Removes game object data from a layer.
+ * @param layer - Game object to unmark.
  */
 export function removeGameObject(layer: DataLayer): void {
   removePluginData(layer, "defoldGameObject");
@@ -70,8 +70,8 @@ export function removeGameObject(layer: DataLayer): void {
 }
 
 /**
- * Infers game object data from an array of Figma layers.
- * @param layers - The Figma layers to infer data for.
+ * Infers game object data for layers.
+ * @param layers - Layers to fix.
  */
 export function fixGameObjects(layers: SceneNode[]): void {
   inferGameObjects(layers, true, true);

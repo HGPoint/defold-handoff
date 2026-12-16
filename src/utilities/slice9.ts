@@ -1,6 +1,6 @@
 /**
- * Handles operations with selection in Figma.
- * @module ScalePlaceholderUtils
+ * Slice 9 layers and their placeholders.
+ * @packageDocumentation
  */
 
 import { updateGameObject } from "handoff/gameCollection";
@@ -14,6 +14,11 @@ import { inferSizeMode } from "utilities/inference";
 import { areVectorsEqual, isZeroVector, vector4 } from "utilities/math";
 import { areScalesEqual, measureSlice9Scale, reconcileSlice9, scaleSlice9 } from "utilities/slice9Scale";
 
+/**
+ * Gets the slice 9 layer for a placeholder, or the layer itself.
+ * @param layer - Layer or placeholder.
+ * @returns Original layer.
+ */
 export function ensureOriginalLayer(layer: BaseNode): BaseNode {
   if (isSlice9PlaceholderLayer(layer)) {
     const slice9Layer = findSlice9Layer(layer);
@@ -24,6 +29,11 @@ export function ensureOriginalLayer(layer: BaseNode): BaseNode {
   return layer;
 }
 
+/**
+ * Gets the placeholder for a slice 9 layer, or the layer itself.
+ * @param layer - Layer.
+ * @returns Layer to act on.
+ */
 export function ensureActionableLayer(layer: BaseNode): BaseNode {
   if (isFigmaBox(layer) && isSlice9Layer(layer)) {
     const slice9PlaceholderLayer = findSlice9PlaceholderLayer(layer);
@@ -35,14 +45,19 @@ export function ensureActionableLayer(layer: BaseNode): BaseNode {
 }
 
 /**
- * Determines whether a Figma layer is a slice9 layer.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 layer, false otherwise.
+ * Checks whether a layer is a slice9 layer.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 layer.
  */
 export function isSlice9Layer(layer: SceneNode): layer is InstanceNode {
   return isFigmaComponentInstance(layer) && !!getPluginData(layer, "defoldSlice9");
 }
 
+/**
+ * Checks whether a slice 9 layer is hidden behind a visible placeholder.
+ * @param layer - Layer.
+ * @returns Whether it is in use.
+ */
 export function isUsedSlice9Layer(layer: SceneNode): layer is InstanceNode {
   if (isSlice9Layer(layer)) {
     const placeholder = findSlice9PlaceholderLayer(layer);
@@ -54,94 +69,99 @@ export function isUsedSlice9Layer(layer: SceneNode): layer is InstanceNode {
 }
 
 /**
- * Determines whether a Figma layer is a slice9 placeholder frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 placeholder frame, false otherwise.
+ * Checks whether a layer is a slice9 placeholder frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 placeholder frame.
  */
 export function isSlice9PlaceholderLayer(layer: BaseNode): layer is FrameNode {
   return layer.name.endsWith("-slice9Placeholder");
 }
 
+/**
+ * Checks whether a layer is named like a slice 9 placeholder.
+ * @param layer - Layer.
+ * @returns Whether the name matches.
+ */
 export function maybeSlice9PlaceholderLayer(layer: BaseNode) {
   return layer.name.endsWith("-slice9Placeholder");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service frame, false otherwise.
+ * Checks whether a layer is a slice9 service frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service frame.
  */
 export function isSlice9ServiceLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.startsWith("slice9Frame-");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service left top frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service left top layer, false otherwise.
+ * Checks whether a layer is a slice9 service left top frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service left top layer.
  */
 function isSlice9ServiceLeftTopLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("leftTop");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service center top frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service center top frame, false otherwise.
+ * Checks whether a layer is a slice9 service center top frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service center top frame.
  */
 function isSlice9ServiceCenterTopLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("centerTop");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service right top frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service right top frame, false otherwise.
+ * Checks whether a layer is a slice9 service right top frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service right top frame.
  */
 function isSlice9ServiceRightTopLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("rightTop");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service left center frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service left center frame, false otherwise.
+ * Checks whether a layer is a slice9 service left center frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service left center frame.
  */
 function isSlice9ServiceLeftCenterLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("leftCenter");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service center frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service center frame, false otherwise.
+ * Checks whether a layer is a slice9 service center frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service center frame.
  */
 function isSlice9ServiceRightCenterLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("rightCenter");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service left bottom frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service left bottom frame, false otherwise.
+ * Checks whether a layer is a slice9 service left bottom frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service left bottom frame.
  */
 function isSlice9ServiceLeftBottomLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("leftBottom");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service center bottom frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service center bottom frame, false otherwise.
+ * Checks whether a layer is a slice9 service center bottom frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service center bottom frame.
  */
 function isSlice9ServiceCenterBottomLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("centerBottom");
 }
 
 /**
- * Checks if a Figma layer is a slice9 service right bottom frame by its name.
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a slice9 service right bottom frame, false otherwise.
+ * Checks whether a layer is a slice9 service right bottom frame by its name.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a slice9 service right bottom frame.
  */
 function isSlice9ServiceRightBottomLayer(layer: SceneNode): layer is FrameNode {
   return layer.name.endsWith("rightBottom");
@@ -149,8 +169,8 @@ function isSlice9ServiceRightBottomLayer(layer: SceneNode): layer is FrameNode {
 
 /**
  * Locates the original layer corresponding to a slice9 placeholder frame.
- * @param placeholder - The slice9 placeholder frame to find the original layer for.
- * @returns The original layer if found.
+ * @param placeholder - Slice9 placeholder frame to find the original layer for.
+ * @returns Original layer if found.
  */
 export function findSlice9Layer(placeholder: FrameNode): WithNull<InstanceNode> {
   const { children } = placeholder;
@@ -163,8 +183,8 @@ export function findSlice9Layer(placeholder: FrameNode): WithNull<InstanceNode> 
 
 /**
  * Locates the placeholder frame corresponding to a slice9 layer.
- * @param layer - The layer to find the placeholder for.
- * @returns The placeholder layer if found.
+ * @param layer - Layer to find the placeholder for.
+ * @returns Placeholder layer if found.
  */
 export function findSlice9PlaceholderLayer(layer: SceneNode): WithNull<FrameNode> {
   const { parent: placeholder } = layer;
@@ -175,9 +195,9 @@ export function findSlice9PlaceholderLayer(layer: SceneNode): WithNull<FrameNode
 }
 
 /**
- * Locates the original slice9 layer.
- * @param placeholder - The slice9 layer or placeholder to find the original slice9 layer for.
- * @returns The original slice9 layer if found.
+ * Finds the original slice 9 layer for a placeholder.
+ * @param layer - Slice 9 layer or placeholder.
+ * @returns Original slice9 layer if found.
  */
 export async function findOriginalSlice9Layer(layer: SceneNode): Promise<WithNull<InstanceNode>> {
   const placeholderLayer = isSlice9PlaceholderLayer(layer) ? layer : findSlice9PlaceholderLayer(layer);
@@ -205,9 +225,9 @@ export async function findOriginalSlice9Layer(layer: SceneNode): Promise<WithNul
 
 /**
  * Creates a slice9 placeholder for a layer with specified slice9 values.
- * @param layer - The layer to create the placeholder for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 placeholder frame.
+ * @param layer - Layer to create the placeholder for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 placeholder frame.
  */
 export async function createSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
   const placeholder = createSlice9PlaceholderFrame(layer);
@@ -224,8 +244,8 @@ export async function createSlice9Placeholder(layer: InstanceNode, slice9: Vecto
 
 /**
  * Creates a slice9 placeholder frame for a layer.
- * @param layer - The layer to create the placeholder for.
- * @returns The created placeholder frame.
+ * @param layer - Layer to create the placeholder for.
+ * @returns Placeholder frame.
  */
 function createSlice9PlaceholderFrame(layer: InstanceNode) {
   const { parent } = layer;
@@ -248,9 +268,9 @@ function createSlice9PlaceholderFrame(layer: InstanceNode) {
 
 /**
  * Creates slice9 service frames for a slice9 placeholder frame.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
  */
 async function createSlice9ServiceFrames(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const promises = [
@@ -269,10 +289,10 @@ async function createSlice9ServiceFrames(placeholder: FrameNode, layer: Instance
 
 /**
  * Creates a slice9 service frame for the left top slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9LeftTopServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { x: left, y: top } = slice9;
@@ -302,10 +322,10 @@ async function createSlice9LeftTopServiceFrame(placeholder: FrameNode, layer: In
 
 /**
  * Creates a slice9 service frame for the center top slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9CenterTopServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { x: left, y: top, z: right } = slice9;
@@ -337,10 +357,10 @@ async function createSlice9CenterTopServiceFrame(placeholder: FrameNode, layer: 
 
 /**
  * Creates a slice9 service frame for the right top slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9RightTopServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { z: right, y: top } = slice9;
@@ -372,10 +392,10 @@ async function createSlice9RightTopServiceFrame(placeholder: FrameNode, layer: I
 
 /**
  * Creates a slice9 service frame for the left center slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9LeftCenterServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { x: left, y: top, w: bottom } = slice9;
@@ -407,10 +427,10 @@ async function createSlice9LeftCenterServiceFrame(placeholder: FrameNode, layer:
 
 /**
  * Creates a slice9 service frame for the center slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9CenterServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { x: left, y: top, z: right, w: bottom } = slice9;
@@ -440,10 +460,10 @@ async function createSlice9CenterServiceFrame(placeholder: FrameNode, layer: Ins
 
 /**
  * Creates a slice9 service frame for the right center slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9RightCenterServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { z: right, y: top, w: bottom } = slice9;
@@ -477,10 +497,10 @@ async function createSlice9RightCenterServiceFrame(placeholder: FrameNode, layer
 
 /**
  * Creates a slice9 service frame for the left bottom slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9LeftBottomServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { x: left, w: bottom } = slice9;
@@ -512,10 +532,10 @@ async function createSlice9LeftBottomServiceFrame(placeholder: FrameNode, layer:
 
 /**
  * Creates a slice9 service frame for the center bottom slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9CenterBottomServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { x: left, z: right, w: bottom } = slice9;
@@ -549,10 +569,10 @@ async function createSlice9CenterBottomServiceFrame(placeholder: FrameNode, laye
 
 /**
  * Creates a slice9 service frame for the right bottom slice.
- * @param placeholder - The slice9 placeholder frame.
- * @param layer - The layer to create the slice for.
- * @param slice9 - The slice9 values.
- * @returns The created slice9 service layer.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param layer - Layer to create the slice for.
+ * @param slice9 - Slice9 values.
+ * @returns Slice9 service layer.
  */
 async function createSlice9RightBottomServiceFrame(placeholder: FrameNode, layer: InstanceNode, slice9: Vector4) {
   const { z: right, w: bottom } = slice9;
@@ -586,7 +606,7 @@ async function createSlice9RightBottomServiceFrame(placeholder: FrameNode, layer
 
 /**
  * Attempts to refresh the slice9 layer.
- * @param layer - The layer to try to refresh.
+ * @param layer - Layer to try to refresh.
  */
 export async function tryRefreshSlice9(layer: InstanceNode) {
   const pluginDataKey = resolvePluginDataKey(layer);
@@ -601,9 +621,9 @@ export async function tryRefreshSlice9(layer: InstanceNode) {
 
 /**
  * Attempts to refresh the slice9 placeholder.
- * @param layer - The layer to try to refresh the slice9 placeholder for.
- * @param slice9 - The slice9 values.
- * @param oldSlice9 - The old slice9 values.
+ * @param layer - Layer to try to refresh the slice9 placeholder for.
+ * @param slice9 - Slice9 values.
+ * @param oldSlice9 - Old slice9 values.
  */
 export async function tryRefreshSlice9Placeholder(layer: ExportableLayer, slice9?: Vector4, oldSlice9?: Vector4) {
   if (isFigmaComponentInstance(layer) && shouldRefreshSlice9Placeholder(slice9, oldSlice9)) {
@@ -612,10 +632,10 @@ export async function tryRefreshSlice9Placeholder(layer: ExportableLayer, slice9
 }
 
 /**
- * Determines if the slice9 placeholder should be refreshed.
- * @param slice9 - The new slice9 values.
- * @param oldSlice9 - The old slice9 values.
- * @returns True if the slice9 placeholder should be refreshed, false otherwise.
+ * Checks whether the slice9 placeholder should be refreshed.
+ * @param slice9 - New slice9 values.
+ * @param oldSlice9 - Old slice9 values.
+ * @returns Whether the slice9 placeholder should be refreshed.
  */
 function shouldRefreshSlice9Placeholder(slice9?: Vector4, oldSlice9?: Vector4): slice9 is Vector4 {
   return !!slice9 && (!oldSlice9 || !areVectorsEqual(oldSlice9, slice9));
@@ -623,8 +643,8 @@ function shouldRefreshSlice9Placeholder(slice9?: Vector4, oldSlice9?: Vector4): 
 
 /**
  * Refreshes the slice9 placeholder for a layer with new slice9 values.
- * @param layer - The layer to refresh the slice9 placeholder for.
- * @param slice9 - The new slice9 values.
+ * @param layer - Layer to refresh the slice9 placeholder for.
+ * @param slice9 - New slice9 values.
  */
 async function refreshSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
   if (isSlice9Layer(layer)) {
@@ -640,7 +660,7 @@ async function refreshSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
 
 /**
  * Removes the slice9 placeholder and associated slice9 service frames.
- * @param layer - The layer to remove the slice9 placeholder for.
+ * @param layer - Layer to remove the slice9 placeholder for.
  */
 async function removeSlice9Placeholder(layer: InstanceNode) {
   const placeholder = findSlice9PlaceholderLayer(layer);
@@ -656,9 +676,9 @@ async function removeSlice9Placeholder(layer: InstanceNode) {
 
 /**
  * Removes a slice9 placeholder component layer.
- * @param layer - The layer to remove the slice9 placeholder for.
- * @param placeholder - The slice9 placeholder frame.
- * @param parent - The parent frame of the placeholder.
+ * @param layer - Layer to remove the slice9 placeholder for.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param parent - Parent frame of the placeholder.
  */
 function removeSlice9PlaceholderComponentLayer(layer: SceneNode, placeholder: FrameNode, parent: BaseNode & ChildrenMixin) {
   if (isSlice9ServiceLayer(layer)) {
@@ -670,9 +690,9 @@ function removeSlice9PlaceholderComponentLayer(layer: SceneNode, placeholder: Fr
 
 /**
  * Unwraps a slice9 layer from a slice9 placeholder.
- * @param layer - The layer to unwrap.
- * @param placeholder - The slice9 placeholder frame.
- * @param parent - The parent frame of the placeholder.
+ * @param layer - Layer to unwrap.
+ * @param placeholder - Slice9 placeholder frame.
+ * @param parent - Parent frame of the placeholder.
  */
 function unwrapSlice9Layer(layer: SceneNode, placeholder: FrameNode, parent: BaseNode & ChildrenMixin) {
   const { x, y, width, height } = placeholder;
@@ -685,8 +705,8 @@ function unwrapSlice9Layer(layer: SceneNode, placeholder: FrameNode, parent: Bas
 
 /**
  * Updates the slice9 placeholder with new slice9 values.
- * @param layer - The layer to update the slice9 placeholder for.
- * @param slice9 - The new slice9 values.
+ * @param layer - Layer to update the slice9 placeholder for.
+ * @param slice9 - New slice9 values.
  */
 async function updateSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
   const placeholder = findSlice9PlaceholderLayer(layer);
@@ -706,7 +726,7 @@ async function updateSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
 
 /**
  * Removes slice9 service frames from a slice9 placeholder.
- * @param placeholder - The slice9 placeholder frame.
+ * @param placeholder - Slice9 placeholder frame.
  */
 function removeSlice9ServiceFrames(placeholder: FrameNode) {
   const { children } = placeholder;
@@ -715,7 +735,7 @@ function removeSlice9ServiceFrames(placeholder: FrameNode) {
 
 /**
  * Attempts to remove a slice9 service frame.
- * @param layer - The layer to try to remove as a slice9 service frame.
+ * @param layer - Layer to try to remove as a slice9 service frame.
  */
 function tryRemoveSlice9ServiceFrame(layer: SceneNode) {
   if (isSlice9ServiceLayer(layer)) {
@@ -724,8 +744,9 @@ function tryRemoveSlice9ServiceFrame(layer: SceneNode) {
 }
 
 /**
- * Attempts to restore the slice 9 placeholder for a layer.
- * @param layer - The layer to try restoring slice 9 data for.
+ * Redraws a layer's slice 9 placeholder, if possible.
+ * @param layer - Layer.
+ * @param pluginDataKey - Plugin data key holding slice 9.
  */
 export async function tryRestoreSlice9Placeholder(layer: SceneNode, pluginDataKey: "defoldGUINode" | "defoldGameObject") {
   const originalLayer = await findOriginalSlice9Layer(layer);
@@ -741,8 +762,9 @@ export async function tryRestoreSlice9Placeholder(layer: SceneNode, pluginDataKe
 
 
 /**
- * Attempts to restore slice9 data for a given box layer and its children.
- * @param layer - The Figma layer to try restoring slice 9 data for.
+ * Restores slice 9 data on a layer and its children, if possible.
+ * @param layer - Layer.
+ * @param pluginDataKey - Plugin data key holding slice 9.
  */
 export async function tryRestoreSlice9LayerData(layer: SceneNode, pluginDataKey: "defoldGUINode" | "defoldGameObject") {
   if (isFigmaBox(layer)) {
@@ -766,9 +788,9 @@ export async function tryRestoreSlice9LayerData(layer: SceneNode, pluginDataKey:
 }
 
 /**
- * Parses the slice9 data from the provided layer.
- * @param layer - The layer possibly containing the slice9 data.
- * @returns A vector containing the slice9 values, or null if no slice9 data is found.
+ * Reads slice 9 borders from a layer.
+ * @param layer - Layer possibly containing the slice9 data.
+ * @returns Borders, or null.
  */
 export function parseSlice9Data(layer: SceneNode): WithNull<Vector4> {
   if (isLayerExportable(layer)) {
@@ -793,8 +815,8 @@ export function parseSlice9Data(layer: SceneNode): WithNull<Vector4> {
 
 /**
  * Parses the slice9 frame data from the service layer name and dimensions.
- * @param layer - The slice9 service layer.
- * @returns A vector containing the slice9 values.
+ * @param layer - Slice9 service layer.
+ * @returns Vector containing the slice9 values.
  */
 function parseSlice9LayerData(layer: SceneNode): Vector4 {
   const { width, height } = layer;
@@ -819,10 +841,9 @@ function parseSlice9LayerData(layer: SceneNode): Vector4 {
 }
 
 /**
- * Resolves the scale a slice 9 layer is shown at in Figma, which its placeholder's corner frames are drawn at.
- * For a GUI node it is its own scale factor times the factors of its GUI node ancestors; game objects are shown unscaled.
- * @param layer - The slice 9 layer (the instance inside the placeholder).
- * @returns The scale the layer is shown at.
+ * Gets the scale a slice 9 layer is shown at in Figma.
+ * @param layer - Slice 9 layer (the instance inside the placeholder).
+ * @returns Scale the layer is shown at.
  */
 function resolveSlice9DisplayedScale(layer: SceneNode): number {
   let displayedScale = 1;
@@ -836,11 +857,10 @@ function resolveSlice9DisplayedScale(layer: SceneNode): number {
 }
 
 /**
- * Infers the slice 9 borders from the layer's placeholder. A placeholder scaled as a whole keeps the stored borders;
- * otherwise the corner frames are read at the scale the layer is shown at.
- * @param layer - The slice 9 layer (the instance inside the placeholder).
- * @param storedSlice9 - The borders stored on the layer, if any.
- * @returns The borders, or null if the layer has no placeholder.
+ * Infers the slice 9 borders from the layer's placeholder.
+ * @param layer - Slice 9 layer (the instance inside the placeholder).
+ * @param storedSlice9 - Borders stored on the layer, if any.
+ * @returns Borders, or null if the layer has no placeholder.
  */
 export function inferPlaceholderSlice9(layer: SceneNode, storedSlice9?: Vector4): WithNull<Vector4> {
   const measuredSlice9 = parseSlice9Data(layer);
@@ -854,11 +874,10 @@ export function inferPlaceholderSlice9(layer: SceneNode, storedSlice9?: Vector4)
 }
 
 /**
- * Measures how much the placeholder is drawn larger than the scale its node is shown at, as it is after the Figma Scale tool:
- * the corner frames are the stored borders at one uniform scale, but not at the node's scale.
- * @param layer - The slice 9 instance inside the placeholder.
- * @param slice9 - The stored borders.
- * @returns The extra scale, or null when the placeholder is drawn at the node's scale or its frames don't match the borders uniformly.
+ * Measures how much larger a placeholder is drawn than its node's scale.
+ * @param layer - Slice 9 instance inside the placeholder.
+ * @param slice9 - Stored borders.
+ * @returns Extra scale, or null if none or not uniform.
  */
 function measureSlice9PlaceholderOverscale(layer: InstanceNode, slice9: Vector4): WithNull<number> {
   const measuredSlice9 = parseSlice9Data(layer);
@@ -869,8 +888,8 @@ function measureSlice9PlaceholderOverscale(layer: InstanceNode, slice9: Vector4)
 }
 
 /**
- * Gives the slice 9 instance back the size it had before the placeholder was scaled with it.
- * @param layer - The slice 9 instance.
+ * Restores a slice 9 instance's size from before its placeholder was scaled.
+ * @param layer - Slice 9 instance.
  * @param overscale - How much the placeholder was scaled.
  */
 function resetSlice9InstanceScale(layer: InstanceNode, overscale: number) {
@@ -880,10 +899,9 @@ function resetSlice9InstanceScale(layer: InstanceNode, overscale: number) {
 }
 
 /**
- * Turns a Figma Scale of a slice 9 placeholder into a resize: the placeholder keeps its new size, while the instance and the corner frames
- * go back to the scale the node is shown at. The Defold scale is only set with the plugin's Scale.
- * @param layer - The scaled placeholder.
- * @returns True if the placeholder was redrawn, false if it already matched its node's scale.
+ * Turns a Scale-tool change of a placeholder into a resize.
+ * @param layer - Scaled placeholder.
+ * @returns Whether the placeholder was redrawn.
  */
 export async function tryNormalizeSlice9Placeholder(layer: SceneNode): Promise<boolean> {
   const originalLayer = ensureOriginalLayer(layer);
@@ -902,10 +920,10 @@ export async function tryNormalizeSlice9Placeholder(layer: SceneNode): Promise<b
 }
 
 /**
- * Restores the slice9 data for a layer.
- * @param layer - The layer to restore the slice9 node for.
- * @param slice9 - The slice9 values.
- * TODO: Refactor to be more generic, abstract and functional
+ * Restores a layer's slice 9 data.
+ * @param layer - Layer.
+ * @param slice9 - Slice 9 borders.
+ * @param pluginDataKey - Plugin data key holding slice 9.
  */
 export async function restoreSlice9LayerData(layer: InstanceNode, slice9: Vector4, pluginDataKey: "defoldGUINode" | "defoldGameObject") {
   setPluginData(layer, { defoldSlice9: true });
@@ -922,7 +940,7 @@ export async function restoreSlice9LayerData(layer: InstanceNode, slice9: Vector
 
 /**
  * Attempts to update the original layer name based on the placeholder layer name.
- * @param placeholderLayer - The placeholder layer.
+ * @param placeholderLayer - Placeholder layer.
  */
 export function tryUpdateSlice9LayerName(placeholderLayer: FrameNode) {
   const layer = findSlice9Layer(placeholderLayer);
@@ -931,17 +949,31 @@ export function tryUpdateSlice9LayerName(placeholderLayer: FrameNode) {
   }
 }
 
+/**
+ * Renames a slice 9 layer after its placeholder.
+ * @param layer - Slice 9 layer.
+ * @param placeholderLayer - Placeholder.
+ */
 function updateSlice9LayerName(layer: InstanceNode, placeholderLayer: FrameNode) {
   const name = parseSlice9LayerName(placeholderLayer);
   layer.name = name;
 }
 
+/**
+ * Gets the slice 9 layer name from its placeholder name.
+ * @param placeholderLayer - Placeholder.
+ * @returns Layer name.
+ */
 function parseSlice9LayerName(placeholderLayer: FrameNode) {
   const { name } = placeholderLayer;
   const newName = name.replace("-slice9Placeholder", "");
   return newName;
 }
 
+/**
+ * Renames a layer's placeholder after it, if it has one.
+ * @param layer - Slice 9 layer.
+ */
 export function tryUpdateSlice9PlaceholderLayerName(layer: InstanceNode) {
   const placeholder = findSlice9PlaceholderLayer(layer);
   if (placeholder) {
@@ -949,11 +981,20 @@ export function tryUpdateSlice9PlaceholderLayerName(layer: InstanceNode) {
   }
 }
 
+/**
+ * Renames a placeholder after its slice 9 layer.
+ * @param placeholder - Placeholder.
+ * @param layer - Slice 9 layer.
+ */
 function updateSlice9PlaceholderLayerName(placeholder: FrameNode, layer: InstanceNode) {
   const name = layer.name;
   placeholder.name = `${name}-slice9Placeholder`;
 }
 
+/**
+ * Re-infers and stores the size mode of a slice 9 layer.
+ * @param layer - Layer or placeholder.
+ */
 export async function tryRefreshSlice9SizeMode(layer: SceneNode) {
   const originalLayer = ensureOriginalLayer(layer);
   if (originalLayer && isFigmaBox(originalLayer)) {
@@ -970,6 +1011,10 @@ export async function tryRefreshSlice9SizeMode(layer: SceneNode) {
   }
 }
 
+/**
+ * Wraps a placeholder turned into a component in a new placeholder frame.
+ * @param node - New component.
+ */
 export async function tryWrapSlice9PlaceholderComponentRoot(node: ComponentNode) {
   if (maybeSlice9PlaceholderLayer(node)) {
     const originalLayer = await findOriginalSlice9Layer(node);
@@ -989,6 +1034,11 @@ export async function tryWrapSlice9PlaceholderComponentRoot(node: ComponentNode)
   }
 }
 
+/**
+ * Moves the corner frames of a placeholder into a new root.
+ * @param newRoot - New placeholder frame.
+ * @param layer - Old placeholder.
+ */
 function moveSlice9PlaceholderFramesToNewRoot(newRoot: FrameNode, layer: ComponentNode) {
   layer.children.forEach((child: SceneNode, index: number) => {
     if (index > 0) {
@@ -997,6 +1047,12 @@ function moveSlice9PlaceholderFramesToNewRoot(newRoot: FrameNode, layer: Compone
   });
 }
 
+/**
+ * Checks whether slice 9 was just turned on.
+ * @param updatedSlice9 - New borders.
+ * @param originalSlice9 - Previous borders.
+ * @returns Whether it was turned on.
+ */
 export function slice9WasCreated(updatedSlice9: Vector4, originalSlice9?: Vector4) {
   return !isZeroVector(updatedSlice9) && (!originalSlice9 || isZeroVector(originalSlice9));
 }

@@ -1,3 +1,13 @@
+<!--
+  @component
+  Checkbox property with a main component override.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Checked state, or null when mixed.
+  - `originalValue` - Main component value, if any.
+  - `disabled` - Whether the property is disabled.
+-->
+
 <script lang="ts">
   import Override from "components/Override";
   import PropertyLabel from "components/PropertyLabel";

@@ -1,3 +1,13 @@
+<!--
+  @component
+  Number input that accepts math expressions and arrow-key steps.
+  - `id` - Input id.
+  - `value` - Number.
+  - `min` - Minimum value.
+  - `max` - Maximum value.
+  - `disabled` - Whether the input is disabled.
+-->
+
 <script lang="ts">
   import evaluateExpression from "utilities/evaluation";
   import { clamp } from "utilities/math";

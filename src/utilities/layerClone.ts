@@ -1,7 +1,5 @@
 /**
- * Makes standalone clones of GUI components and game objects with their own atlas: each clone is placed beside its original,
- * every component instance inside it is detached (sprite instances stay instances), and an atlas is pulled out of the clones,
- * which are switched to it. The clones and the atlas are kept, so they no longer depend on the original components and atlases.
+ * Clones GUI layers or game objects with detached instances and their own atlas.
  * @packageDocumentation
  */
 
@@ -9,18 +7,23 @@ import { pullAtlasOutOfGUI } from "utilities/atlasExtraction";
 import { createLayerCopy } from "utilities/exportCopies";
 import { isFigmaComponentInstance, isLayerSprite } from "utilities/figma";
 
+/**
+ * Plugin data of a layer tree.
+ */
 type PluginDataSnapshot = {
   values: Record<string, string>,
   children: PluginDataSnapshot[],
 }
 
+/**
+ * Gap between an original and its clone.
+ */
 const CLONE_OFFSET = 100;
 
 /**
- * Finds the outermost instances in the layer (the layer itself, if it is an instance): instances not nested inside another instance.
- * Walks the children explicitly, so the content of slots (owned by the instance that shows them) is searched as well.
- * @param layer - The layer to search.
- * @returns The outermost instances.
+ * Finds instances in a layer that are not nested in other instances.
+ * @param layer - Layer to search.
+ * @returns Outermost instances.
  */
 function findOutermostInstances(layer: SceneNode): InstanceNode[] {
   let outermostInstances: InstanceNode[] = [];
@@ -33,9 +36,9 @@ function findOutermostInstances(layer: SceneNode): InstanceNode[] {
 }
 
 /**
- * Keeps the instances that are not sprite instances: sprites must stay instances of their atlas.
- * @param instances - The instances.
- * @returns The instances to detach.
+ * Keeps the instances that are not sprite instances.
+ * @param instances - Instances.
+ * @returns Instances to detach.
  */
 async function filterDetachableInstances(instances: InstanceNode[]): Promise<InstanceNode[]> {
   const detachableInstances: InstanceNode[] = [];
@@ -49,9 +52,9 @@ async function filterDetachableInstances(instances: InstanceNode[]): Promise<Ins
 }
 
 /**
- * Records the plugin data of the layer and, pairwise, its descendants (including data an instance shows from its main component).
- * @param layer - The layer.
- * @returns The snapshot.
+ * Records the plugin data of a layer tree, inherited data included.
+ * @param layer - Layer.
+ * @returns Snapshot.
  */
 function snapshotPluginData(layer: SceneNode): PluginDataSnapshot {
   const keys = layer.getPluginDataKeys();
@@ -64,8 +67,8 @@ function snapshotPluginData(layer: SceneNode): PluginDataSnapshot {
 
 /**
  * Gives the layer and, pairwise, its descendants the recorded plugin data they lost.
- * @param layer - The layer.
- * @param snapshot - The recorded plugin data.
+ * @param layer - Layer.
+ * @param snapshot - Recorded plugin data.
  */
 function restorePluginData(layer: SceneNode, snapshot: PluginDataSnapshot) {
   Object.entries(snapshot.values).forEach(([ key, value ]) => {
@@ -80,9 +83,9 @@ function restorePluginData(layer: SceneNode, snapshot: PluginDataSnapshot) {
 }
 
 /**
- * Detaches the instance, keeping its plugin data (GUI node and game object settings) and that of its content.
- * @param instance - The instance.
- * @returns The frame that replaced the instance.
+ * Detaches an instance, keeping its tree's plugin data.
+ * @param instance - Instance.
+ * @returns Replacement frame.
  */
 function detachKeepingPluginData(instance: InstanceNode): FrameNode {
   const snapshot = snapshotPluginData(instance);
@@ -92,9 +95,9 @@ function detachKeepingPluginData(instance: InstanceNode): FrameNode {
 }
 
 /**
- * Detaches every component instance in the layer (the layer itself included), outermost first, until only sprite instances are left.
- * @param root - The layer.
- * @returns The layer, or the frame that replaced it if it was an instance.
+ * Detaches every non-sprite instance in a layer, outermost first.
+ * @param root - Layer.
+ * @returns Layer, or its replacement frame.
  */
 async function detachComponentInstances(root: SceneNode): Promise<SceneNode> {
   let currentRoot = root;
@@ -115,8 +118,8 @@ async function detachComponentInstances(root: SceneNode): Promise<SceneNode> {
 
 /**
  * Moves the clone to the right of the original, top-aligned with it.
- * @param clone - The clone.
- * @param original - The original layer.
+ * @param clone - Clone.
+ * @param original - Original layer.
  */
 function placeCloneBeside(clone: SceneNode, original: SceneNode) {
   const originalBox = original.absoluteBoundingBox;
@@ -128,9 +131,9 @@ function placeCloneBeside(clone: SceneNode, original: SceneNode) {
 }
 
 /**
- * Creates a standalone clone of the layer: copied beside it with the same name and settings, with every component instance detached.
- * @param layer - The GUI component or game object.
- * @returns The clone.
+ * Clones a layer beside it with every instance detached.
+ * @param layer - GUI component or game object.
+ * @returns Clone.
  */
 async function createStandaloneClone(layer: SceneNode): Promise<SceneNode> {
   const copy = createLayerCopy(layer);
@@ -140,10 +143,9 @@ async function createStandaloneClone(layer: SceneNode): Promise<SceneNode> {
 }
 
 /**
- * Clones GUI components and game objects with their own atlas. Each clone keeps the original name, has its component instances detached
- * and is switched to a new atlas, named like a pulled-out atlas, holding its sprites and graphics. The originals are left as they are.
- * @param layers - The GUI components and game objects.
- * @returns The clones and the report of the atlas pull-out.
+ * Clones GUI components and game objects with their own atlas.
+ * @param layers - GUI components and game objects.
+ * @returns Clones and the report of the atlas pull-out.
  */
 export async function cloneLayersWithAtlas(layers: SceneNode[]): Promise<LayerCloneResult> {
   const clones: SceneNode[] = [];

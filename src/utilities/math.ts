@@ -1,17 +1,20 @@
 /**
- * Handles math.
+ * Vector and number math.
  * @packageDocumentation
  */
 
+/**
+ * Largest distance to a whole number that positions snap to.
+ */
 export const POSITION_SNAP_TOLERANCE = 0.5;
 
 /**
- * Constructs a Vector4. If some components are omitted, they default to the value of the x component.
- * @param x - The x component of the vector.
- * @param y - The y component of the vector.
- * @param z - The z component of the vector.
- * @param w - The w component of the vector.
- * @returns A Vector4 with the specified components.
+ * Constructs a Vector4.
+ * @param x - X component of the vector.
+ * @param y - Y component of the vector.
+ * @param z - Z component of the vector.
+ * @param w - W component of the vector.
+ * @returns Vector4 with the specified components.
  */
 export function vector4(x: number, y?: number, z?: number, w?: number): Vector4 {
   if (y == undefined && z == undefined && w == undefined) {
@@ -24,9 +27,9 @@ export function vector4(x: number, y?: number, z?: number, w?: number): Vector4 
 }
 
 /**
- * Determines whether a value is a Vector4.
- * @param value - The value to check.
- * @returns True if the value is a Vector4, otherwise false.
+ * Checks whether a value is a Vector4.
+ * @param value - Value to check.
+ * @returns Whether the value is a Vector4.
  */
 export function isVector4(value: unknown): value is Vector4 {
   return (
@@ -39,9 +42,9 @@ export function isVector4(value: unknown): value is Vector4 {
 }
 
 /**
- * Determines whether a vector is a zero vector.
- * @param vector - The vector to check.
- * @returns True if the vector is a zero vector, otherwise false.
+ * Checks whether a vector is a zero vector.
+ * @param vector - Vector to check.
+ * @returns Whether the vector is a zero vector.
  */
 export function isZeroVector(vector?: Vector4): boolean {
   if (!vector) {
@@ -51,9 +54,9 @@ export function isZeroVector(vector?: Vector4): boolean {
 }
 
 /**
- * Determines whether a vector is a one-scale vector.
- * @param vector - The vector to check.
- * @returns True if the vector is a one-scale vector, otherwise false.
+ * Checks whether a vector is a one-scale vector.
+ * @param vector - Vector to check.
+ * @returns Whether the vector is a one-scale vector.
  */
 export function isOneScaleVector(vector?: Vector4): boolean {
   if (!vector) {
@@ -63,10 +66,10 @@ export function isOneScaleVector(vector?: Vector4): boolean {
 }
 
 /**
- * Determines whether two vectors are equal.
- * @param a - The first vector.
- * @param b - The second vector.
- * @returns True if the vectors are equal, otherwise false.
+ * Checks whether two vectors are equal.
+ * @param a - First vector.
+ * @param b - Second vector.
+ * @returns Whether the vectors are equal.
  */
 export function areVectorsEqual(a: Vector4, b: Vector4): boolean {
   return a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w;
@@ -74,14 +77,20 @@ export function areVectorsEqual(a: Vector4, b: Vector4): boolean {
 
 /**
  * Adds multiple vectors component-wise.
- * @param vector - The first vector.
+ * @param vector - First vector.
  * @param vectors - Vectors to add.
- * @returns A vector representing the component-wise sum of the two input vectors.
+ * @returns Component-wise sum.
  */
 export function addVectors(vector: Vector4, ...vectors: Vector4[]): Vector4 {
   return vectors.reduce(vectorSumReducer, vector);
 }
 
+/**
+ * Adds a vector to a running sum.
+ * @param vectorSum - Sum so far.
+ * @param vector - Vector to add.
+ * @returns Sum.
+ */
 function vectorSumReducer(vectorSum: Vector4, vector: Vector4) {
   const x = vectorSum.x + vector.x;
   const y = vectorSum.y + vector.y;
@@ -90,6 +99,12 @@ function vectorSumReducer(vectorSum: Vector4, vector: Vector4) {
   return vector4(x, y, z, w);
 }
 
+/**
+ * Adds a number to every component.
+ * @param vector - Vector.
+ * @param value - Number to add.
+ * @returns Result.
+ */
 export function addValueToVector(vector: Vector4, value: number): Vector4 {
   const x = vector.x + value;
   const y = vector.y + value;
@@ -100,14 +115,20 @@ export function addValueToVector(vector: Vector4, value: number): Vector4 {
 
 /**
  * Subtracts two vectors component-wise.
- * @param a - The first vector.
- * @param b - The second vector.
- * @returns A vector representing the component-wise difference of the two input vectors.
+ * @param a - First vector.
+ * @param b - Second vector.
+ * @returns Component-wise difference.
  */
 export function subVectors(a: Vector4, b: Vector4): Vector4 {
   return vector4(a.x - b.x, a.y - b.y, a.z, a.w);
 }
 
+/**
+ * Multiplies every component by a number.
+ * @param vector - Vector.
+ * @param value - Multiplier.
+ * @returns Result.
+ */
 export function multiplyVectorByValue(vector: Vector4, value: number): Vector4 {
   const x = vector.x * value;
   const y = vector.y * value;
@@ -116,6 +137,12 @@ export function multiplyVectorByValue(vector: Vector4, value: number): Vector4 {
   return vector4(x, y, z, w);
 }
 
+/**
+ * Divides every component by a number; dividing by zero returns the vector.
+ * @param vector - Vector.
+ * @param value - Divisor.
+ * @returns Result.
+ */
 export function divideVectorByValue(vector: Vector4, value: number): Vector4 {
   if (value === 0) {
     return vector;
@@ -129,32 +156,57 @@ export function divideVectorByValue(vector: Vector4, value: number): Vector4 {
 
 /**
  * Creates a copy of the vector.
- * @param vector - The vector to copy.
- * @returns A copy of the vector.
+ * @param vector - Vector to copy.
+ * @returns Copy of the vector.
  */
 export function copyVector(vector: Vector4): Vector4 {
   return vector4(vector.x, vector.y, vector.z, vector.w);
 }
 
+/**
+ * Negates every component.
+ * @param vector - Vector.
+ * @returns Result.
+ */
 export function flipVector(vector: Vector4): Vector4 {
   return multiplyVectorByValue(vector, -1);
 }
 
+/**
+ * Negates the x component.
+ * @param vector - Vector.
+ * @returns Result.
+ */
 export function flipVectorX(vector: Vector4): Vector4 {
   const { x, y, z, w } = vector;
   return vector4(-x, y, z, w);
 }
 
+/**
+ * Negates the y component.
+ * @param vector - Vector.
+ * @returns Result.
+ */
 export function flipVectorY(vector: Vector4): Vector4 {
   const { x, y, z, w } = vector;
   return vector4(x, -y, z, w);
 }
 
+/**
+ * Negates the z component.
+ * @param vector - Vector.
+ * @returns Result.
+ */
 export function flipVectorZ(vector: Vector4): Vector4 {
   const { x, y, z, w } = vector;
   return vector4(x, y, -z, w);
 }
 
+/**
+ * Negates the w component.
+ * @param vector - Vector.
+ * @returns Result.
+ */
 export function flipVectorW(vector: Vector4): Vector4 {
   const { x, y, z, w } = vector;
   return vector4(x, y, z, -w);
@@ -162,15 +214,20 @@ export function flipVectorW(vector: Vector4): Vector4 {
 
 /**
  * Clamps a value between a minimum and maximum value.
- * @param value - The value to clamp.
- * @param min - The minimum allowable value.
- * @param max - The maximum allowable value.
- * @returns The clamped value.
+ * @param value - Value to clamp.
+ * @param min - Minimum allowable value.
+ * @param max - Maximum allowable value.
+ * @returns Clamped value.
  */
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/**
+ * Gets the sign of a number; zero counts as positive.
+ * @param value - Number.
+ * @returns 1 or -1.
+ */
 export function detectSign(value: number): 1 | -1 {
   if (value >= 0) {
     return 1;
@@ -178,6 +235,11 @@ export function detectSign(value: number): 1 | -1 {
   return -1;
 }
 
+/**
+ * Rounds a number toward zero.
+ * @param value - Number.
+ * @returns Rounded number.
+ */
 export function absFloor(value: number): number {
   const sign = detectSign(value);
   const flooredValue = Math.floor(Math.abs(value));
@@ -185,14 +247,19 @@ export function absFloor(value: number): number {
 }
 
 /**
- * Formats a number to three decimal places.
- * @param value - The number to format.
- * @returns The number rounded to three decimal places.
+ * Rounds a number to three decimals.
+ * @param number - Number.
+ * @returns Rounded number.
  */
 export function readableNumber(number: number): number {
   return Math.round(number * 1000) / 1000;
 }
 
+/**
+ * Rounds every component for output.
+ * @param vector - Vector.
+ * @returns Rounded vector.
+ */
 export function readableVector(vector: Vector4): Vector4 {
   const x = readableNumber(vector.x);
   const y = readableNumber(vector.y);
@@ -202,10 +269,10 @@ export function readableVector(vector: Vector4): Vector4 {
 }
 
 /**
- * Snaps a number to the nearest whole number when it is within the tolerance of it.
- * @param value - The number to snap.
- * @param tolerance - The largest distance from the whole number that is snapped.
- * @returns The whole number, or the original number when it is farther than the tolerance.
+ * Snaps a number to a whole number within a tolerance.
+ * @param value - Number to snap.
+ * @param tolerance - Largest distance from the whole number that is snapped.
+ * @returns Snapped number.
  */
 export function snapNumberToInteger(value: number, tolerance: number): number {
   const nearestInteger = Math.round(value);
@@ -216,11 +283,10 @@ export function snapNumberToInteger(value: number, tolerance: number): number {
 }
 
 /**
- * Snaps the x and y coordinates of a position to whole numbers when they are within the tolerance of them.
- * The z and w components are kept, since z carries depth values that are deliberately fractional.
- * @param position - The position to snap.
- * @param tolerance - The largest distance from a whole number that is snapped.
- * @returns The snapped position.
+ * Snaps x and y to whole numbers when within the tolerance.
+ * @param position - Position to snap.
+ * @param tolerance - Largest distance from a whole number that is snapped.
+ * @returns Snapped position.
  */
 export function snapPositionToIntegers(position: Vector4, tolerance: number = POSITION_SNAP_TOLERANCE): Vector4 {
   const x = snapNumberToInteger(position.x, tolerance);
@@ -228,10 +294,20 @@ export function snapPositionToIntegers(position: Vector4, tolerance: number = PO
   return vector4(x, y, position.z, position.w);
 }
 
+/**
+ * Rounds a number to five decimals.
+ * @param number - Number.
+ * @returns Rounded number.
+ */
 export function readablePreciseNumber(number: number): number {
   return Math.round(number * 100000) / 100000;
 }
 
+/**
+ * Rounds every quaternion component to five decimals.
+ * @param vector - Quaternion.
+ * @returns Rounded quaternion.
+ */
 export function readableQuaternion(vector: Vector4): Vector4 {
   const x = readablePreciseNumber(vector.x);
   const y = readablePreciseNumber(vector.y);
@@ -241,13 +317,13 @@ export function readableQuaternion(vector: Vector4): Vector4 {
 }
 
 /**
- * Calculates the coordinates of the center of a rectangle rotated around its top-left corner.
- * @param x - The x-coordinate of the top-left corner.
- * @param y - The y-coordinate of the top-left corner.
- * @param width - The width of the rectangle.
- * @param height - The height of the rectangle.
- * @param rotation - The rotation angle in degrees.
- * @returns The center coordinates of the rotated  rectangle.
+ * Calculates the center of a rectangle rotated around its top-left corner.
+ * @param x - X-coordinate of the top-left corner.
+ * @param y - Y-coordinate of the top-left corner.
+ * @param width - Width of the rectangle.
+ * @param height - Height of the rectangle.
+ * @param rotation - Rotation angle in degrees.
+ * @returns Center coordinates of the rotated  rectangle.
  */
 export function calculateCenter(x: number, y: number, width: number, height: number, rotation: number): Vector4 {
   const radians = convertDegreesToRadians(rotation);
@@ -264,22 +340,27 @@ export function calculateCenter(x: number, y: number, width: number, height: num
 
 /**
  * Calculates the hypotenuse of a right triangle.
- * @param a - The length of the first leg.
- * @param b - The length of the second leg.
- * @returns The length of the hypotenuse.
+ * @param a - Length of the first leg.
+ * @param b - Length of the second leg.
+ * @returns Length of the hypotenuse.
  */
 export function calculateHypotenuse(a: number, b: number): number {
   return Math.sqrt(a * a + b * b);
 }
 
+/**
+ * Converts degrees to radians.
+ * @param degrees - Angle in degrees.
+ * @returns Angle in radians.
+ */
 export function convertDegreesToRadians(degrees: number): number {
   return degrees * Math.PI / 180;
 }
 
 /**
  * Converts the rotation around the z-axis into a quaternion.
- * @param degrees - The rotation in degrees.
- * @returns The quaternion representing the rotation.
+ * @param degrees - Rotation in degrees.
+ * @returns Quaternion representing the rotation.
  */
 export function convertRotationToQuaternion(degrees: number): Vector4 {
   const radians = convertDegreesToRadians(degrees);
@@ -291,8 +372,8 @@ export function convertRotationToQuaternion(degrees: number): Vector4 {
 
 /**
  * Wraps the angle into the [-180, 180) degrees range.
- * @param degrees - The angle to wrap.
- * @returns The wrapped angle.
+ * @param degrees - Angle to wrap.
+ * @returns Wrapped angle.
  */
 export function wrapDegrees(degrees: number): number {
   return ((((degrees + 180) % 360) + 360) % 360) - 180;

@@ -1,5 +1,5 @@
 /**
- * Handles game-related data export.
+ * Exports layers as game collections.
  * @packageDocumentation
  */
 
@@ -17,9 +17,9 @@ import { isTextExportedAsSprite } from "utilities/textSprite";
 
 /**
  * Exports game collection data.
- * @param layer - The Figma layer to export game collection data from.
- * @param resources - The resources bundled with the collection.
- * @returns The game collection data.
+ * @param layer - Layer to export game collection data from.
+ * @param resources - Resources bundled with the collection.
+ * @returns Game collection data.
  */
 export async function exportGameCollectionData(layer: ExportableLayer, resources?: PipelineResources): Promise<GameCollectionData> {
   const { name } = layer;
@@ -42,10 +42,9 @@ export async function exportGameCollectionData(layer: ExportableLayer, resources
 }
 
 /**
- * Resolves the reference frame of a game collection export: the exported layer itself, whether it is skipped or not.
- * Its center becomes the collection origin, so the export never depends on layers outside it (sections, wrapping frames).
- * @param layer - The exported Figma layer.
- * @returns The reference frame of the export.
+ * Gets the reference frame of a game collection export: the exported layer.
+ * @param layer - Exported Figma layer.
+ * @returns Reference frame of the export.
  */
 function resolveGameCollectionRootParentData(layer: ExportableLayer): Pick<ExportParentData, "parentSize" | "parentTransform"> {
   const parentTransform = resolveLayerAbsoluteTransform(layer);
@@ -58,10 +57,10 @@ function resolveGameCollectionRootParentData(layer: ExportableLayer): Pick<Expor
 
 /**
  * Creates top-level game collection export options around the given reference frame.
- * @param layer - The Figma layer the options are created for.
- * @param parentData - The reference frame the layer is positioned relative to.
- * @param data - The plugin data of the layer.
- * @returns The game collection export options.
+ * @param layer - Layer the options are created for.
+ * @param parentData - Reference frame the layer is positioned relative to.
+ * @param data - Plugin data of the layer.
+ * @returns Game collection export options.
  */
 function createGameCollectionExportOptions(layer: ExportableLayer, parentData: Pick<ExportParentData, "parentSize" | "parentTransform">, data?: WithNull<PluginGameObjectData>): GameObjectDataExportOptions {
   const depthAxisParameters = resolveDepthAxisParameters(data);
@@ -79,10 +78,9 @@ function createGameCollectionExportOptions(layer: ExportableLayer, parentData: P
 
 /**
  * Resolves export options that position the layer relative to its Figma parent.
- * Used to infer the values shown for a single selected layer, not for collection export.
- * @param layer - The Figma layer to resolve the options for.
- * @param data - The plugin data of the layer.
- * @returns The options relative to the layer's Figma parent.
+ * @param layer - Layer to resolve the options for.
+ * @param data - Plugin data of the layer.
+ * @returns Options relative to the layer's Figma parent.
  */
 export function resolveGameObjectFigmaParentOptions(layer: ExportableLayer, data?: WithNull<PluginGameObjectData>): GameObjectDataExportOptions {
   const parentData = inferGameCollectionParentTransformations(layer);
@@ -90,10 +88,10 @@ export function resolveGameObjectFigmaParentOptions(layer: ExportableLayer, data
 }
 
 /**
- * Resolves the export options of the exported layer: the layer is its own reference frame (see resolveGameCollectionRootParentData).
- * @param layer - The exported Figma layer.
- * @param data - The plugin data of the layer.
- * @returns The root export options.
+ * Gets export options for the exported layer, its own reference frame.
+ * @param layer - Exported Figma layer.
+ * @param data - Plugin data of the layer.
+ * @returns Root export options.
  */
 export function resolveGameCollectionRootExportOptions(layer: ExportableLayer, data?: WithNull<PluginGameObjectData>): GameObjectDataExportOptions {
   const parentData = resolveGameCollectionRootParentData(layer);
@@ -106,8 +104,8 @@ export function resolveGameCollectionRootExportOptions(layer: ExportableLayer, d
 
 /**
  * Generates game object data.
- * @param options - The game object data export options.
- * @returns 
+ * @param options - Game object data export options.
+ * @returns
  */
 async function generateGameObjectData(options: GameObjectDataExportOptions) {
   const { layer } = options;
@@ -124,9 +122,9 @@ async function generateGameObjectData(options: GameObjectDataExportOptions) {
 }
 
 /**
- * Determines whether the Figma layer can be processed as a sprite game object.
- * @param layer - The Figma layer to check.
- * @returns True if the layer can be processed as a sprite game object, otherwise false.
+ * Checks whether the layer can be processed as a sprite game object.
+ * @param layer - Layer to check.
+ * @returns Whether the layer can be processed as a sprite game object.
  */
 async function canProcessSpriteComponent(layer: ExportableLayer) {
   return (isVisible(layer) && isFigmaSlice(layer)) || ((isVisible(layer) || isUsedSlice9Layer(layer)) && !isSlice9ServiceLayer(layer) && await isLayerSprite(layer));
@@ -134,9 +132,9 @@ async function canProcessSpriteComponent(layer: ExportableLayer) {
 
 /**
  * Generates sprite game object data.
- * @param layer - The Figma layer to generate sprite game object data from.
- * @param options - The game object data export options.
- * @returns The generated sprite game object data.
+ * @param layer - Layer to generate sprite game object data from.
+ * @param options - Game object data export options.
+ * @returns Sprite game object data.
  */
 async function generateSpriteComponentData(layer: ExportableLayer, options: GameObjectDataExportOptions) {
   const gameObjectsData: GameObjectData[] = [];
@@ -158,9 +156,9 @@ async function generateSpriteComponentData(layer: ExportableLayer, options: Game
 }
 
 /**
- * Determines whether the Figma layer is a text exported as a sprite (its "Export as Sprite" setting is on).
- * @param layer - The Figma layer to check.
- * @returns True if the layer is a visible text exported as a sprite, otherwise false.
+ * Checks whether a layer is visible text exported as a sprite.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a visible text exported as a sprite.
  */
 function canProcessTextSpriteComponent(layer: ExportableLayer): layer is TextNode {
   return isVisible(layer) && isFigmaText(layer) && isTextExportedAsSprite(layer, "defoldGameObject");
@@ -168,9 +166,9 @@ function canProcessTextSpriteComponent(layer: ExportableLayer): layer is TextNod
 
 /**
  * Generates a sprite game object showing an image of the text, from the shared text atlas.
- * @param layer - The text layer.
- * @param options - The game object data export options.
- * @returns The generated sprite game object data.
+ * @param layer - Text layer.
+ * @param options - Game object data export options.
+ * @returns Sprite game object data.
  */
 async function generateTextSpriteComponentData(layer: TextNode, options: GameObjectDataExportOptions) {
   const componentData = convertTextSpriteComponentData(layer, options);
@@ -186,8 +184,9 @@ async function generateTextSpriteComponentData(layer: TextNode, options: GameObj
 }
 
 /**
- * Determines whether the Figma layer can be processed as a label game object.
- * @param layer - The Figma layer to process.
+ * Checks whether a layer exports as a label.
+ * @param layer - Layer to check.
+ * @returns Whether it is a label.
  */
 function canProcessLabelComponent(layer: ExportableLayer): layer is TextNode {
   return isVisible(layer) && isFigmaText(layer);
@@ -195,9 +194,9 @@ function canProcessLabelComponent(layer: ExportableLayer): layer is TextNode {
 
 /**
  * Generates label game object data.
- * @param layer - The layer to generate label game object data from.
- * @param options - The game object data export options.
- * @returns The generated label game object data.
+ * @param layer - Layer to generate label game object data from.
+ * @param options - Game object data export options.
+ * @returns Label game object data.
  */
 async function generateLabelComponentData(layer: TextNode, options: GameObjectDataExportOptions) {
   const componentData = await convertLabelComponentData(layer, options);
@@ -217,8 +216,9 @@ async function generateLabelComponentData(layer: TextNode, options: GameObjectDa
 }
 
 /**
- * Determines whether the Figma layer can be processed as a base game object.
- * @param layer - The Figma layer to process.
+ * Checks whether a layer exports as an empty game object.
+ * @param layer - Layer to check.
+ * @returns Whether it is an empty game object.
  */
 function canProcessEmptyComponent(layer: ExportableLayer): layer is BoxLayer {
   return isVisible(layer) && isFigmaBox(layer);
@@ -226,9 +226,9 @@ function canProcessEmptyComponent(layer: ExportableLayer): layer is BoxLayer {
 
 /**
  * Generates base game object data.
- * @param layer - The Figma layer to generate base game object data from.
- * @param options - The game object data export options.
- * @returns The generated base game object data.
+ * @param layer - Layer to generate base game object data from.
+ * @param options - Game object data export options.
+ * @returns Base game object data.
  */
 async function generateEmptyComponentData(layer: BoxLayer, options: GameObjectDataExportOptions) {
   const componentData = await convertEmptyComponentData(layer, options);
@@ -251,21 +251,21 @@ async function generateEmptyComponentData(layer: BoxLayer, options: GameObjectDa
 }
 
 /**
- * Determines whether children of the Figma layer can be processed as game objects.
- * @param layer - The Figma layer to check.
- * @returns True if the children of the layer can be processed as game objects, otherwise false.
+ * Checks whether children of the layer can be processed as game objects.
+ * @param layer - Layer to check.
+ * @returns Whether the children of the layer can be processed as game objects.
  */
 async function canProcessComponentChildren(layer: BoxLayer) {
   return hasChildren(layer) && !await isLayerSprite(layer);
 }
 
 /**
- * Processes the children of the Figma layer as game objects.
- * @param layer - The Figma layer to process children as game objects.
- * @param gameObjectData - The game object data.
- * @param options - The game object data export options.
+ * Processes the children of the layer as game objects.
+ * @param layer - Layer to process children as game objects.
+ * @param gameObjectData - Game object data.
+ * @param options - Game object data export options.
  * @param shouldSkip - Whether the parent game object should be skipped.
- * @returns The processed game object data of the children.
+ * @returns Processed game object data of the children.
  */
 async function processComponentChildren(layer: BoxLayer, gameObjectData: GameObjectData, options: GameObjectDataExportOptions, shouldSkip: boolean) {
   const gameObjectChildrenData: GameObjectData[] = [];
@@ -282,13 +282,13 @@ async function processComponentChildren(layer: BoxLayer, gameObjectData: GameObj
 
 /**
  * Generates parent game object data export options.
- * @param layer - The Figma layer to generate parent game object data export options from.
+ * @param layer - Layer to generate parent game object data export options from.
  * @param shouldSkip - Whether the layer should be skipped.
  * @param atRoot - Whether the layer is at the root level.
- * @param parentOptions - The parent game object data export options.
- * @param parentGameObjectData - The parent game object data.
- * @param parentLayer - The Figma layer of the parent game object.
- * @returns The generated parent game object data export options.
+ * @param parentOptions - Parent game object data export options.
+ * @param parentGameObjectData - Parent game object data.
+ * @param parentLayer - Layer of the parent game object.
+ * @returns Parent game object data export options.
  */
 async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean, atRoot: boolean, parentOptions: GameObjectDataExportOptions, parentGameObjectData: GameObjectData, parentLayer: SceneNode): Promise<GameObjectDataExportOptions> {
   const namePrefix = resolveGameObjectNamePrefix(shouldSkip, parentOptions);
@@ -308,10 +308,10 @@ async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean
 /**
  * Resolves game object layer export options.
  * @param shouldSkip - Whether the game object should be skipped.
- * @param parentOptions - The parent game object data export options.
- * @param gameObjectData - The game object data.
- * @param layer - The Figma layer of the game object.
- * @returns The resolved game object layer export options.
+ * @param parentOptions - Parent game object data export options.
+ * @param gameObjectData - Game object data.
+ * @param layer - Layer of the game object.
+ * @returns Game object layer export options.
  */
 function resolveGameObjectLayerOptions(shouldSkip: boolean, parentOptions: GameObjectDataExportOptions, gameObjectData: GameObjectData, layer: SceneNode): ExportParentData & GameObjectDepthOptions {
   const { parentScaleFactor } = parentOptions;
@@ -343,8 +343,8 @@ function resolveGameObjectLayerOptions(shouldSkip: boolean, parentOptions: GameO
 
 /**
  * Reorganizes the game object data to include implied game objects.
- * @param componentData - The game object data to reorganize.
- * @returns The reorganized game object data.
+ * @param componentData - Game object data to reorganize.
+ * @returns Reorganized game object data.
  */
 function wrapInImpliedGameObject(componentData: GameObjectData): GameObjectData {
   const { id, position, skip, path, exclude, exportable_layer, exportable_layer_name, exportable_layer_id, figma_node_id, figma_node_type, figma_position, figma_size, figma_children } = componentData;
@@ -379,9 +379,9 @@ function wrapInImpliedGameObject(componentData: GameObjectData): GameObjectData 
 
 /**
  * Extracts atlas data from the game collection.
- * @param data - The game collection data to extract atlas data from.
- * @param resources - The resources bundled with the collection.
- * @returns The extracted atlas data.
+ * @param data - Game collection data to extract atlas data from.
+ * @param resources - Resources bundled with the collection.
+ * @returns Atlas data.
  */
 export async function extractGameCollectionAtlasData(data: ExportableLayer, resources?: PipelineResources): Promise<AtlasLayer[]> {
   if (resources && resources.textures) {
@@ -395,8 +395,8 @@ export async function extractGameCollectionAtlasData(data: ExportableLayer, reso
 
 /**
  * Exports bundled game collection resources.
- * @param layer - The Figma layer to export bundled game collection resources from.
- * @returns The exported bundled game collection resources.
+ * @param layer - Layer to export bundled game collection resources from.
+ * @returns Exported bundled game collection resources.
  */
 export async function exportGameCollectionResources(layer: ExportableLayer): Promise<PipelineResources> {
   const parameters = { layer, skipVariants: false, textAsSprites: false, textSpriteDataKey: "defoldGameObject" as const };

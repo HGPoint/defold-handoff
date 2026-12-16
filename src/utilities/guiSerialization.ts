@@ -1,5 +1,5 @@
 /**
- * Handles GUI-related data serialization.
+ * Serializes GUI data into Defold GUI files.
  * @packageDocumentation
  */
 
@@ -12,6 +12,9 @@ import { generateTemplatePath, toResourcePath } from "utilities/path";
 import { extractScheme } from "utilities/scheme";
 import { resolveTextForm } from "utilities/text";
 
+/**
+ * GUI node property order.
+ */
 const GUI_NODE_PROPERTY_ORDER: (keyof GUINodeData)[] = [
   "position",
   "rotation",
@@ -48,9 +51,7 @@ const GUI_NODE_PROPERTY_ORDER: (keyof GUINodeData)[] = [
 ];
 
 /**
- * Technical (non-Defold) GUI node properties. The registry type makes the compiler require every technical key,
- * so new plugin settings or export metadata can never leak into the serialized .gui file.
- * @constant
+ * Technical (non-Defold) GUI node properties.
  */
 const GUI_NODE_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GUINodeTechnicalData> = {
   exclude: true,
@@ -93,13 +94,11 @@ const GUI_NODE_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GUINodeTechnicalData> =
 
 /**
  * An array containing keys of properties to be excluded during serialization.
- * @constant
  */
 const EXCLUDED_PROPERTY_KEYS = Object.keys(GUI_NODE_TECHNICAL_PROPERTIES) as (keyof GUINodeData)[];
 
 /**
  * An array containing keys of properties to be excluded during template serialization.
- * @constant
  */
 const EXCLUDED_TEMPLATE_PROPERTY_KEYS: (keyof GUINodeData)[] = [
   "size",
@@ -127,8 +126,6 @@ const EXCLUDED_TEMPLATE_PROPERTY_KEYS: (keyof GUINodeData)[] = [
 
 /**
  * Box and text properties a Spine GUI node does not have in Defold.
- * Size is kept on purpose: Spine GUI nodes with zero size are not rendered in bundled builds.
- * @constant
  */
 const EXCLUDED_SPINE_PROPERTY_KEYS: (keyof GUINodeData)[] = [
   "texture",
@@ -151,7 +148,7 @@ const EXCLUDED_SPINE_PROPERTY_KEYS: (keyof GUINodeData)[] = [
 /**
  * Serializes the GUI node data as a scheme.
  * @param guiData - GUI node data to be serialized.
- * @returns The serialized GUI node data as a scheme.
+ * @returns Serialized GUI node data as a scheme.
  */
 export function serializeGUISchemeData(guiData: GUIData): Promise<SerializedGUISchemeData> {
   const { name } = guiData;
@@ -166,7 +163,7 @@ export function serializeGUISchemeData(guiData: GUIData): Promise<SerializedGUIS
 /**
  * Serializes the GUI node data.
  * @param guiData - GUI node data to be serialized.
- * @returns The serialized GUI node data.
+ * @returns Serialized GUI node data.
  */
 export async function serializeGUIData(guiData: GUIData): Promise<SerializedGUIData> {
   const { name, asTemplate, filePath } = guiData;
@@ -187,6 +184,11 @@ export async function serializeGUIData(guiData: GUIData): Promise<SerializedGUID
   return Promise.resolve(serializedData);
 }
 
+/**
+ * Serializes GUI properties.
+ * @param guiData - GUI properties.
+ * @returns Serialized properties.
+ */
 function serializeGUIDefoldData(guiData: GUIDefoldData): string {
   const properties = Object.entries(guiData) as [keyof GUIDefoldData, GUIDefoldData[keyof GUIDefoldData]][];
   const data = properties.reduce((serializedProperties: string, property) => {
@@ -209,6 +211,11 @@ function serializeGUIDefoldData(guiData: GUIDefoldData): string {
   return data;
 }
 
+/**
+ * Checks whether a GUI property is omitted.
+ * @param property - Property and value.
+ * @returns Whether to omit it.
+ */
 function shouldOmitGUIProperty<GUIDefoldData>(property: [keyof GUIDefoldData, GUIDefoldData[keyof GUIDefoldData]]): boolean {
   if (PROJECT_CONFIG.omitDefaultValues) {
     return isGUIPropertyDefaultValue(property);
@@ -216,6 +223,11 @@ function shouldOmitGUIProperty<GUIDefoldData>(property: [keyof GUIDefoldData, GU
   return false;
 }
 
+/**
+ * Checks whether a GUI property has its default value.
+ * @param property - Property and value.
+ * @returns Whether it is the default.
+ */
 function isGUIPropertyDefaultValue<GUIDefoldData>([key, value]: [keyof GUIDefoldData, GUIDefoldData[keyof GUIDefoldData]]): boolean {
   if (isVector4(value)) {
     if (key === "background_color") {
@@ -231,10 +243,10 @@ function isGUIPropertyDefaultValue<GUIDefoldData>([key, value]: [keyof GUIDefold
 }
 
 /**
- * Reducer function that serializes GUI node data.
- * @param data - The cumulative serialized GUI node data.
- * @param guiNodeData - The GUI node data to be serialized.
- * @returns The updated cumulative serialized GUI node data.
+ * Reducer that serializes GUI node data.
+ * @param data - Cumulative serialized GUI node data.
+ * @param guiNodeData - GUI node data to be serialized.
+ * @returns Serialized GUI node data.
  */
 function guiNodeSerializer(data: string, guiNodeData: GUINodeData): string {
   const completeKeys = Object.keys(guiNodeData) as (keyof GUINodeData)[];
@@ -295,6 +307,11 @@ function guiNodeSerializer(data: string, guiNodeData: GUINodeData): string {
   }
 }
 
+/**
+ * Checks whether a template node property is omitted.
+ * @param property - Property and value.
+ * @returns Whether to omit it.
+ */
 function shouldOmitGUIResourceNodeProperty(property: [keyof GUINodeData, GUINodeData[keyof GUINodeData]]): boolean {
   const [key] = property;
   if (EXCLUDED_TEMPLATE_PROPERTY_KEYS.includes(key)) {
@@ -306,6 +323,12 @@ function shouldOmitGUIResourceNodeProperty(property: [keyof GUINodeData, GUINode
   return false;
 }
 
+/**
+ * Checks whether a GUI node property is omitted.
+ * @param property - Property and value.
+ * @param guiNodeData - GUI node.
+ * @returns Whether to omit it.
+ */
 function shouldOmitGUINodeProperty(property: [keyof GUINodeData, GUINodeData[keyof GUINodeData]], guiNodeData: GUINodeData): boolean {
   const [ key ] = property;
   if (EXCLUDED_PROPERTY_KEYS.includes(key)) {
@@ -317,6 +340,12 @@ function shouldOmitGUINodeProperty(property: [keyof GUINodeData, GUINodeData[key
   return false;
 }
 
+/**
+ * Checks whether a GUI node property has its default value.
+ * @param property - Property and value.
+ * @param guiNodeData - GUI node.
+ * @returns Whether it is the default.
+ */
 function isGUINodePropertyDefaultValue([key, value]: [keyof GUINodeData, GUINodeData[keyof GUINodeData]], guiNodeData?: GUINodeData): boolean {
   if (key === "size") {
     if (isVector4(value)) {
@@ -383,8 +412,8 @@ function isGUINodePropertyDefaultValue([key, value]: [keyof GUINodeData, GUINode
 
 /**
  * Serializes the texture data.
- * @param textureData - The texture data to be serialized.
- * @returns The serialized texture data.
+ * @param textureData - Texture data to be serialized.
+ * @returns Serialized texture data.
  */
 function serializeGUITextureData(textureData?: TextureResourceData) {
   if (textureData) {
@@ -395,11 +424,10 @@ function serializeGUITextureData(textureData?: TextureResourceData) {
 }
 
 /**
- * Reducer function that serializes texture data.
- * @param data - The cumulative serialized texture data.
- * @param name - The name of the texture.
- * @param texture - The texture data to be serialized.
- * @returns The updated cumulative serialized texture data.
+ * Appends a serialized texture resource.
+ * @param data - Serialized textures so far.
+ * @param texture - Texture name and data.
+ * @returns Serialized textures.
  */
 
 function textureDataSerializer(data: string, [name, texture]: [string, TextureAtlasData]): string {
@@ -409,8 +437,8 @@ function textureDataSerializer(data: string, [name, texture]: [string, TextureAt
 
 /**
  * Serializes the font data.
- * @param fontData - The font data to be serialized.
- * @returns The serialized font data.
+ * @param fontData - Font data to be serialized.
+ * @returns Serialized font data.
  */
 function serializeGUIFontsData(fontData?: FontData) {
   if (fontData) {
@@ -421,11 +449,10 @@ function serializeGUIFontsData(fontData?: FontData) {
 }
 
 /**
- * Reducer function that serializes font data.
- * @param data - The cumulative serialized font data.
- * @param name - The name of the font.
- * @param fontPath - The path to the font.
- * @returns The updated cumulative serialized font data.
+ * Appends a serialized font resource.
+ * @param data - Serialized fonts so far.
+ * @param font - Font name and path.
+ * @returns Serialized fonts.
  */
 function fontsDataSerializer(data: string, [name, fontPath]: [string, string]): string {
   const serializedFont = `name: "${name}"\nfont: "${fontPath}"`;
@@ -434,8 +461,8 @@ function fontsDataSerializer(data: string, [name, fontPath]: [string, string]): 
 
 /**
  * Serializes the layer data.
- * @param layerData - The layer data to be serialized.
- * @returns The serialized layer data.
+ * @param layerData - Layer data to be serialized.
+ * @returns Serialized layer data.
  */
 function serializeGUILayersData(layerData?: LayerData) {
   if (layerData) {
@@ -446,16 +473,21 @@ function serializeGUILayersData(layerData?: LayerData) {
 }
 
 /**
- * Reducer function that serializes layer data.
- * @param data - The cumulative serialized layer data.
- * @param layer - The layer name.
- * @returns The updated cumulative serialized layer data.
+ * Reducer that serializes layer data.
+ * @param data - Cumulative serialized layer data.
+ * @param layer - Layer name.
+ * @returns Serialized layer data.
  */
 function layerDataSerializer(data: string, layer: string): string {
   const serializedLayer = `name: "${layer}"`;
   return `${data}layers\n{\n${indentLines(serializedLayer)}\n}\n`;
 }
 
+/**
+ * Serializes Spine scene resources.
+ * @param spineData - Spine scene paths by name.
+ * @returns Serialized resources.
+ */
 function serializeGUISpineData(spineData?: SpineResourceData) {
   if (spineData) {
     const data = Object.entries(spineData).reduce(spineDataSerializer, "");
@@ -464,6 +496,12 @@ function serializeGUISpineData(spineData?: SpineResourceData) {
   return "";
 }
 
+/**
+ * Appends a serialized Spine scene resource.
+ * @param data - Serialized resources so far.
+ * @param spine - Name and path.
+ * @returns Serialized resources.
+ */
 function spineDataSerializer(data: string, [name, path]: [string, string]) {
   const serializedSpine = `name: "${name}"\npath: "${path}"`;
   return `${data}resources\n{\n${indentLines(serializedSpine)}\n}\n`;
@@ -471,9 +509,9 @@ function spineDataSerializer(data: string, [name, path]: [string, string]) {
 
 /**
  * Serializes the template data.
- * @param guiData - The GUI data to be serialized.
+ * @param guiData - GUI data to be serialized.
  * @param asTemplate - Whether the GUI node should be serialized as a template.
- * @returns The serialized template data.
+ * @returns Serialized template data.
  */
 function serializeTemplateData(guiData: GUIData, asTemplate: boolean) {
   if (asTemplate) {
@@ -486,6 +524,12 @@ function serializeTemplateData(guiData: GUIData, asTemplate: boolean) {
   return {};
 }
 
+/**
+ * Sorts GUI node properties.
+ * @param key1 - First key.
+ * @param key2 - Second key.
+ * @returns Sort order.
+ */
 function orderGUINodeProperties(key1: keyof GUINodeData, key2: keyof GUINodeData) {
   const index1 = GUI_NODE_PROPERTY_ORDER.indexOf(key1);
   const index2 = GUI_NODE_PROPERTY_ORDER.indexOf(key2);
@@ -501,50 +545,114 @@ function orderGUINodeProperties(key1: keyof GUINodeData, key2: keyof GUINodeData
   return index1 - index2;
 }
 
+/**
+ * Checks whether a property is the color.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the color.
+ */
 function isPropertyColor(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is Vector4 {
   return key === "color" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the outline.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the outline.
+ */
 function isPropertyOutline(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is Vector4 {
   return key === "outline" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the shadow.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the shadow.
+ */
 function isPropertyShadow(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is Vector4 {
   return key === "shadow" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the position.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the position.
+ */
 function isPropertyPosition(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is Vector4 {
   return key === "position" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the rotation.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the rotation.
+ */
 function isPropertyRotation(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is Vector4 {
   return key === "rotation" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the scale.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the scale.
+ */
 function isPropertyScale(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is Vector4 {
   return key === "scale" && isVector4(value);
 }
 
 /**
- * Determines whether the property is the custom node type, which is an integer hash in Defold and must not be formatted as a float.
+ * Checks whether a property is the custom node type, an integer hash.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the custom type.
  */
 function isPropertyCustomType(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is number {
   return key === "custom_type" && typeof value === "number";
 }
 
+/**
+ * Checks whether a property is the text.
+ * @param key - Property key.
+ * @param value - Value.
+ * @returns Whether it is the text.
+ */
 function isPropertyText(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData]): value is string {
   return key === "text" && typeof value === "string";
 }
 
+/**
+ * Checks whether a property is an enabled template with a name.
+ * @param key - Property key.
+ * @param value - Value.
+ * @param guiNodeData - GUI node.
+ * @returns Whether it is a template.
+ */
 function isPropertyTemplate(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData], guiNodeData: GUINodeData): value is boolean {
   return key === "template" && typeof value === "boolean" && value && !!guiNodeData.template_name;
 }
 
+/**
+ * Checks whether a property is an enabled replacement template with a name.
+ * @param key - Property key.
+ * @param value - Value.
+ * @param guiNodeData - GUI node.
+ * @returns Whether it is a replacement template.
+ */
 function isPropertyReplaceTemplate(key: keyof GUINodeData, value: GUINodeData[keyof GUINodeData], guiNodeData: GUINodeData): value is boolean {
   return key === "replace_template" && typeof value === "boolean" && value && !!guiNodeData.replace_template_name;
 }
 
 
+/**
+ * Serializes a template path.
+ * @param guiNodeData - GUI node.
+ * @returns Serialized property.
+ */
 function serializeTemplateProperty(guiNodeData: GUINodeData) {
   const templateDirectoryPath = toResourcePath(guiNodeData.template_path);
   const templatePath = generateTemplatePath(templateDirectoryPath, guiNodeData.template_name);
@@ -552,6 +660,11 @@ function serializeTemplateProperty(guiNodeData: GUINodeData) {
   return template;
 }
 
+/**
+ * Serializes a replacement template path.
+ * @param guiNodeData - GUI node.
+ * @returns Serialized property.
+ */
 function serializeReplacementTemplateProperty(guiNodeData: GUINodeData) {
   const { replace_template_path: path, replace_template_name: name } = guiNodeData;
   const templateDirectoryPath = toResourcePath(path);
@@ -561,18 +674,18 @@ function serializeReplacementTemplateProperty(guiNodeData: GUINodeData) {
 }
 
 /**
- * Determines whether the property is omitted for Spine GUI nodes, as it has no meaning for them in Defold.
- * @param key - The property key.
- * @returns True if the property is omitted, otherwise false.
+ * Checks whether a property is omitted for Spine nodes.
+ * @param key - Property key.
+ * @returns Whether the property is omitted.
  */
 function shouldOmitGUISpineNodeProperty(key: keyof GUINodeData): boolean {
   return EXCLUDED_SPINE_PROPERTY_KEYS.includes(key);
 }
 
 /**
- * Serializes the Spine GUI node properties: the Spine scene alias (registered in the GUI resources), the default animation and the skin.
- * @param guiNodeData - The GUI node replaced by the Spine scene.
- * @returns The serialized Spine properties.
+ * Serializes a Spine node's scene, animation and skin.
+ * @param guiNodeData - GUI node replaced by the Spine scene.
+ * @returns Serialized Spine properties.
  */
 function serializeReplacementSpineProperties(guiNodeData: GUINodeData) {
   const { replace_spine_name: name, replace_spine_default_animation: defaultAnimation, replace_spine_skin: skin } = guiNodeData;
@@ -582,6 +695,11 @@ function serializeReplacementSpineProperties(guiNodeData: GUINodeData) {
   return `${scene}${animation}${skinProperty}`;
 }
 
+/**
+ * Serializes a color.
+ * @param color - Color.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeColorProperty(color: Vector4): string {
   const serializedColor = serializeVector4Property<GUINodeData>("color", color, true, vector4(1, 1, 1, 0));
   if (serializedColor) {
@@ -590,6 +708,11 @@ function serializeColorProperty(color: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes an outline color.
+ * @param outline - Outline color.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeOutlineProperty(outline: Vector4): string {
   const serializedOutline = serializeVector4Property<GUINodeData>("outline", outline, true, vector4(0));
   if (serializedOutline) {
@@ -598,6 +721,11 @@ function serializeOutlineProperty(outline: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes a shadow color.
+ * @param shadow - Shadow color.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeShadowProperty(shadow: Vector4): string {
   const serializedShadow = serializeVector4Property<GUINodeData>("shadow", shadow, true, vector4(0));
   if (serializedShadow) {
@@ -606,6 +734,11 @@ function serializeShadowProperty(shadow: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes a position.
+ * @param position - Position.
+ * @returns Serialized property, or empty if default.
+ */
 function serializePositionProperty(position: Vector4): string {
   const serializedPosition = serializeVector4Property<GUINodeData>("position", position, true, vector4(0));
   if (serializedPosition) {
@@ -614,6 +747,11 @@ function serializePositionProperty(position: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes a rotation.
+ * @param rotation - Rotation.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeRotationProperty(rotation: Vector4): string {
   const serializedRotation = serializeVector4Property<GUINodeData>("rotation", rotation, true, vector4(0));
   if (serializedRotation) {
@@ -622,6 +760,11 @@ function serializeRotationProperty(rotation: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes a scale.
+ * @param scale - Scale.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeScaleProperty(scale: Vector4): string {
   const serializedScale = serializeVector4Property<GUINodeData>("scale", scale, true, vector4(1));
   if (serializedScale) {
@@ -630,6 +773,12 @@ function serializeScaleProperty(scale: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes text in its text case.
+ * @param text - Text.
+ * @param textCase - Text case.
+ * @returns Serialized property.
+ */
 function serializeTextProperty(text: string, textCase?: TextCase): string {
   const resolvedText = resolveTextForm(text, textCase);
   const serializedText = serializeProperty<GUINodeData>("text", resolvedText);

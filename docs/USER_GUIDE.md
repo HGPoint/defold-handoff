@@ -159,16 +159,16 @@ In GUI Developer and Game Designer modes, select one or more atlases (or a secti
 
 Atlas settings in GUI Developer Mode:
 
-- **Atlas File Extension**: the file type written instead of `.atlas`, if your project needs another.
+- **Extension**: the file type written instead of `.atlas`, if your project needs another.
 - **Leave Out of Bundles**: the atlas is not packed into bundle exports or **Export Used Atlases**. Use it for shared atlases that already exist in the game. This setting is available in every mode, and you can set it for several selected atlases at once, or for a whole section from the section page.
 
 ### Group atlases with sections
 
 Put atlases inside a Figma section, select the section, and set how they export together (GUI Developer Mode):
 
-- **Always Export Together**: whenever one atlas from the section is exported, all of them are.
-- **Combine into One Atlas Named**: merges every atlas in the section into a single atlas with the name you type.
-- **Atlas File Extension** and **Leave Out of Bundles**: as above, for every atlas in the section.
+- **Export Together**: whenever one atlas from the section is exported, all of them are.
+- **Combine As**: merges every atlas in the section into a single atlas with the name you type.
+- **Extension** and **Leave Out of Bundles**: as above, for every atlas in the section.
 
 **Clear Section Settings** clears these settings. Section settings for GUI (layers and name prefixes) are covered in the next part.
 
@@ -216,17 +216,17 @@ Under **Export Settings** you decide how an element is exported, not how it look
 | Setting | Effect |
 | --- | --- |
 | Don't Export | The element and everything inside it are left out. While it is on, the page shows only this option |
-| Skip Node, Keep Children | The element itself is left out, but its children are kept and moved up to its parent. Same as starting the layer name with the skip prefix |
+| Skip | The element itself is left out, but its children are kept and moved up to its parent. Same as starting the layer name with the skip prefix |
 | On Screen | The element is placed where it sits on the game screen, rather than relative to its frame's centre |
-| Keep as Separate Node | Keeps the element as its own node. Normally, a node that exactly overlaps its parent and adds nothing is merged into it to keep the scene lean: a sprite into a frame without its own image, or a text into an invisible frame of the same size when the text is the frame's bottom layer (the frame takes the text's alignment) |
-| Export Once (Duplicated in Code) | For component instances: when the same component appears many times with the same settings, only the first is exported. Use it for list items or icons the game duplicates in code |
-| Also Export Variants | For component instances: also exports other variants of the component inside this node. Type pairs separated by commas, e.g. `Status=Multiple,Status=Disabled` |
-| Export as Template | Exports this component as its own reusable `.gui` template file, with the **Template Name** and **Template Path** you set, and places a reference to it. New nodes start with the path `/common/view`; leave it empty to put the template at the project root |
-| Attach Script | Attaches a GUI script with the given **Script Name** and **Script Path** |
-| Save to Folder | The folder the exported file is saved in |
-| Add Wrapper Node | Puts the node inside an extra invisible container, with the **Wrapper Padding** you set around it |
-| Replace with Template | Exports a reference to an existing template file (**Replacement Name** and **Replacement Path**) instead of the element's contents. While **Export as Template** is on, the replacement name and path follow the template's own, so switching later needs no typing |
-| Replace with Spine | Exports a Spine animation in its place, with the **Spine Scene Name**, **Spine Scene Path**, default animation and skin you set |
+| Don't Collapse | Keeps the element as its own node. Normally, a node that exactly overlaps its parent and adds nothing is merged into it to keep the scene lean: a sprite into a frame without its own image, or a text into an invisible frame of the same size when the text is the frame's bottom layer (the frame takes the text's alignment) |
+| Cloneable | For component instances: when the same component appears many times with the same settings, only the first is exported. Use it for list items or icons the game duplicates in code |
+| Export Variants | For component instances: also exports other variants of the component inside this node. Type pairs separated by commas, e.g. `Status=Multiple,Status=Disabled` |
+| Template | Exports this component as its own reusable `.gui` template file, with the **Template Name** and **Template Path** you set, and places a reference to it. New nodes start with the path `/common/view`; leave it empty to put the template at the project root |
+| Script | Attaches a GUI script with the given **Script Name** and **Script Path** |
+| Path | The folder the exported file is saved in |
+| Wrapper | Puts the node inside an extra invisible container, with the **Wrapper Padding** you set around it |
+| Replace with Template | Exports a reference to an existing template file (**Replacement Name** and **Replacement Path**) instead of the element's contents. While **Template** is on, the replacement name and path follow the template's own, so switching later needs no typing |
+| Replace with Spine | Exports a Spine animation in its place, with the **Spine Name**, **Spine Path**, default animation and skin you set |
 
 ### Tools
 
@@ -270,7 +270,7 @@ Once a template file is in the game, you usually don't need to export it again. 
 - When an export writes template files, its notification offers **Switch to Replace with Template**. One click turns those templates into references to their files.
 - **Switch to Replace with Template** is also in the Tools of a selected template.
 
-To export the template again later, turn **Replace with Template** off and **Export as Template** on.
+To export the template again later, turn **Replace with Template** off and **Template** on.
 
 If Figma blocks the clipboard, a text box opens with the copied content. Click **Copy** there, then **Close**.
 
@@ -279,7 +279,7 @@ If Figma blocks the clipboard, a text box opens with the copied content. Click *
 Select the Figma section your screens sit in to set:
 
 - **Layers**: the draw layers the game uses. Click **Add Layer** for each; they then appear in every node's Layer dropdown.
-- **Plain Ids (No Instance Prefix)**: by default, nodes inside a component instance get the instance name in front of their id, e.g. `play_button_label`, so ids never clash. Turn this on to keep plain layer names.
+- **Ignore Prefixes**: by default, nodes inside a component instance get the instance name in front of their id, e.g. `play_button_label`, so ids never clash. Turn this on to keep plain layer names.
 
 ## GUI Designer Mode
 
@@ -338,11 +338,11 @@ Game Designer Mode turns a Figma layout, such as a level, a map or a board, into
 | Setting | Effect |
 | --- | --- |
 | Don't Export | The object and everything inside it are left out. While it is on, the page shows only this option |
-| Skip Node, Keep Children | The object itself is left out; its children are kept |
-| Wrap in Own Game Object | Wraps a sprite or label in its own game object, so it can be moved and scripted on its own |
+| Skip | The object itself is left out; its children are kept |
+| Implied Game Object | Wraps a sprite or label in its own game object, so it can be moved and scripted on its own |
 | Depth Layer | A whole number that puts objects in front of or behind each other. Higher numbers are drawn on top |
 | Auto Depth | Works out each object's depth from a formula you type in **Depth Formula** |
-| Save to Folder | The folder the exported collection is saved in |
+| Path | The folder the exported collection is saved in |
 
 **Depth Formula** can use `x`, `y` and `z` (the object's position), `layer` (its Depth Layer) and `index` (its order among its siblings in Figma). For example, `layer*10+y*0.001` keeps layers apart and, within a layer, orders objects by their height on screen.
 
@@ -429,12 +429,12 @@ Deselect everything and click **Scan Current Page**. The scan covers only the pa
 | A setting won't change on one instance | It's controlled by the main component. Change it there, or change it on this instance to override it |
 | An instance ignores changes on its main component | It has its own settings. Click **Reset to Main Component** |
 | An element is missing from the export | Check **Don't Export**, and check whether its name starts with the skip prefix |
-| Two nodes became one | The plugin merged a child that exactly covered its parent. Turn on **Keep as Separate Node** on the child |
+| Two nodes became one | The plugin merged a child that exactly covered its parent. Turn on **Don't Collapse** on the child |
 | Text is the wrong size in the game | Check **Font Size** in project settings matches the font in Defold, then click **Re-read Text Style** |
 | A sprite is named after its atlas | It was placed while the plugin wasn't running. Click **Pull Sprite Name from Atlas** |
 | Slice 9 shows "No sprite to preview" | The element doesn't use an atlas sprite. Swap in a sprite instance |
 | The Layer dropdown is empty | No draw layers are defined. Add them in the section's **Layers** setting |
-| Ids get a long prefix | Nodes inside component instances are prefixed with the instance name. Turn on **Plain Ids (No Instance Prefix)** on the section if you don't want that |
+| Ids get a long prefix | Nodes inside component instances are prefixed with the instance name. Turn on **Ignore Prefixes** on the section if you don't want that |
 | Copy did nothing | Figma blocked the clipboard. Use the **Copy** button in the text box that opens |
 
 **Material** is shown greyed out because it isn't available yet.

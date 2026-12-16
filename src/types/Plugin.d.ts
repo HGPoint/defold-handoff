@@ -1,3 +1,11 @@
+/**
+ * Plugin data, selection and message types.
+ * @packageDocumentation
+ */
+
+/**
+ * Selected layers sorted by kind.
+ */
 type SelectionData = {
   gui: Exclude<ExportableLayer, SliceLayer>[],
   gameObjects: Exclude<ExportableLayer, SliceLayer>[],
@@ -7,6 +15,9 @@ type SelectionData = {
   sections: SectionNode[],
 }
 
+/**
+ * Selection data sent to the UI.
+ */
 type SelectionUIData = {
   gui: PluginGUINodeData[],
   gameObjects: PluginGameObjectData[],
@@ -19,6 +30,9 @@ type SelectionUIData = {
   meta?: WithNull<SelectionUIMetaData>,
 }
 
+/**
+ * Extra selection details for the UI.
+ */
 type SelectionUIMetaData = {
   canTryMatch?: boolean,
   originalValues?: WithNull<PluginGUINodeData>,
@@ -31,6 +45,9 @@ type SelectionUIMetaData = {
   inspection?: WithNull<LayerInspectionUIData>,
 }
 
+/**
+ * Section settings.
+ */
 type SectionSettingsData = {
   bundled: boolean,
   jumbo: string,
@@ -41,25 +58,46 @@ type SectionSettingsData = {
   ignorePrefixes: boolean,
 }
 
+/**
+ * Section data stored on a section.
+ */
 type PluginSectionData = { id: string } & SectionSettingsData
 
+/**
+ * Context settings inherited from sections.
+ */
 type PluginContextData = Pick<SectionSettingsData, "layers" | "materials" | "ignorePrefixes">
 
+/**
+ * Atlas settings.
+ */
 type AtlasSettingsData = {
   extension: string,
   ignore: boolean,
 }
 
+/**
+ * Atlas data stored on an atlas.
+ */
 type PluginAtlasData = { id: string } & AtlasSettingsData
 
+/**
+ * Settings edited across several atlases; null means mixed.
+ */
 type PluginAtlasesData = NullableProperties<Pick<AtlasSettingsData, "ignore">>
 
+/**
+ * Sprite settings.
+ */
 type SpriteSettingsData = {
   alias: string,
   exclude: boolean,
   theme: string,
 }
 
+/**
+ * Sprite identity.
+ */
 type SpriteIdentityData = {
   id: string,
   name: string,
@@ -67,10 +105,19 @@ type SpriteIdentityData = {
   size: Vector4,
 }
 
+/**
+ * Sprite data shown in the UI.
+ */
 type PluginSpriteData = SpriteIdentityData & SpriteSettingsData
 
+/**
+ * Settings edited across several sprites; null means mixed.
+ */
 type PluginSpritesData = NullableProperties<Pick<SpriteSettingsData, "exclude" | "theme">>
 
+/**
+ * Defold GUI node properties stored on a layer.
+ */
 type PluginGUINodeDefoldData =
   Required<Pick<GUINodeDefoldData, "layer" | "material">> &
   Pick<GUINodeDefoldData,
@@ -92,17 +139,32 @@ type PluginGUINodeDefoldData =
     "font"
   >
 
+/**
+ * GUI node data stored on a layer.
+ */
 type PluginGUINodeData = PluginGUINodeDefoldData & GUINodeSettingsData & FigmaNodeIdentityData
 
+/**
+ * Settings edited across several GUI nodes; null means mixed.
+ */
 type PluginGUINodesData = NullableProperties<Pick<GUINodeSettingsData, "exclude" | "screen" | "skip" | "fixed" | "cloneable">>
 
+/**
+ * Defold game object properties stored on a layer.
+ */
 type PluginGameObjectDefoldData =
   Required<Pick<GameObjectDefoldBaseData, "id" | "type" | "position">> &
   Pick<GameObjectDefoldBaseData, "blend_mode" | "material" | "slice9" | "pivot" | "size_mode"> &
   { scale: Vector4 }
 
+/**
+ * Game object data stored on a layer.
+ */
 type PluginGameObjectData = PluginGameObjectDefoldData & GameObjectSettingsData & FigmaNodeIdentityData
 
+/**
+ * Plugin data by key.
+ */
 type PluginData = {
   defoldProject?: WithNull<ProjectData>,
   defoldSection?: WithNull<PluginSectionData>,
@@ -117,19 +179,34 @@ type PluginData = {
   [key in PluginGUINodeDataOverrideKey]?: WithNull<PluginGUINodeData>
 }
 
+/**
+ * Document key of a mirrored instance override.
+ */
 type PluginGUINodeDataOverrideKey = `defoldGUINodeOverride-${string}`
 
+/**
+ * Plugin data key.
+ */
 type PluginDataKey = keyof PluginData
 
+/**
+ * Message received from the plugin.
+ */
 type UIMessage = {
   pluginMessage: PluginMessage,
 }
 
+/**
+ * Message exchanged between the plugin and the UI.
+ */
 type PluginMessage = {
   type: PluginMessageAction,
   data?: PluginMessagePayload,
 }
 
+/**
+ * Message data.
+ */
 type PluginMessagePayload = {
   mode?: UIMode,
   project?: Partial<ProjectData>,
@@ -153,6 +230,9 @@ type PluginMessagePayload = {
   option?: number | string | boolean,
 }
 
+/**
+ * Message type.
+ */
 type PluginMessageAction =
   PluginMessageStateAction |
   PluginMessageUIAction |
@@ -166,15 +246,24 @@ type PluginMessageAction =
   PluginMessagePSDAction |
   PluginMessagesLayerAction
 
+/**
+ * UI message types.
+ */
 type PluginMessageUIAction =
   "refreshPlugin" |
   "modeChanged" |
   "collapseUI" |
   "expandUI"
 
+/**
+ * State message types.
+ */
 type PluginMessageStateAction =
   "selectionChanged"
 
+/**
+ * Project and maintenance message types.
+ */
 type PluginMessageProjectAction =
   "updateProject" |
   "scanFile" |
@@ -187,6 +276,9 @@ type PluginMessageProjectAction =
   "keepNodeDataEverywhere" |
   "unmarkAtlasById"
 
+/**
+ * GUI message types.
+ */
 type PluginMessageGUIAction =
   "logGUI" |
   "exportGUI" |
@@ -209,6 +301,9 @@ type PluginMessageGUIAction =
   "forceGUIChildrenOnScreen" |
   "validateGUI"
 
+/**
+ * Game object message types.
+ */
 type PluginMessagesGameObjectAction =
   "exportGameCollections" |
   "gameCollectionsExported" |
@@ -219,6 +314,9 @@ type PluginMessagesGameObjectAction =
   "fixGameObjects" |
   "validateGameObjects"
 
+/**
+ * Atlas and sprite message types.
+ */
 type PluginMessagesAtlasAction =
   "exportAtlases" |
   "exportGUIAtlases" |
@@ -244,25 +342,40 @@ type PluginMessagesAtlasAction =
   "updateSprites" |
   "fixSprites"
 
+/**
+ * Spine message types.
+ */
 type PluginMessageSpineAction =
   "exportGUISpine" |
   "exportGUISpineAttachments" |
   "spinesExported"
 
+/**
+ * PSD message types.
+ */
 type PluginMessagePSDAction =
   "exportGUIPSD" |
   "psdExported"
 
+/**
+ * Section message types.
+ */
 type PluginMessageSectionAction =
   "updateSection" |
   "removeSections" |
   "sortSectionAtlasesName" |
   "packSectionAtlases"
 
+/**
+ * Bundle message types.
+ */
 type PluginMessageBundleAction =
   "exportBundle" |
   "bundleExported"
 
+/**
+ * Layer message types.
+ */
 type PluginMessagesLayerAction =
   "requestSlice9TrimSource" |
   "slice9TrimSourceExtracted" |

@@ -1,5 +1,5 @@
 /**
- * Handles fonts, including extraction and processing of font data.
+ * Collects the fonts used by exported text.
  * @packageDocumentation
  */
 
@@ -8,16 +8,22 @@ import { hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaText, isLayer
 import { generateFontPath } from "utilities/path";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
+/**
+ * Matched project fonts by Figma font family.
+ */
 const FONT_CACHE: { [key: string]: WithNull<string> } = {};
 
+/**
+ * Pipeline that collects fonts from a layer and its variants.
+ */
 const FONT_VARIANT_PIPELINE: VariantPipeline<ResourceVariantPipelineData, FontData> = {
   process: extractFontData,
 };
 
 /**
  * Attempts to find a matching font family in the project configuration.
- * @param fontFamily - The font family to look for.
- * @returns The matching font family if found, otherwise null.
+ * @param fontFamily - Font family to look for.
+ * @returns Matching font family, or null.
  */
 export function tryFindFont(fontFamily: string): WithNull<string> {
   if (FONT_CACHE[fontFamily]) {
@@ -30,10 +36,10 @@ export function tryFindFont(fontFamily: string): WithNull<string> {
 }
 
 /**
- * Filter function to check if the font family matches or is included in one of the project font families.
- * @param projectFont - The font family from the project configuration to check against.
- * @param fontFamily - The font family to look for.
- * @returns True if the font family matches or is included in one of the project font families, otherwise false.
+ * Checks whether a font family matches a project font.
+ * @param projectFont - Font family from the project configuration to check against.
+ * @param fontFamily - Font family to look for.
+ * @returns Whether it matches.
  */
 function fontFilter(projectFont: ProjectFontData, fontFamily: string) {
   const normalizedProjectFont = projectFont.name.toLowerCase();
@@ -46,12 +52,10 @@ function fontFilter(projectFont: ProjectFontData, fontFamily: string) {
 }
 
 /**
- * Recursively extracts font data from a tree of Figma layers.
- * @async
- * @param layer - The Figma layer to extract font data from.
- * @param variantExtractor - Optional function to extract font data for variants.
- * @param skipVariants - Indicates if variants should be skipped.
- * @returns The extracted font data.
+ * Collects the fonts used by a layer tree.
+ * @param data - Layer and variant options.
+ * @param fontData - Fonts so far.
+ * @returns Fonts.
  */
 export async function extractFontData(data: ResourceVariantPipelineData, fontData: FontData = {}) {
   const { layer, skipVariants } = data;
@@ -79,9 +83,10 @@ export async function extractFontData(data: ResourceVariantPipelineData, fontDat
 }
 
 /**
- * Processes font data for the children of a Figma layer.
- * @param layer - The Figma layer to process children font data for.
- * @returns The generated font data.
+ * Collects the fonts of a layer's children.
+ * @param layer - Parent layer.
+ * @param skipVariants - Whether to skip variants.
+ * @returns Fonts.
  */
 async function processChildrenFontData(layer: BoxLayer, skipVariants: boolean) {
   let fontData: FontData = {};

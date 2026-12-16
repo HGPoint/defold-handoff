@@ -1,5 +1,5 @@
 /**
- * Text layers exported as sprites: images of the text in the shared text atlas instead of live text.
+ * Text layers exported as sprite images in the shared text atlas.
  * @packageDocumentation
  */
 
@@ -11,12 +11,11 @@ import { getPluginData } from "utilities/figma";
 export const TEXT_SPRITES_ATLAS_NAME = "text_layers";
 
 /**
- * Determines whether the text layer is exported as a sprite: when the export asks for all text as sprites,
- * or when the layer's own "Export as Sprite" setting is on.
- * @param layer - The text layer.
- * @param pluginDataKey - Which settings to read: the GUI node's or the game object's.
+ * Checks whether a text layer exports as a sprite.
+ * @param layer - Text layer.
+ * @param pluginDataKey - Settings to read: GUI node or game object.
  * @param allTextAsSprites - Whether the export turns all text into sprites.
- * @returns True if the text is exported as a sprite, otherwise false.
+ * @returns Whether the text is exported as a sprite.
  */
 export function isTextExportedAsSprite(layer: TextNode, pluginDataKey: "defoldGUINode" | "defoldGameObject", allTextAsSprites: boolean = false): boolean {
   const pluginData = getPluginData(layer, pluginDataKey);

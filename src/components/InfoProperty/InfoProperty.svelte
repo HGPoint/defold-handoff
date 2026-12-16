@@ -1,3 +1,11 @@
+<!--
+  @component
+  Read-only text property.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Value to show.
+-->
+
 <script lang="ts">
   import PropertyLabel from "components/PropertyLabel";
   import type { PropertyTipKey } from "utilities/tips";

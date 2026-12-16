@@ -1,3 +1,8 @@
+<!--
+  @component
+  Developer page for the selected atlas.
+-->
+
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import ActionOptionButton from "components/ActionOptionButton";
@@ -23,7 +28,7 @@
     }
     return false;
   }
-  
+
   function updatePlugin(_updateProperties: WithNull<PluginAtlasData>) {
     if (shouldSendUpdate()) {
       postMessageToPlugin("updateAtlas", { atlas });
@@ -41,8 +46,8 @@
 
 <Page>
   <Properties collapseKey="atlasPropertiesCollapsed">
-    <TextProperty label="Atlas File Extension" bind:value={atlas.extension} />
-    <ToggleProperty label="Leave Out of Bundles" bind:value={atlas.ignore} />
+    <TextProperty label="Extension" tip="atlas.extension" bind:value={atlas.extension} />
+    <ToggleProperty label="Leave Out of Bundles" tip="atlas.leaveOutOfBundles" bind:value={atlas.ignore} />
     {#if spriteCount !== undefined}
       <InfoProperty label="Sprites" value={spriteCount} />
     {/if}

@@ -1,3 +1,8 @@
+<!--
+  @component
+  Game designer page for a selected layer without plugin data.
+-->
+
 <script lang="ts">
   import Slice9Trim from "components/Slice9Trim";
   import ActionButton from "components/ActionButton";

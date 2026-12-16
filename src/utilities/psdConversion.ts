@@ -1,5 +1,5 @@
 /**
- * 
+ * Converts GUI nodes into PSD layer properties.
  * @packageDocumentation
  */
 
@@ -10,10 +10,22 @@ import { addVectors, flipVectorY, multiplyVectorByValue, vector4 } from "utiliti
 import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivot";
 import { resolvePSDLayerSize } from "utilities/psd";
 
+/**
+ * Gets a PSD layer name from a GUI node.
+ * @param node - GUI node.
+ * @returns Layer name.
+ */
 export function convertPSDLayerName(node: GUINodeData): string {
   return node.id;
 }
 
+/**
+ * Gets a PSD layer position from a GUI node.
+ * @param node - GUI node.
+ * @param nodes - All GUI nodes.
+ * @param canvasSize - Canvas size.
+ * @returns Position.
+ */
 export function convertPSDLayerPosition(node: GUINodeData, nodes: GUINodeData[], canvasSize: Vector4): Vector4 {
   if (hasGUITexture(node) && hasExportableLayer(node)) {
     return calculatePSDLayerPosition(node, nodes, canvasSize);
@@ -21,6 +33,13 @@ export function convertPSDLayerPosition(node: GUINodeData, nodes: GUINodeData[],
   return node.position;
 }
 
+/**
+ * Calculates a textured node's top-left position on the PSD canvas.
+ * @param node - GUI node.
+ * @param nodes - All GUI nodes.
+ * @param canvasSize - Canvas size.
+ * @returns Position.
+ */
 function calculatePSDLayerPosition(node: GUINodeData & { texture: string, texture_size: Vector4, exportable_layer: ExportableLayer }, nodes: GUINodeData[], canvasSize: Vector4): Vector4 {
   const { position } = node;
   const startPosition = flipVectorY(position);
@@ -35,16 +54,32 @@ function calculatePSDLayerPosition(node: GUINodeData & { texture: string, textur
   return psdLayerPosition;
 }
 
+/**
+ * Calculates the offset from a layer's center to its top-left corner.
+ * @param size - Layer size.
+ * @returns Offset.
+ */
 function calculatePSDLayerSizeShift(size: Vector4) {
   const shift = multiplyVectorByValue(size, -0.5);
   return shift;
 }
 
+/**
+ * Calculates the offset from the canvas corner to its center.
+ * @param canvasSize - Canvas size.
+ * @returns Offset.
+ */
 function calculatePSDLayerCanvasShift(canvasSize: Vector4) {
   const shift = multiplyVectorByValue(canvasSize, 0.5);
   return shift;
 }
 
+/**
+ * Sums the positions of a node's ancestors.
+ * @param node - GUI node.
+ * @param nodes - All GUI nodes.
+ * @returns Offset.
+ */
 function calculatePSDLayerPositionParentShift(node: GUINodeData, nodes: GUINodeData[]) {
   let { parent } = node;
   const parentShift = vector4(0);
@@ -61,6 +96,12 @@ function calculatePSDLayerPositionParentShift(node: GUINodeData, nodes: GUINodeD
   return parentShift;
 }
 
+/**
+ * Calculates the offset of a node's pivot from its center.
+ * @param node - GUI node.
+ * @param size - Node size.
+ * @returns Offset.
+ */
 function calculatePSDLayerPositionPivotShift(node: GUINodeData, size: Vector4): Vector4 {
   const shift = vector4(0);
   const { pivot } = node;
@@ -78,6 +119,11 @@ function calculatePSDLayerPositionPivotShift(node: GUINodeData, size: Vector4): 
   return shift;
 }
 
+/**
+ * Calculates the text sprite offset of a text node.
+ * @param node - GUI node.
+ * @returns Offset.
+ */
 function calculatePSDLayerPositionAdjustmentShift(node: GUINodeData & { exportable_layer: ExportableLayer }) {
   const { exportable_layer: layer } = node;
   if (isFigmaText(layer)) {
@@ -86,6 +132,11 @@ function calculatePSDLayerPositionAdjustmentShift(node: GUINodeData & { exportab
   return vector4(0);
 }
 
+/**
+ * Calculates the offset of an on-screen node.
+ * @param node - GUI node.
+ * @returns Offset.
+ */
 function calculatePSDLayerPositionOnScreenShift(node: GUINodeData) {
   if (node.screen) {
     const screenSize = resolveProjectDesignScreenSize();

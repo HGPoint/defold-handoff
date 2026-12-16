@@ -1,3 +1,12 @@
+<!--
+  @component
+  Color property with a color picker.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - RGBA color.
+  - `disabled` - Whether the property is disabled.
+-->
+
 <script lang="ts">
   import PropertyLabel from "components/PropertyLabel";
   import { convertHexToRGBA, convertRGBAToHex } from "utilities/color";

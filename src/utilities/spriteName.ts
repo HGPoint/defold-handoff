@@ -1,16 +1,27 @@
 /**
- * Pure helpers for naming sprite instances after the sprites of their source atlases.
+ * Pure helpers for sprite names.
  * @packageDocumentation
  */
 
+/**
+ * Variant property holding the sprite name.
+ */
 const SPRITE_VARIANT_PROPERTY = "Sprite";
+
+/**
+ * Separator between variant properties.
+ */
 const VARIANT_PAIR_SEPARATOR = ",";
+
+/**
+ * Separator between a variant property and its value.
+ */
 const VARIANT_VALUE_SEPARATOR = "=";
 
 /**
  * Splits a variant property pair (`Key=Value`) into its trimmed key and value.
- * @param pair - The variant property pair.
- * @returns The key and the value; the value is null when the pair has no separator.
+ * @param pair - Variant property pair.
+ * @returns Key and the value; the value is null when the pair has no separator.
  */
 function splitVariantPair(pair: string): { key: string, value: WithNull<string> } {
   const separatorIndex = pair.indexOf(VARIANT_VALUE_SEPARATOR);
@@ -23,10 +34,9 @@ function splitVariantPair(pair: string): { key: string, value: WithNull<string> 
 }
 
 /**
- * Parses the sprite name from the name of a sprite component (an atlas variant).
- * Sprite components are named `Sprite=<name>`; a component with several variant properties (`Sprite=<name>, Other=<value>`) is supported too.
- * @param componentName - The name of the sprite component.
- * @returns The sprite name: the `Sprite` value, otherwise the value of the first property, otherwise the whole name.
+ * Gets a sprite name from a component name.
+ * @param componentName - Name of the sprite component.
+ * @returns Sprite value, else the first value, else the whole name.
  */
 export function parseSpriteName(componentName: string): string {
   const pairs = componentName.split(VARIANT_PAIR_SEPARATOR);
@@ -43,22 +53,21 @@ export function parseSpriteName(componentName: string): string {
 }
 
 /**
- * Determines whether the sprite instance still has the name Figma gave it on creation: the name of the atlas (component set) or of the sprite component.
- * Instances that were renamed by hand are left alone.
- * @param instanceName - The current name of the sprite instance.
- * @param atlasName - The name of the atlas the sprite belongs to.
- * @param componentName - The name of the sprite component.
- * @returns True if the instance has its default name, otherwise false.
+ * Checks whether a sprite instance still has the name Figma gave it.
+ * @param instanceName - Current name of the sprite instance.
+ * @param atlasName - Name of the atlas the sprite belongs to.
+ * @param componentName - Name of the sprite component.
+ * @returns Whether the instance has its default name.
  */
 export function hasDefaultSpriteInstanceName(instanceName: string, atlasName: string, componentName: string): boolean {
   return instanceName === atlasName || instanceName === componentName;
 }
 
 /**
- * Determines whether the sprite instance name differs from the sprite name.
- * @param instanceName - The current name of the sprite instance.
- * @param spriteName - The sprite name.
- * @returns True if the instance should be renamed to the sprite name, otherwise false.
+ * Checks whether the sprite instance name differs from the sprite name.
+ * @param instanceName - Current name of the sprite instance.
+ * @param spriteName - Sprite name.
+ * @returns Whether the instance should be renamed to the sprite name.
  */
 export function shouldRenameToSpriteName(instanceName: string, spriteName: string): boolean {
   return !!spriteName && instanceName !== spriteName;

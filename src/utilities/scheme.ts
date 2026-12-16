@@ -1,5 +1,5 @@
 /**
- * Handles GUI scheme boilerplate Lua code.
+ * Generates GUI scheme Lua boilerplate.
  * @packageDocumentation
  */
 
@@ -16,8 +16,8 @@ export function extractScheme(nodes: GUINodeData[]): string {
 
 /**
  * Generates the GUI scheme nodes boilerplate Lua code from an array of GUI node data.
- * @param nodes - An array of GUI node data.
- * @returns The generated scheme nodes boilerplate Lua code.
+ * @param nodes - Array of GUI node data.
+ * @returns Scheme nodes boilerplate Lua code.
  */
 function generateSchemeNodes(nodes: GUINodeData[]): string {
   const schemeNodes = nodes.reduce(schemeNodeReducer, "");
@@ -25,10 +25,10 @@ function generateSchemeNodes(nodes: GUINodeData[]): string {
 }
 
 /**
- * Reducer function for generating the GUI scheme nodes boilerplate Lua code.
- * @param scheme - The cumulative GUI scheme nodes boilerplate Lua code.
- * @param node - The GUI node data.
- * @returns The updated GUI scheme nodes boilerplate Lua code.
+ * Reducer for generating the GUI scheme nodes boilerplate Lua code.
+ * @param scheme - Cumulative GUI scheme nodes boilerplate Lua code.
+ * @param node - GUI node data.
+ * @returns Updated GUI scheme nodes boilerplate Lua code.
  */
 function schemeNodeReducer(scheme: string, node: GUINodeData): string {
   const { id } = node;
@@ -39,8 +39,8 @@ function schemeNodeReducer(scheme: string, node: GUINodeData): string {
 
 /**
  * Resolves the variable name for the GUI node in the scheme.
- * @param node - The GUI node data.
- * @returns The variable name for the GUI node in the scheme.
+ * @param node - GUI node data.
+ * @returns Variable name for the GUI node in the scheme.
  */
 function resolveSchemeNodeVariableName(node: GUINodeData): string {
   const name = node.parent ? node.id : "root";

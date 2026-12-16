@@ -1,3 +1,13 @@
+<!--
+  @component
+  Editable list of named entries.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `action` - Add button label.
+  - `value` - Entries.
+  - `disabled` - Whether the property is disabled.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import PropertyLabel from "components/PropertyLabel";

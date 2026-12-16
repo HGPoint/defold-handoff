@@ -1,3 +1,11 @@
+<!--
+  @component
+  Button that sends a plugin action.
+  - `label` - Button label.
+  - `action` - Plugin action to send.
+  - `disabled` - Whether the button is disabled.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import { postMessageToPlugin } from "utilities/ui";

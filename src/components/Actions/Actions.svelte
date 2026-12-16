@@ -1,3 +1,10 @@
+<!--
+  @component
+  Collapsible panel of action buttons.
+  - `title` - Panel title.
+  - `collapseKey` - UI state key that remembers whether the panel is collapsed.
+-->
+
 <script lang="ts">
   import uiState from "state/ui";
 

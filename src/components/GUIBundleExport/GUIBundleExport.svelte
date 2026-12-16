@@ -1,3 +1,8 @@
+<!--
+  @component
+  Bundle export options and button for GUI.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import Properties from "components/Properties";

@@ -1,27 +1,38 @@
 /**
- * Handles color operations.
+ * Color conversion helpers.
  * @packageDocumentation
  */
 
 import { vector4 } from "utilities/math";
 
+/**
+ * Transparent white.
+ */
 const TRANSPARENT_WHITE = vector4(1, 1, 1, 0);
+
+/**
+ * Transparent black.
+ */
 const TRANSPARENT_BLACK = vector4(0);
+
+/**
+ * Opaque white.
+ */
 const OPAQUE_WHITE = vector4(1);
 
 /**
- * Determines whether the Figma RGB color is not white.
- * @param rgb - The Figma RGB color to evaluate.
- * @returns True if the color is not white, false otherwise.
+ * Checks whether a Figma color is not white.
+ * @param rgb - Figma color.
+ * @returns Whether it is not white.
  */
 export function isNonWhiteRGBColor(rgb: RGB): boolean {
   return rgb.r !== 1 || rgb.g !== 1 || rgb.b !== 1;
 }
 
 /**
- * Converts a hexadecimal color string to an RGBA format.
- * @param hex - The hexadecimal color string to convert.
- * @returns The color in RGBA format.
+ * Converts a hex color to RGBA.
+ * @param hex - Hex color.
+ * @returns RGBA color.
  */
 export function convertHexToRGBA(hex: string): Vector4 {
   hex = hex.replace("#", "");
@@ -33,9 +44,9 @@ export function convertHexToRGBA(hex: string): Vector4 {
 }
 
 /**
- * Converts a color in RGBA format to hexadecimal color string.
- * @param rgba - The RGBA color to convert.
- * @returns The hexadecimal color string.
+ * Converts an RGBA color to hex.
+ * @param rgba - RGBA color.
+ * @returns Hex color.
  */
 export function convertRGBAToHex({ x, y, z }: Vector4): string {
   const r = Math.round(x * 255).toString(16).padStart(2, "0");
@@ -45,9 +56,9 @@ export function convertRGBAToHex({ x, y, z }: Vector4): string {
 }
 
 /**
- * Converts a solid Figma paint to an RGBA format.
- * @param paint - The solid Figma paint to convert.
- * @returns The color in RGBA format.
+ * Converts a solid paint to RGBA.
+ * @param paint - Solid paint.
+ * @returns RGBA color.
  */
 export function convertPaintToRGBA(paint: SolidPaint) {
   const { color: { r, g, b, }, opacity: a } = paint;
@@ -55,45 +66,50 @@ export function convertPaintToRGBA(paint: SolidPaint) {
 }
 
 /**
- * Resolves the base fill color.
- * @returns The base fill color.
+ * Gets the default fill color.
+ * @returns Color.
  */
 export function resolveBaseFill() {
   return TRANSPARENT_WHITE;
 }
 
 /**
- * Resolves the base color.
- * @returns The base color.
+ * Gets the default node color.
+ * @returns Color.
  */
 export function resolveBaseColor() {
   return OPAQUE_WHITE;
 }
 
 /**
- * Resolves the base outline color.
- * @returns The base outline color.
+ * Gets the default text outline color.
+ * @returns Color.
  */
 export function resolveBaseTextOutline() {
   return TRANSPARENT_BLACK;
 }
 
 /**
- * Resolves the base shadow color.
- * @returns The base shadow color.
+ * Gets the default text shadow color.
+ * @returns Color.
  */
 export function resolveBaseTextShadowColor() {
   return TRANSPARENT_BLACK;
 }
 
 /**
- * Resolves the base background color.
- * @returns The base background color.
+ * Gets the default background color.
+ * @returns Color.
  */
 export function resolveBaseBackgroundColor() {
   return TRANSPARENT_BLACK;
 }
 
+/**
+ * Splits a color into RGB and alpha.
+ * @param color - RGBA color.
+ * @returns RGB with zero alpha, and the alpha.
+ */
 export function splitColor(color: Vector4) {
   const colorHue = vector4(color.x, color.y, color.z, 0);
   const colorAlpha = color.w;

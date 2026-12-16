@@ -1,3 +1,11 @@
+<!--
+  @component
+  Plain button.
+  - `label` - Button label.
+  - `onClick` - Click handler.
+  - `disabled` - Whether the button is disabled.
+-->
+
 <script lang="ts">
   export let label: string;
   export let onClick: () => void;

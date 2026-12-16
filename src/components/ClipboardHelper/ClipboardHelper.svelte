@@ -1,3 +1,8 @@
+<!--
+  @component
+  Overlay showing text to copy when direct clipboard access fails.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import clipboardState from "state/clipboard";

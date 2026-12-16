@@ -1,3 +1,12 @@
+<!--
+  @component
+  Width and height property.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Size.
+  - `disabled` - Whether the property is disabled.
+-->
+
 <script lang="ts">
   import NumberInput from "components/NumberInput";
   import PropertyLabel from "components/PropertyLabel";

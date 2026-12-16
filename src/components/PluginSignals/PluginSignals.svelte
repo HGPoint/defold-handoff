@@ -1,3 +1,8 @@
+<!--
+  @component
+  Listens to plugin messages and updates the UI stores.
+-->
+
 <script lang="ts">
   import imageState from "state/image";
   import maintenanceReportState from "state/maintenance";

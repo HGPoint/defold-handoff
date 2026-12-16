@@ -1,3 +1,9 @@
+<!--
+  @component
+  Root UI component: controls, mode pages and message listeners.
+  - `mode` - UI mode the plugin was launched in.
+-->
+
 <script lang="ts">
   import "styles/styles.css";
   import ClipboardHelper from "components/ClipboardHelper";

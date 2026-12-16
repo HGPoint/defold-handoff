@@ -1,17 +1,39 @@
 /**
- * Pure helpers for pulling an atlas out of a GUI component: identifying graphics, grouping identical ones and naming sprites.
+ * Pure helpers for atlas pull-outs: graphic keys, grouping, naming and messages.
  * @packageDocumentation
  */
 
 import { resolveFigmaNodeId } from "utilities/figma";
 import { sanitizeSpriteName } from "utilities/spriteSettings";
 
+/**
+ * FNV-1a offset basis.
+ */
 const FNV_OFFSET_BASIS = 0x811c9dc5;
+
+/**
+ * FNV-1a prime.
+ */
 const FNV_PRIME = 0x01000193;
+
+/**
+ * Fallback sprite name.
+ */
 const DEFAULT_SPRITE_NAME = "sprite";
+
+/**
+ * Fallback atlas name.
+ */
 const DEFAULT_ATLAS_NAME = "atlas";
+
+/**
+ * Whitespace pattern.
+ */
 const WHITESPACE = /\s+/g;
 
+/**
+ * Layer fills, strokes, effects and corners.
+ */
 type LayerVisualsData = {
   fills: readonly Paint[] | symbol,
   strokes: readonly Paint[],
@@ -22,8 +44,8 @@ type LayerVisualsData = {
 
 /**
  * Hashes bytes with 32-bit FNV-1a.
- * @param bytes - The bytes to hash.
- * @returns The hash as an 8-character hexadecimal string.
+ * @param bytes - Bytes to hash.
+ * @returns 8-character hex hash.
  */
 export function hashBytes(bytes: Uint8Array): string {
   let hash = FNV_OFFSET_BASIS;
@@ -35,21 +57,21 @@ export function hashBytes(bytes: Uint8Array): string {
 }
 
 /**
- * Creates the key identical graphics share: their rendered size and the hash of their rendered image.
- * @param width - The rendered width.
- * @param height - The rendered height.
- * @param imageHash - The hash of the rendered image.
- * @returns The graphic key.
+ * Creates a key shared by identical graphics.
+ * @param width - Rendered width.
+ * @param height - Rendered height.
+ * @param imageHash - Rendered image hash.
+ * @returns Graphic key.
  */
 export function createGraphicKey(width: number, height: number, imageHash: string): string {
   return `${width}x${height}:${imageHash}`;
 }
 
 /**
- * Groups items by key, keeping the order in which keys first appear and the order of items within a group.
- * @param items - The items to group.
- * @param resolveKey - Resolves the key of an item.
- * @returns The groups of items.
+ * Groups items by key, keeping first-seen order.
+ * @param items - Items to group.
+ * @param resolveKey - Key resolver.
+ * @returns Groups.
  */
 export function groupByKey<TItem>(items: TItem[], resolveKey: (item: TItem) => string): TItem[][] {
   const groups = new Map<string, TItem[]>();
@@ -63,9 +85,9 @@ export function groupByKey<TItem>(items: TItem[], resolveKey: (item: TItem) => s
 }
 
 /**
- * Converts a layer name to a sprite base name: no variant separators, whitespace replaced with underscores.
- * @param layerName - The layer name.
- * @returns The sprite base name, or a default name when nothing is left.
+ * Converts a layer name to a sprite name.
+ * @param layerName - Layer name.
+ * @returns Sprite name, or a default.
  */
 export function convertLayerNameToSpriteName(layerName: string): string {
   const sanitizedName = sanitizeSpriteName(layerName);
@@ -74,10 +96,10 @@ export function convertLayerNameToSpriteName(layerName: string): string {
 }
 
 /**
- * Makes names unique by appending `_1`, `_2`, ... to repeated or already taken names.
- * @param names - The names to make unique, in order.
- * @param takenNames - Names that are already in use.
- * @returns The unique names, in the same order.
+ * Makes names unique with numeric suffixes.
+ * @param names - Names, in order.
+ * @param takenNames - Names already in use.
+ * @returns Unique names.
  */
 export function resolveUniqueNames(names: string[], takenNames: string[] = []): string[] {
   const usedNames = new Set(takenNames);
@@ -94,9 +116,9 @@ export function resolveUniqueNames(names: string[], takenNames: string[] = []): 
 }
 
 /**
- * Resolves the name of the pulled-out atlas: the GUI component name when there is a single one.
- * @param rootNames - The names of the GUI components the atlas is pulled out of.
- * @returns The atlas name.
+ * Gets the pulled atlas name: the GUI name if there is one.
+ * @param rootNames - GUI layer names.
+ * @returns Atlas name.
  */
 export function resolvePulledAtlasName(rootNames: string[]): string {
   const [ rootName ] = rootNames;
@@ -105,19 +127,18 @@ export function resolvePulledAtlasName(rootNames: string[]): string {
 }
 
 /**
- * Determines whether the paint is shown.
- * @param paint - The paint to check.
- * @returns True if the paint is visible and not fully transparent, otherwise false.
+ * Checks whether a paint is visible and not transparent.
+ * @param paint - Paint to check.
+ * @returns Whether the paint is visible and not fully transparent.
  */
 function isPaintVisible(paint: Paint): boolean {
   return paint.visible !== false && paint.opacity !== 0;
 }
 
 /**
- * Determines whether the layer's own visuals cannot be exported as a plain GUI box:
- * any visible non-solid fill (image, gradient, ...), a visible stroke, a visible effect, or rounded corners on a visible fill (Defold boxes are square).
- * @param visuals - The layer's fills, strokes, stroke weight and effects.
- * @returns True if the visuals need a sprite, otherwise false.
+ * Checks whether visuals need a sprite instead of a plain box.
+ * @param visuals - Layer visuals.
+ * @returns Whether a sprite is needed.
  */
 export function hasNonPlainVisuals(visuals: LayerVisualsData): boolean {
   const { fills, strokes, strokeWeight, effects, cornerRadius = 0 } = visuals;
@@ -133,10 +154,10 @@ export function hasNonPlainVisuals(visuals: LayerVisualsData): boolean {
 }
 
 /**
- * Describes the sprites copied from other atlases: moved, with their instance count, when instances were switched to the copies, otherwise copied.
- * @param movedSpriteCount - The number of sprites copied from other atlases.
- * @param movedInstanceCount - The number of instances switched to the copies.
- * @returns The detail, or an empty string if no sprite was copied.
+ * Describes sprites copied from other atlases.
+ * @param movedSpriteCount - Copied sprites.
+ * @param movedInstanceCount - Switched instances.
+ * @returns Detail, or empty.
  */
 function formatCopiedSpritesDetail(movedSpriteCount: number, movedInstanceCount: number): string {
   let detail = "";
@@ -149,9 +170,9 @@ function formatCopiedSpritesDetail(movedSpriteCount: number, movedInstanceCount:
 }
 
 /**
- * Formats the result of pulling an atlas out of GUI components for a notification.
- * @param counts - The numbers of sprites created, graphics replaced, and layers skipped or failed.
- * @returns The notification message.
+ * Formats a pull-out report as a notification.
+ * @param counts - Pull-out counts.
+ * @returns Message.
  */
 export function formatAtlasExtractionMessage(counts: AtlasExtractionCounts): string {
   const { spriteCount, replacedCount, movedSpriteCount, movedInstanceCount, skippedInstanceCount, skippedMaskedCount, failedCount } = counts;
@@ -170,13 +191,12 @@ export function formatAtlasExtractionMessage(counts: AtlasExtractionCounts): str
 }
 
 /**
- * Resolves the name of a sprite instance moved to a sprite of the new atlas: an instance named after its old sprite takes the new sprite name
- * (keeping the skip prefix), an instance renamed by hand keeps its name.
- * @param instanceName - The current name of the sprite instance.
- * @param previousSpriteName - The name of the sprite it used.
- * @param spriteName - The name of the sprite it uses now.
- * @param skipPrefix - The prefix that leaves layers out of exports.
- * @returns The instance name.
+ * Renames a moved sprite instance, unless it was renamed by hand.
+ * @param instanceName - Current name.
+ * @param previousSpriteName - Old sprite name.
+ * @param spriteName - New sprite name.
+ * @param skipPrefix - Skip prefix.
+ * @returns Instance name.
  */
 export function resolveMovedInstanceName(instanceName: string, previousSpriteName: string, spriteName: string, skipPrefix: string): string {
   const isSkipped = !!skipPrefix && instanceName.startsWith(skipPrefix);
@@ -186,11 +206,10 @@ export function resolveMovedInstanceName(instanceName: string, previousSpriteNam
 }
 
 /**
- * Keeps only the texture entries of the given atlases; dynamic atlases (slices, text sprites) are always kept.
- * Used by the generated-atlas export, so the GUI references no atlas but the generated one.
- * @param textures - The texture resource data.
- * @param atlasIds - The ids of the atlases to keep, or undefined to keep every atlas.
- * @returns The kept texture resource data.
+ * Keeps the textures of the given atlases, plus dynamic ones.
+ * @param textures - Texture data.
+ * @param atlasIds - Atlas ids, or undefined for all.
+ * @returns Kept textures.
  */
 export function keepTextureAtlases(textures: TextureResourceData, atlasIds?: FigmaNodeId[]): TextureResourceData {
   const entries = Object.entries(textures);
@@ -199,20 +218,20 @@ export function keepTextureAtlases(textures: TextureResourceData, atlasIds?: Fig
 }
 
 /**
- * Keeps only the given atlas layers; dynamic atlases (slices, text sprites) are always kept.
- * @param atlases - The atlas layers.
- * @param atlasIds - The ids of the atlases to keep, or undefined to keep every atlas.
- * @returns The kept atlas layers.
+ * Keeps the given atlases, plus dynamic ones.
+ * @param atlases - Atlases.
+ * @param atlasIds - Atlas ids, or undefined for all.
+ * @returns Kept atlases.
  */
 export function keepAtlasLayers(atlases: AtlasLayer[], atlasIds?: FigmaNodeId[]): AtlasLayer[] {
   return atlasIds ? atlases.filter(atlas => isAtlasLayerKept(atlas, atlasIds)) : atlases;
 }
 
 /**
- * Checks whether the atlas layer is kept: dynamic atlases always are, static ones when their id is listed.
- * @param atlas - The atlas layer.
- * @param atlasIds - The ids of the atlases to keep.
- * @returns True if the atlas layer is kept.
+ * Checks whether an atlas is kept.
+ * @param atlas - Atlas.
+ * @param atlasIds - Atlas ids.
+ * @returns Whether it is kept.
  */
 function isAtlasLayerKept(atlas: AtlasLayer, atlasIds: FigmaNodeId[]): boolean {
   if ("id" in atlas) {

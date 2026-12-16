@@ -1,5 +1,5 @@
 /**
- * 
+ * Collects the sprites used by exported layers.
  * @packageDocumentation
  */
 
@@ -7,10 +7,19 @@ import { findMainFigmaComponent, hasChildren, isFigmaBox, isFigmaComponentInstan
 import { isUsedSlice9Layer } from "utilities/slice9";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
+/**
+ * Pipeline that collects used sprites from a layer and its variants.
+ */
 const USED_SPRITE_VARIANT_PIPELINE: VariantPipeline<ResourceVariantPipelineData, SpriteResourceData> = {
   process: extractSpriteData,
 };
 
+/**
+ * Collects the sprites used by layers.
+ * @param layers - Layers.
+ * @param skipVariants - Whether to skip variants.
+ * @returns Sprite ids.
+ */
 export async function extractUsedSpriteData(layers: Exclude<ExportableLayer, SliceLayer>[], skipVariants: boolean) {
   const result = [];
   for (const layer of layers) {
@@ -20,6 +29,12 @@ export async function extractUsedSpriteData(layers: Exclude<ExportableLayer, Sli
   return result;
 }
 
+/**
+ * Collects the sprites used by a layer tree.
+ * @param data - Layer and variant options.
+ * @param spriteData - Sprites so far.
+ * @returns Sprite ids.
+ */
 export async function extractSpriteData(data: ResourceVariantPipelineData, spriteData: SpriteResourceData = []) {
   const { layer, skipVariants } = data;
   if (isLayerExportable(layer)) {
@@ -42,6 +57,11 @@ export async function extractSpriteData(data: ResourceVariantPipelineData, sprit
   return spriteData;
 }
 
+/**
+ * Checks whether a sprite is larger than one pixel.
+ * @param size - Sprite size.
+ * @returns Whether it is meaningful.
+ */
 export function checkMeaningfulSpriteSize({ width, height }: { width: number, height: number }) {
   return width > 1 || height > 1;
 }

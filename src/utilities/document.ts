@@ -1,5 +1,5 @@
 /**
- * Handles changes to the Figma document.
+ * Reacts to Figma document changes.
  * @packageDocumentation
  */
 
@@ -10,8 +10,8 @@ import { isSlice9Layer, isSlice9PlaceholderLayer, tryNormalizeSlice9Placeholder,
 import { tryRenameCreatedSpriteInstances } from "utilities/spriteRename";
 
 /**
- * Processes changes to the Figma document.
- * @param event - The document change event.
+ * Handles a document change event.
+ * @param event - Change event.
  */
 export function processDocumentChanges(event: DocumentChangeEvent) {
   const { documentChanges } = event;
@@ -22,16 +22,16 @@ export function processDocumentChanges(event: DocumentChangeEvent) {
 }
 
 /**
- * Processes node changes.
- * @param changes - The node changes.
+ * Handles node changes.
+ * @param changes - Node changes.
  */
 function processNodeChanges(changes: DocumentChange[]) {
   changes.forEach(processNodeChange);
 }
 
 /**
- * Processes a node change.
- * @param change - The node change.
+ * Handles a node change.
+ * @param change - Node change.
  */
 function processNodeChange(change: DocumentChange) {
   if (isDocumentDeleteChange(change)) {
@@ -52,16 +52,16 @@ function processNodeChange(change: DocumentChange) {
 }
 
 /**
- * Processes property changes.
- * @param changes - The property changes.
+ * Handles property changes.
+ * @param changes - Property changes.
  */
 function processPropertyChanges(changes: DocumentChange[]) {
   changes.forEach(processPropertyChange);
 }
 
 /**
- * Processes a property change.
- * @param change - The property change.
+ * Dispatches a property change to its handler.
+ * @param change - Property change.
  */
 function processPropertyChange(change: DocumentChange) {
   if (isDocumentPropertyChange(change)) {
@@ -86,8 +86,8 @@ function processPropertyChange(change: DocumentChange) {
 }
 
 /**
- * Handler function for name property changes on a node.
- * @param node - The node with the name property change.
+ * Handles a renamed node.
+ * @param node - Renamed node.
  */
 function onNamePropertyChange(node: SceneNode) {
   if (isSlice9PlaceholderLayer(node)) {
@@ -98,8 +98,8 @@ function onNamePropertyChange(node: SceneNode) {
 }
 
 /**
- * Handler function for variant property changes on a node.
- * @param node - The node with the variant property change.
+ * Handles a variant property change.
+ * @param node - Changed node.
  */
 function onVariantPropertyChange(node: SceneNode) {
   if (isSlice9Layer(node) && isFigmaComponentInstance(node)) {
@@ -108,10 +108,8 @@ function onVariantPropertyChange(node: SceneNode) {
 }
 
 /**
- * Handler function for a node scaled with the Figma Scale tool. A Figma Scale is a resize; the Defold scale is only set with the plugin's Scale.
- * A slice 9 placeholder keeps its new size and gets its corners and instance redrawn at its node's scale. Its hidden instance, scaled with it,
- * only refreshes the size mode, so one Scale gives one message.
- * @param node - The scaled node.
+ * Handles a node scaled with the Scale tool.
+ * @param node - Scaled node.
  */
 function onScalePropertyChange(node: SceneNode) {
   if (isSlice9PlaceholderLayer(node)) {
@@ -125,10 +123,9 @@ function onScalePropertyChange(node: SceneNode) {
 }
 
 /**
- * Handler function for a redrawn slice 9 placeholder: refreshes the size mode and explains the resize.
- * The plugin's own Scale also rescales the placeholder, but then it already matches and nothing is reported.
- * @param node - The scaled placeholder.
- * @param normalized - Whether the placeholder was redrawn.
+ * Refreshes the size mode of a redrawn slice 9 placeholder and explains the resize.
+ * @param node - Placeholder.
+ * @param normalized - Whether it was redrawn.
  */
 function onSlice9PlaceholderNormalized(node: SceneNode, normalized: boolean) {
   if (!isFigmaRemoved(node)) {
@@ -139,6 +136,10 @@ function onSlice9PlaceholderNormalized(node: SceneNode, normalized: boolean) {
   }
 }
 
+/**
+ * Refreshes the slice 9 size mode of a resized node.
+ * @param node - Resized node.
+ */
 function onSizePropertyChange(node: SceneNode) {
   if (isSlice9Layer(node) || isSlice9PlaceholderLayer(node)) {
     tryRefreshSlice9SizeMode(node);
@@ -146,8 +147,8 @@ function onSizePropertyChange(node: SceneNode) {
 }
 
 /**
- * Attempts to process changes to component instances.
- * @param changes - The document changes.
+ * Handles instances whose variant changed.
+ * @param changes - Document changes.
  */
 function tryProcessComponentInstanceChanges(changes: DocumentChange[]) {
   const changedComponentInstances = findChangedComponentInstances(changes);
@@ -157,20 +158,19 @@ function tryProcessComponentInstanceChanges(changes: DocumentChange[]) {
 }
 
 /**
- * Finds unique component instances from document changes.
- * @param changes - The document changes.
- * @returns The unique component instances.
+ * Finds unique instances whose variant changed.
+ * @param changes - Document changes.
+ * @returns Instances.
  */
 function findChangedComponentInstances(changes: DocumentChange[]) {
   return changes.reduce(changedComponentInstanceReducer, [] as InstanceNode[]);
 }
 
 /**
- * Reducer function for finding unique component instances whose variant (component properties) changed.
- * Only such changes can reset the instance's plugin data; other changes (moves, renames, plugin data writes) are ignored.
- * @param instances - The reduced component instances.
- * @param change - The document change.
- * @returns The reduced component instances.
+ * Adds an instance whose variant changed.
+ * @param instances - Instances so far.
+ * @param change - Document change.
+ * @returns Instances.
  */
 function changedComponentInstanceReducer(instances: InstanceNode[], change: DocumentChange) {
   if (isDocumentPropertyChange(change) && hasVariantPropertyChanged(change)) {
@@ -183,8 +183,8 @@ function changedComponentInstanceReducer(instances: InstanceNode[], change: Docu
 }
 
 /**
- * Processes changes to component instances.
- * @param instances - The component instances to process.
+ * Restores overrides on changed instances.
+ * @param instances - Changed instances.
  */
 function processComponentInstanceChanges(instances: InstanceNode[]) {
   instances.forEach(tryRestoreGUINodeOverrides);
@@ -192,8 +192,8 @@ function processComponentInstanceChanges(instances: InstanceNode[]) {
 
 
 /**
- * Attempts to process layers created locally (pasted, dropped from assets or duplicated).
- * @param changes - The document changes.
+ * Handles layers created locally (pasted, dropped or duplicated).
+ * @param changes - Document changes.
  */
 function tryProcessCreatedLayers(changes: DocumentChange[]) {
   const createdLayers = findLocallyCreatedLayers(changes);
@@ -203,19 +203,19 @@ function tryProcessCreatedLayers(changes: DocumentChange[]) {
 }
 
 /**
- * Finds the layers created by local changes.
- * @param changes - The document changes.
- * @returns The created layers that still exist.
+ * Finds existing layers created by local changes.
+ * @param changes - Document changes.
+ * @returns Layers.
  */
 function findLocallyCreatedLayers(changes: DocumentChange[]) {
   return changes.reduce(locallyCreatedLayerReducer, [] as SceneNode[]);
 }
 
 /**
- * Reducer function for collecting the layers created by local changes. Changes from collaborators are left to their own plugin sessions.
- * @param layers - The reduced layers.
- * @param change - The document change.
- * @returns The reduced layers.
+ * Adds a layer created by a local change.
+ * @param layers - Layers so far.
+ * @param change - Document change.
+ * @returns Layers.
  */
 function locallyCreatedLayerReducer(layers: SceneNode[], change: DocumentChange) {
   if (isDocumentCreateChange(change) && change.origin === "LOCAL") {
@@ -228,8 +228,8 @@ function locallyCreatedLayerReducer(layers: SceneNode[], change: DocumentChange)
 }
 
 /**
- * Handler function for locally created layers. Waits a tick so the selection holds the pasted layers.
- * @param layers - The created layers.
+ * Handles locally created layers.
+ * @param layers - Created layers.
  */
 async function onLayersCreated(layers: SceneNode[]) {
   await delay(0);

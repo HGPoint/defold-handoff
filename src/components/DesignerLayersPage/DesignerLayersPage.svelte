@@ -1,3 +1,8 @@
+<!--
+  @component
+  Designer page for several selected layers without plugin data.
+-->
+
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";

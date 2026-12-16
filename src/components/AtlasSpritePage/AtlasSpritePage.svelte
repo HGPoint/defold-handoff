@@ -1,3 +1,8 @@
+<!--
+  @component
+  Page for the selected atlas sprite.
+-->
+
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";

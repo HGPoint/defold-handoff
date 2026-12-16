@@ -1,5 +1,5 @@
 /**
- * Handles GUI-related data conversion from Figma into Defold-like properties.
+ * Converts layers into Defold GUI and GUI node properties.
  * @packageDocumentation
  */
 
@@ -16,9 +16,9 @@ import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { calculateGUITextNodeScale } from "utilities/text";
 
 /**
- * Converts the GUI to a Defold-like structure.
- * @param rootData - The root plugin data of the GUI.
- * @returns The converted GUI data.
+ * Converts the GUI to a Defold structure.
+ * @param rootData - Root plugin data of the GUI.
+ * @returns GUI data.
  */
 export function convertGUIData(rootData?: WithNull<PluginGUINodeData>): GUIDefoldData {
   const script = resolveGUIScript(rootData);
@@ -32,10 +32,10 @@ export function convertGUIData(rootData?: WithNull<PluginGUINodeData>): GUIDefol
 }
 
 /**
- * Converts the box GUI node to a Defold-like structure.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @returns The converted GUI node data.
+ * Converts the box GUI node to a Defold structure.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @returns GUI node data.
  */
 export async function convertBoxGUINodeData(layer: BoxLayer, options: GUINodeDataExportOptions): Promise<GUINodeData> {
   const context = generateContextData(layer);
@@ -67,6 +67,12 @@ export async function convertBoxGUINodeData(layer: BoxLayer, options: GUINodeDat
   };
 }
 
+/**
+ * Converts a rectangle into a box GUI node.
+ * @param layer - Rectangle.
+ * @param options - Export options.
+ * @returns GUI node.
+ */
 export function convertImpliedBoxGUINodeData(layer: RectangleNode, options: GUINodeDataExportOptions): GUINodeData {
   const context = generateContextData(layer);
   const defaults = injectGUINodeDefaults();
@@ -94,10 +100,10 @@ export function convertImpliedBoxGUINodeData(layer: RectangleNode, options: GUIN
 }
 
 /**
- * Converts the text GUI node to a Defold-like structure.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @returns The converted GUI node data.
+ * Converts the text GUI node to a Defold structure.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @returns GUI node data.
  */
 export function convertTextGUINodeData(layer: TextLayer, options: GUINodeDataExportOptions): GUINodeData {
   const context = generateContextData(layer);
@@ -131,6 +137,12 @@ export function convertTextGUINodeData(layer: TextLayer, options: GUINodeDataExp
   };
 }
 
+/**
+ * Converts a text exported as a sprite into a box GUI node.
+ * @param layer - Text layer.
+ * @param options - Export options.
+ * @returns GUI node.
+ */
 export async function convertTextSpriteGUINodeData(layer: TextLayer, options: GUINodeDataExportOptions): Promise<GUINodeData> {
   const context = generateContextData(layer);
   const defaults = injectGUINodeDefaults();
@@ -162,10 +174,10 @@ export async function convertTextSpriteGUINodeData(layer: TextLayer, options: GU
 }
 
 /**
- * Converts the GUI node parent to a Defold-like data.
- * @param options
- * @param pluginData
- * @returns The converted GUI node parent data.
+ * Gets a GUI node's parent id.
+ * @param options - Export options.
+ * @param pluginData - GUI node data.
+ * @returns GUI node parent data.
  */
 function convertGUINodeParent(options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const { collapseTemplates, parentId } = options;
@@ -178,7 +190,7 @@ function convertGUINodeParent(options: GUINodeDataExportOptions, pluginData?: Wi
 /**
  * Resolves the script path for a GUI component.
  * @param pluginData - Root GUI node data.
- * @returns The resolved script path.
+ * @returns Script path.
  */
 function resolveGUIScript(pluginData?: WithNull<PluginGUINodeData>) {
   if (pluginData?.script) {
@@ -189,11 +201,11 @@ function resolveGUIScript(pluginData?: WithNull<PluginGUINodeData>) {
 }
 
 /**
- * Converts the GUI node ID to a Defold-like data.
- * @param layer - The Figma layer to convert ID for.
+ * Gets a GUI node id.
+ * @param layer - Layer to convert ID for.
  * @param ignorePrefixes - Whether to ignore prefixes.
- * @param options
- * @returns The converted GUI node ID.
+ * @param options - Export options.
+ * @returns GUI node ID.
  */
 function convertGUINodeId(layer: SceneNode, ignorePrefixes: boolean, options: GUINodeDataExportOptions) {
   const { forcedName, namePrefix, variantPrefix } = options;
@@ -205,12 +217,11 @@ function convertGUINodeId(layer: SceneNode, ignorePrefixes: boolean, options: GU
 }
 
 /**
- * Converts the GUI node type to a Defold-like data.
- * @param layer - The Figma layer to convert type for.
- * @param options - The export options.
- * @param pluginData - The GUI node plugin data.
- * @param atRoot - Whether the layer is at the root level.
- * @returns The converted GUI node type.
+ * Gets a GUI node type.
+ * @param layer - Layer.
+ * @param options - Export options.
+ * @param pluginData - GUI node data.
+ * @returns Node type.
  */
 function convertGUINodeType(layer: ExportableLayer, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>): GUINodeType {
   if (pluginData?.template && (!options.atRoot || !options.asTemplate)) {
@@ -223,11 +234,12 @@ function convertGUINodeType(layer: ExportableLayer, options: GUINodeDataExportOp
 }
 
 /**
- * Converts the box GUI node transformations to a Defold-like data.
- * @param layer - The Figma layer to convert transformations for.
- * @param pivot - The pivot point of the layer.
- * @param options
- * @returns The converted box GUI node transformations.
+ * Converts a box node's transform.
+ * @param layer - Layer to convert transformations for.
+ * @param pivot - Pivot point of the layer.
+ * @param options - Export options.
+ * @param pluginData - GUI node data.
+ * @returns Box GUI node transformations.
  */
 function convertGUIBoxNodeTransformations(layer: BoxLayer, pivot: Pivot, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const size = convertGUINodeSize(layer, options, pluginData);
@@ -240,6 +252,14 @@ function convertGUIBoxNodeTransformations(layer: BoxLayer, pivot: Pivot, options
   };
 }
 
+/**
+ * Converts a rectangle box node's transform.
+ * @param layer - Rectangle.
+ * @param pivot - Pivot.
+ * @param options - Export options.
+ * @param pluginData - GUI node data.
+ * @returns Transform properties.
+ */
 function convertGUIImpliedBoxNodeTransformations(layer: RectangleNode, pivot: Pivot, options: GUINodeDataExportOptions, pluginData: WithNull<PluginGUINodeData>) {
   const size = convertGUINodeSize(layer, options, pluginData);
   const scale = convertGUINodeScale(layer, options, pluginData);
@@ -258,12 +278,12 @@ function convertGUIImpliedBoxNodeTransformations(layer: RectangleNode, pivot: Pi
 }
 
 /**
- * Converts the text GUI node transformations to a Defold-like data.
- * @param layer - The Figma layer to convert transformations for.
- * @param pivot - The pivot point of the layer.
- * @param options
- * @param pluginData - The GUI node plugin data. 
- * @returns The converted text GUI node transformations.
+ * Converts a text node's transform.
+ * @param layer - Layer to convert transformations for.
+ * @param pivot - Pivot point of the layer.
+ * @param options - Export options.
+ * @param pluginData - GUI node plugin data.
+ * @returns Text GUI node transformations.
  */
 function convertGUITextNodeTransformations(layer: TextLayer, pivot: Pivot, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const scale = convertGUITextNodeScale(layer, options);
@@ -277,13 +297,12 @@ function convertGUITextNodeTransformations(layer: TextLayer, pivot: Pivot, optio
 }
 
 /**
- * Converts the GUI node base transformations to a Defold-like data.
- * @param layer - The Figma layer to convert base transformations for.
- * @param pivot - The pivot point of the layer.
- * @param size - The size of the layer.
- * @param options
- * @param pluginData - The GUI node plugin data.
- * @returns The converted GUI node base transformations.
+ * Converts a GUI node's transform.
+ * @param layer - Layer to convert base transformations for.
+ * @param pivot - Pivot point of the layer.
+ * @param options - Export options.
+ * @param pluginData - GUI node plugin data.
+ * @returns GUI node base transformations.
  */
 function convertGUINodeTransformations(layer: ExportableLayer, pivot: Pivot, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const figmaPosition = inferFigmaPosition(layer);
@@ -298,6 +317,14 @@ function convertGUINodeTransformations(layer: ExportableLayer, pivot: Pivot, opt
   };
 }
 
+/**
+ * Converts a text sprite node's transform.
+ * @param layer - Text layer.
+ * @param pivot - Pivot.
+ * @param options - Export options.
+ * @param pluginData - GUI node data.
+ * @returns Transform properties.
+ */
 async function convertGUITextSpriteNodeTransformations(layer: TextLayer, pivot: Pivot, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const size = convertGUINodeSize(layer, options, pluginData);
   const scale = convertGUINodeScale(layer, options, pluginData);
@@ -316,9 +343,9 @@ async function convertGUITextSpriteNodeTransformations(layer: TextLayer, pivot: 
 }
 
 /**
- * Converts the box GUI node pivot point to a Defold-like data.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted box GUI node pivot point.
+ * Converts the box GUI node pivot point to Defold data.
+ * @param pluginData - GUI node plugin data.
+ * @returns Box GUI node pivot point.
  */
 function convertGUIBoxNodePivot(pluginData?: WithNull<PluginGUINodeData>) {
   const pivot = pluginData?.pivot;
@@ -329,13 +356,12 @@ function convertGUIBoxNodePivot(pluginData?: WithNull<PluginGUINodeData>) {
 }
 
 /**
- * Converts the GUI node position to a Defold-like data.
- * @param layer - The Figma layer to convert position for.
- * @param pivot - The pivot point of the layer.
- * @param size - The size of the layer.
- * @param options
- * @param pluginData - The GUI node plugin data.
- * @returns The converted GUI node position.
+ * Converts a GUI node's position.
+ * @param layer - Layer to convert position for.
+ * @param pivot - Pivot point of the layer.
+ * @param options - Export options.
+ * @param pluginData - GUI node plugin data.
+ * @returns GUI node position.
  */
 function convertGUINodePosition(layer: SceneNode, pivot: Pivot, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const position = options.atRoot ? calculateRootPosition(layer, pivot, options, pluginData) : calculateChildPosition(layer, pivot, options, pluginData);
@@ -345,11 +371,11 @@ function convertGUINodePosition(layer: SceneNode, pivot: Pivot, options: GUINode
 }
 
 /**
- * Converts the GUI node scale to a Defold-like data. The node's own scale factor is applied as its local scale, as the parent's scale is inherited in Defold.
- * @param layer - The Figma layer to convert scale for.
- * @param options - The export options.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted GUI node scale.
+ * Converts the GUI node scale to Defold data.
+ * @param layer - Layer to convert scale for.
+ * @param options - Export options.
+ * @param pluginData - GUI node plugin data.
+ * @returns GUI node scale.
  */
 function convertGUINodeScale(layer: SceneNode, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const layerScale = inferScale(layer, options.parentTransform);
@@ -359,16 +385,23 @@ function convertGUINodeScale(layer: SceneNode, options: GUINodeDataExportOptions
 }
 
 /**
- * Converts the text GUI node scale to a Defold-like data. The font size in Figma already includes all scale factors, so the inherited parent's scale factor is compensated.
- * @param layer - The Figma layer to convert scale for.
- * @param options - The export options.
- * @returns The converted text GUI node scale.
+ * Converts the text GUI node scale to Defold data.
+ * @param layer - Layer to convert scale for.
+ * @param options - Export options.
+ * @returns Text GUI node scale.
  */
 function convertGUITextNodeScale(layer: TextNode, options: GUINodeDataExportOptions): Vector4 {
   const layerScale = inferTextScale(layer, options.parentTransform);
   return calculateGUITextNodeScale(layerScale, options.parentScaleFactor);
 }
 
+/**
+ * Converts a layer's size, divided by the scale factor.
+ * @param layer - Layer.
+ * @param options - Export options.
+ * @param pluginData - GUI node data.
+ * @returns Size.
+ */
 function convertGUINodeSize(layer: SceneNode, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
   const { parentScaleFactor } = options;
   const layerSize = inferSize(layer);
@@ -379,10 +412,10 @@ function convertGUINodeSize(layer: SceneNode, options: GUINodeDataExportOptions,
 }
 
 /**
- * Converts the text GUI node size to a Defold-like data. The text box size is expressed in unscaled font units, as the whole text scale is carried by the node's world scale.
- * @param layer - The Figma layer to convert size for.
- * @param options - The export options.
- * @returns The converted text GUI node size.
+ * Converts the text GUI node size to Defold data.
+ * @param layer - Layer to convert size for.
+ * @param options - Export options.
+ * @returns Text GUI node size.
  */
 function convertGUITextNodeSize(layer: TextNode, options: GUINodeDataExportOptions): Vector4 {
   const layerScale = inferTextScale(layer, options.parentTransform);
@@ -391,11 +424,10 @@ function convertGUITextNodeSize(layer: TextNode, options: GUINodeDataExportOptio
 }
 
 /**
- * Converts the box GUI node size mode to a Defold-like data.
- * @param layer - The Figma layer to convert size mode for.
- * @param texture - The box GUI node texture.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted size mode.
+ * Gets a box node's size mode.
+ * @param layer - Layer.
+ * @param pluginData - GUI node data.
+ * @returns Size mode.
  */
 async function convertGUIBoxNodeSizeMode(layer: BoxLayer, pluginData?: WithNull<PluginGUINodeData>): Promise<SizeMode> {
   if (pluginData?.size_mode && Object.values(config.sizeModes).includes(pluginData.size_mode)) {
@@ -405,9 +437,9 @@ async function convertGUIBoxNodeSizeMode(layer: BoxLayer, pluginData?: WithNull<
 }
 
 /**
- * Converts the text GUI node size mode to a Defold-like data.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted size mode.
+ * Converts the text GUI node size mode to Defold data.
+ * @param pluginData - GUI node plugin data.
+ * @returns Size mode.
  */
 function convertGUITextNodeSizeMode(pluginData?: WithNull<PluginGUINodeData>) {
   if (pluginData?.size_mode && Object.values(config.sizeModes).includes(pluginData.size_mode)) {
@@ -417,12 +449,10 @@ function convertGUITextNodeSizeMode(pluginData?: WithNull<PluginGUINodeData>) {
 }
 
 /**
- * Converts the GUI node slice 9 borders to a Defold-like data.
- * The borders are already in Defold (texture) units: the placeholder's corner frames are read back divided by the scale the node is shown at,
- * so they are not divided by the scale factors again.
- * @param layer - The Figma layer to convert slice 9 for.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted slice 9 borders.
+ * Converts the GUI node slice 9 borders to Defold data.
+ * @param layer - Layer to convert slice 9 for.
+ * @param pluginData - GUI node plugin data.
+ * @returns Slice 9 borders.
  */
 function convertGUINodeSlice9(layer: BoxLayer, pluginData?: WithNull<PluginGUINodeData>) {
   const slice9 = inferSlice9(layer, pluginData);
@@ -430,10 +460,10 @@ function convertGUINodeSlice9(layer: BoxLayer, pluginData?: WithNull<PluginGUINo
 }
 
 /**
- * Converts the box GUI node visuals to a Defold-like data.
- * @param layer - The Figma layer to convert visuals for.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted visuals.
+ * Converts the box GUI node visuals to Defold data.
+ * @param layer - Layer to convert visuals for.
+ * @param pluginData - GUI node plugin data.
+ * @returns Visuals.
  */
 async function convertGUIBoxNodeVisuals(layer: BoxLayer, pluginData?: WithNull<PluginGUINodeData>) {
   const color = inferColor(layer);
@@ -451,6 +481,11 @@ async function convertGUIBoxNodeVisuals(layer: BoxLayer, pluginData?: WithNull<P
   };
 }
 
+/**
+ * Converts a rectangle's fill into box node visuals.
+ * @param layer - Rectangle.
+ * @returns Visual properties.
+ */
 function convertGUIImpliedBoxNodeVisuals(layer: RectangleNode) {
   const color = inferColor(layer);
   const { colorHue, colorAlpha } = splitColor(color);
@@ -465,10 +500,10 @@ function convertGUIImpliedBoxNodeVisuals(layer: RectangleNode) {
 }
 
 /**
- * Converts the text GUI node visuals to a Defold-like data.
- * @param layer - The Figma layer to convert visuals for.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted visuals.
+ * Converts the text GUI node visuals to Defold data.
+ * @param layer - Layer to convert visuals for.
+ * @param pluginData - GUI node plugin data.
+ * @returns Visuals.
  */
 function convertGUITextNodeVisuals(layer: TextLayer, pluginData?: WithNull<PluginGUINodeData>) {
   const color = inferColor(layer);
@@ -491,6 +526,11 @@ function convertGUITextNodeVisuals(layer: TextLayer, pluginData?: WithNull<Plugi
   };
 }
 
+/**
+ * Converts a text sprite's visuals, including its texture.
+ * @param layer - Text layer.
+ * @returns Visual properties.
+ */
 async function convertGUITextSpriteNodeVisuals(layer: TextLayer) {
   const color = resolveBaseColor();
   const { colorHue, colorAlpha } = splitColor(color);
@@ -508,11 +548,11 @@ async function convertGUITextSpriteNodeVisuals(layer: TextLayer) {
 }
 
 /**
- * Converts the box GUI node visibility to a Defold-like data.
- * @param layer - The Figma layer to convert visibility for.
- * @param texture - The box GUI node texture.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted visibility.
+ * Converts the box GUI node visibility to Defold data.
+ * @param layer - Layer to convert visibility for.
+ * @param texture - Box GUI node texture.
+ * @param pluginData - GUI node plugin data.
+ * @returns Visibility.
  */
 function convertGUIBoxNodeVisible(layer: BoxLayer, texture?: string, pluginData?: WithNull<PluginGUINodeData>) {
   if (pluginData?.visible !== undefined) {
@@ -522,10 +562,10 @@ function convertGUIBoxNodeVisible(layer: BoxLayer, texture?: string, pluginData?
 }
 
 /**
- * Converts the text GUI node visibility to a Defold-like data.
- * @param layer - The Figma layer to convert visibility for.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted visibility.
+ * Converts the text GUI node visibility to Defold data.
+ * @param layer - Layer to convert visibility for.
+ * @param pluginData - GUI node plugin data.
+ * @returns Visibility.
  */
 function convertGUITextNodeVisible(layer: TextLayer, pluginData?: WithNull<PluginGUINodeData>) {
   if (pluginData?.visible !== undefined) {
@@ -535,10 +575,10 @@ function convertGUITextNodeVisible(layer: TextLayer, pluginData?: WithNull<Plugi
 }
 
 /**
- * Converts the GUI node layer to a Defold-like data.
- * @param context - The context data to convert the layer names from.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted layer name.
+ * Converts the GUI node layer to Defold data.
+ * @param context - Context data to convert the layer names from.
+ * @param pluginData - GUI node plugin data.
+ * @returns Layer name.
  */
 function convertGUINodeLayer(context: PluginContextData, pluginData?: WithNull<PluginGUINodeData>) {
   if (pluginData?.layer) {
@@ -554,10 +594,10 @@ function convertGUINodeLayer(context: PluginContextData, pluginData?: WithNull<P
 }
 
 /**
- * Converts the GUI node font to a Defold-like data.
- * @param layer - The Figma layer to convert font for.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted font.
+ * Converts the GUI node font to Defold data.
+ * @param layer - Layer to convert font for.
+ * @param pluginData - GUI node plugin data.
+ * @returns Font.
  */
 export function convertGUITextNodeFont(layer: TextLayer, pluginData?: WithNull<PluginGUINodeData>) {
   if (pluginData?.font) {
@@ -577,9 +617,9 @@ export function convertGUITextNodeFont(layer: TextLayer, pluginData?: WithNull<P
 }
 
 /**
- * Converts the GUI node text properties to a Defold-like data.
- * @param layer - The Figma layer to convert text properties for.
- * @returns The converted text properties.
+ * Converts the GUI node text properties to Defold data.
+ * @param layer - Layer to convert text properties for.
+ * @returns Text properties.
  */
 function convertGUITextNodeParameters(layer: TextLayer) {
   const lineBreak = inferLineBreak(layer);
@@ -595,11 +635,11 @@ function convertGUITextNodeParameters(layer: TextLayer) {
 }
 
 /**
- * Converts the GUI node special properties to a Defold-like data.
- * @param layer - The Figma layer to convert special properties for.
- * @param id - The ID of the layer.
- * @param pluginData - The GUI node plugin data.
- * @returns The converted special properties.
+ * Converts the GUI node special properties to Defold data.
+ * @param layer - Layer to convert special properties for.
+ * @param id - ID of the layer.
+ * @param pluginData - GUI node plugin data.
+ * @returns Special properties.
  */
 function convertGUINodeSpecialProperties(layer: ExportableLayer | RectangleNode, id: string, pluginData?: WithNull<PluginGUINodeData>) {
   return {

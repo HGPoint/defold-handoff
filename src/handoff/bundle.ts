@@ -1,5 +1,5 @@
 /**
- * Provides endpoints for managing resource bundles, primarily focusing on export features.
+ * Bundle endpoints: exporting GUI, game collections and atlases together.
  * @packageDocumentation
  */
 
@@ -13,17 +13,20 @@ import { createExportVariantCopies } from "utilities/exportVariantCopies";
 import { resolveFigmaNodeId } from "utilities/figma";
 import { resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 
+/**
+ * Bundle layers split by kind.
+ */
 type BundleLayers = {
   gui: Exclude<ExportableLayer, SliceLayer>[],
   gameObjects: Exclude<ExportableLayer, SliceLayer>[],
 }
 
 /**
- * Exports the atlases of a bundle, if the options include them.
- * @param layers - The GUI node layers and game object layers.
- * @param options - The bundle export options.
- * @param packOptions - How the GUI is packed; its texture atlas ids limit the GUI atlases.
- * @returns The serialized atlas data.
+ * Exports the bundle's atlases, if the options include them.
+ * @param layers - Bundle layers.
+ * @param options - Bundle export options.
+ * @param packOptions - GUI pack options; their atlas ids limit the GUI atlases.
+ * @returns Serialized atlases.
  */
 async function exportBundleAtlases(layers: BundleLayers, options: BundleExportOptions, packOptions: GUIPackOptions): Promise<SerializedAtlasData[]> {
   const { gui, gameObjects } = layers;
@@ -38,11 +41,11 @@ async function exportBundleAtlases(layers: BundleLayers, options: BundleExportOp
 }
 
 /**
- * Exports a bundle of GUI files, game collections and their atlases, packing the GUI as given.
- * @param layers - The GUI node layers and game object layers to export.
- * @param options - The bundle export options.
- * @param packOptions - How the GUI is packed.
- * @returns The serialized bundle data.
+ * Exports GUI, game collections and atlases with the given pack options.
+ * @param layers - Bundle layers.
+ * @param options - Bundle export options.
+ * @param packOptions - GUI pack options.
+ * @returns Bundle data.
  */
 async function exportPackedBundle(layers: BundleLayers, options: BundleExportOptions, packOptions: GUIPackOptions): Promise<BundleData> {
   const { gui, gameObjects } = layers;
@@ -58,10 +61,10 @@ async function exportPackedBundle(layers: BundleLayers, options: BundleExportOpt
 }
 
 /**
- * Exports a bundle of GUI files, game collections and their atlases, as the options describe (without generating an atlas).
- * @param layers - The GUI node layers and game object layers to export.
- * @param options - The bundle export options.
- * @returns The serialized bundle data.
+ * Exports a bundle without generating an atlas.
+ * @param layers - Bundle layers.
+ * @param options - Bundle export options.
+ * @returns Bundle data.
  */
 async function exportPlainBundle(layers: BundleLayers, options: BundleExportOptions): Promise<BundleData> {
   const packOptions = resolveBundleGUIPackOptions(options);
@@ -70,19 +73,19 @@ async function exportPlainBundle(layers: BundleLayers, options: BundleExportOpti
 }
 
 /**
- * Picks the copies of the layers, in the same order.
- * @param layers - The original layers.
- * @param copies - The copies by original layer id.
- * @returns The copies.
+ * Maps layers to their copies, keeping order.
+ * @param layers - Original layers.
+ * @param copies - Copies by original layer id.
+ * @returns Copies.
  */
 function pickCopies<TLayer extends SceneNode>(layers: TLayer[], copies: Map<string, SceneNode>): TLayer[] {
   return layers.map(layer => copies.get(layer.id) as TLayer);
 }
 
 /**
- * Resolves the ids of the atlases an export may reference after the pull-out: the generated atlas, if any.
- * @param report - The pull-out report.
- * @returns The atlas ids.
+ * Gets the id of the generated atlas from a pull-out report.
+ * @param report - Pull-out report.
+ * @returns Atlas ids; empty if none was generated.
  */
 function resolveGeneratedAtlasIds(report: AtlasExtractionReport): FigmaNodeId[] {
   if (report.atlas) {
@@ -93,13 +96,11 @@ function resolveGeneratedAtlasIds(report: AtlasExtractionReport): FigmaNodeId[] 
 }
 
 /**
- * Pulls the generated atlas out of the export copies (and the copies of the component sets behind nodes that export their variants).
- * Everything the pull-out adds to the page (the atlas, sprites left behind by a failed step, component set copies) is marked as temporary,
- * so it is removed with the copies even if the pull-out fails halfway.
- * @param copiedLayers - The export copies.
- * @param atlasName - The name of the generated atlas.
- * @param page - The page the export works on.
- * @returns The ids of the atlases the export may reference: the generated atlas, if any.
+ * Pulls the generated atlas out of the export copies.
+ * @param copiedLayers - Export copies.
+ * @param atlasName - Generated atlas name.
+ * @param page - Page the export works on.
+ * @returns Ids of atlases the export may reference.
  */
 async function pullGeneratedAtlas(copiedLayers: SceneNode[], atlasName: string, page: PageNode): Promise<FigmaNodeId[]> {
   const pageChildIds = collectChildIds(page);
@@ -116,15 +117,10 @@ async function pullGeneratedAtlas(copiedLayers: SceneNode[], atlasName: string, 
 }
 
 /**
- * Exports a bundle with one atlas generated for this export: every sprite the GUI components and game objects show moves to it, and their graphics
- * (vectors, shapes, image rectangles, frame backgrounds) become its sprites, so no other atlas is exported. The document is left unchanged: the export
- * works on temporary copies, pulls the atlas out of them (sprites inside instances are switched by instance overrides), exports them with it and removes
- * the copies and the atlas afterwards. The atlas is named after the exported layer; no other atlas is referenced or exported, so hidden layers and
- * component variants that still use other atlases don't bring them in (dynamic atlases, such as text sprites, still are). Nodes that export their variants
- * are moved to temporary copies of their component sets, whose exported variants are pulled out too, so every exported variant uses the generated atlas.
- * @param layers - The GUI node layers and game object layers to export.
- * @param options - The bundle export options.
- * @returns The serialized bundle data, including the generated atlas.
+ * Exports a bundle with one generated atlas, leaving the document unchanged.
+ * @param layers - Bundle layers.
+ * @param options - Bundle export options.
+ * @returns Bundle data with the generated atlas.
  */
 async function exportGeneratedAtlasBundle(layers: BundleLayers, options: BundleExportOptions): Promise<BundleData> {
   const { gui, gameObjects } = layers;
@@ -149,11 +145,10 @@ async function exportGeneratedAtlasBundle(layers: BundleLayers, options: BundleE
 }
 
 /**
- * Exports a bundle with the given options: which atlases go in, whether vectors become sprites of a generated atlas,
- * whether template files are written or inlined, and whether all GUI text becomes sprites.
- * @param layers - The GUI node layers and game object layers to export.
- * @param options - The bundle export options.
- * @returns The serialized bundle data.
+ * Exports a bundle as the options describe.
+ * @param layers - GUI and game object layers.
+ * @param options - Bundle export options.
+ * @returns Bundle data.
  */
 export async function exportBundle(layers: BundleLayers, options: BundleExportOptions): Promise<BundleData> {
   const bundle = options.vectorsAsSprites ? await exportGeneratedAtlasBundle(layers, options) : await exportPlainBundle(layers, options);

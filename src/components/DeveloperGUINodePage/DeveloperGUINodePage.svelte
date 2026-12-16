@@ -1,3 +1,8 @@
+<!--
+  @component
+  Developer page for the selected GUI node.
+-->
+
 <script lang="ts">
   import Button from "components/Button";
   import Slice9Trim from "components/Slice9Trim";
@@ -122,11 +127,11 @@
       <ToggleProperty label="Don't Export" bind:value={guiNode.exclude} originalValue={originalValues?.exclude} />
       {#if !guiNode.exclude}
         <ToggleProperty label="On Screen" bind:value={guiNode.screen} originalValue={originalValues?.screen} />
-        <TextProperty label="Also Export Variants" bind:value={guiNode.export_variants} originalValue={originalValues?.export_variants} tip="guiNode.exportVariants" />
-        <ToggleProperty label="Skip Node, Keep Children" bind:value={guiNode.skip} originalValue={originalValues?.skip} />
-        <ToggleProperty label="Keep as Separate Node" bind:value={guiNode.fixed} originalValue={originalValues?.fixed} />
-        <ToggleProperty label="Export Once (Duplicated in Code)" bind:value={guiNode.cloneable} originalValue={originalValues?.cloneable} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
-        <ToggleProperty label="Export as Template" bind:value={guiNode.template} originalValue={originalValues?.template} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
+        <TextProperty label="Export Variants" bind:value={guiNode.export_variants} originalValue={originalValues?.export_variants} tip="guiNode.exportVariants" />
+        <ToggleProperty label="Skip" tip="guiNode.skip" bind:value={guiNode.skip} originalValue={originalValues?.skip} />
+        <ToggleProperty label="Don't Collapse" tip="guiNode.dontCollapse" bind:value={guiNode.fixed} originalValue={originalValues?.fixed} />
+        <ToggleProperty label="Cloneable" tip="guiNode.cloneable" bind:value={guiNode.cloneable} originalValue={originalValues?.cloneable} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
+        <ToggleProperty label="Template" tip="guiNode.template" bind:value={guiNode.template} originalValue={originalValues?.template} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
         {#if guiNode.template && !guiNode.replace_template && !guiNode.replace_spine}
           <TextProperty label="Template Name" bind:value={guiNode.template_name} originalValue={originalValues?.template_name} disabled={componentSettingsLocked} />
           <TextProperty label="Template Path" bind:value={guiNode.template_path} originalValue={originalValues?.template_path} disabled={componentSettingsLocked} />
@@ -134,27 +139,27 @@
             <InfoProperty label="Last Exported" value={formatTemplateExportTime(templateLastExportedAt)} />
           {/if}
         {/if}
-        <ToggleProperty label="Attach Script" bind:value={guiNode.script} originalValue={originalValues?.script} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
+        <ToggleProperty label="Script" tip="guiNode.script" bind:value={guiNode.script} originalValue={originalValues?.script} disabled={componentSettingsLocked || guiNode.replace_template || guiNode.replace_spine} />
         {#if guiNode.script && !guiNode.replace_template && !guiNode.replace_spine}
           <TextProperty label="Script Name" bind:value={guiNode.script_name} originalValue={originalValues?.script_name} disabled={componentSettingsLocked} />
           <TextProperty label="Script Path" bind:value={guiNode.script_path} originalValue={originalValues?.script_path} disabled={componentSettingsLocked} />
         {/if}
         {#if !guiNode.template}
-          <TextProperty label="Save to Folder" bind:value={guiNode.path} originalValue={originalValues?.path} />
+          <TextProperty label="Path" tip="guiNode.path" bind:value={guiNode.path} originalValue={originalValues?.path} />
         {/if}
-        <ToggleProperty label="Add Wrapper Node" bind:value={guiNode.wrapper} originalValue={originalValues?.wrapper} />
+        <ToggleProperty label="Wrapper" tip="guiNode.wrapper" bind:value={guiNode.wrapper} originalValue={originalValues?.wrapper} />
         {#if guiNode.wrapper}
           <SidesProperty label="Wrapper Padding" bind:value={guiNode.wrapper_padding} originalValue={originalValues?.wrapper_padding} />
         {/if}
         <ToggleProperty label="Replace with Template" bind:value={guiNode.replace_template} originalValue={originalValues?.replace_template} disabled={guiNode.replace_spine} />
         {#if guiNode.replace_template && !guiNode.replace_spine}
-          <TextProperty label="Replacement Name" bind:value={guiNode.replace_template_name} originalValue={originalValues?.replace_template_name} />  
+          <TextProperty label="Replacement Name" bind:value={guiNode.replace_template_name} originalValue={originalValues?.replace_template_name} />
           <TextProperty label="Replacement Path" bind:value={guiNode.replace_template_path} originalValue={originalValues?.replace_template_path} />
         {/if}
-        <ToggleProperty label="Replace with Spine" bind:value={guiNode.replace_spine} originalValue={originalValues?.replace_spine} disabled={guiNode.replace_template} />
+        <ToggleProperty label="Replace with Spine" tip="guiNode.replaceSpine" bind:value={guiNode.replace_spine} originalValue={originalValues?.replace_spine} disabled={guiNode.replace_template} />
         {#if guiNode.replace_spine && !guiNode.replace_template}
-          <TextProperty label="Spine Scene Name" bind:value={guiNode.replace_spine_name} originalValue={originalValues?.replace_spine_name} />  
-          <TextProperty label="Spine Scene Path" bind:value={guiNode.replace_spine_path} originalValue={originalValues?.replace_spine_path} />
+          <TextProperty label="Spine Name" bind:value={guiNode.replace_spine_name} originalValue={originalValues?.replace_spine_name} />
+          <TextProperty label="Spine Path" bind:value={guiNode.replace_spine_path} originalValue={originalValues?.replace_spine_path} />
           <TextProperty label="Default Animation" bind:value={guiNode.replace_spine_default_animation} originalValue={originalValues?.replace_spine_default_animation} />
           <TextProperty label="Skin" bind:value={guiNode.replace_spine_skin} originalValue={originalValues?.replace_spine_skin} />
         {/if}

@@ -1,12 +1,12 @@
 /**
- * Handles operations with blob data.
+ * Blob helpers.
  * @packageDocumentation
  */
 
 /**
- * Creates a blob from a string or an ArrayBuffer.
- * @param data - The data to create a blob from.
- * @returns The created blob.
+ * Creates a blob from text or binary data.
+ * @param data - Source data.
+ * @returns Blob.
  */
 export function createBlob(data: string): Blob
 export function createBlob(data: ArrayBuffer): Blob
@@ -18,6 +18,11 @@ export function createBlob(data: ArrayBuffer | Uint8Array | string): Blob {
   return blob;
 }
 
+/**
+ * Gets blob content from source data.
+ * @param data - Source data.
+ * @returns Blob content.
+ */
 function resolvePayload(data: ArrayBuffer | Uint8Array | string) {
   if (typeof data === "string" || data instanceof ArrayBuffer) {
     return data;
@@ -26,9 +31,9 @@ function resolvePayload(data: ArrayBuffer | Uint8Array | string) {
 }
 
 /**
- * Resolves the MIME type of a blob based on the provided data.
- * @param data - The data to resolve the type from.
- * @returns The resolved MIME type.
+ * Gets the MIME type for source data.
+ * @param data - Source data.
+ * @returns MIME type.
  */
 function resolveBlobType(data: ArrayBuffer | Uint8Array | string): string {
   if (typeof data === "string") {

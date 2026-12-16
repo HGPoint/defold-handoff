@@ -1,3 +1,8 @@
+<!--
+  @component
+  Shows the pages of the current UI mode.
+-->
+
 <script lang="ts">
   import DesignerPages from "components/DesignerPages";
   import DeveloperPages from "components/DeveloperPages";

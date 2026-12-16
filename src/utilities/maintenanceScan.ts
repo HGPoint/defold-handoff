@@ -1,5 +1,5 @@
 /**
- * Maintenance Mode shell: inspects the selected layers' plugin data, scans the file for leftovers and issues, and removes data on request.
+ * Maintenance Mode actions: inspects plugin data, scans for leftovers and removes data.
  * @packageDocumentation
  */
 
@@ -12,15 +12,18 @@ import { buildMaintenanceReport, findLeftovers, formatPluginDataValue, formatSet
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 import { formatOverrideValue } from "utilities/ui";
 
+/**
+ * Plugin data keys by node data kind.
+ */
 const NODE_DATA_KEYS = { gui: "defoldGUINode", gameObject: "defoldGameObject" } as const;
 
 /* Inspecting the selection */
 
 /**
- * Collects the plugin data keys of the layer, including those an instance inherits from its main component.
- * @param layer - The layer.
- * @param mainComponent - The instance's main component, if any.
- * @returns The keys that have a value on the layer.
+ * Collects a layer's plugin data keys, inherited ones included.
+ * @param layer - Layer.
+ * @param mainComponent - Instance's main component, if any.
+ * @returns Keys with values.
  */
 function collectPluginDataKeys(layer: SceneNode, mainComponent: WithNull<ComponentNode>): string[] {
   const ownKeys = layer.getPluginDataKeys();
@@ -30,11 +33,11 @@ function collectPluginDataKeys(layer: SceneNode, mainComponent: WithNull<Compone
 }
 
 /**
- * Describes one plugin data entry of the layer.
- * @param layer - The layer.
- * @param mainComponent - The instance's main component, if any.
- * @param key - The plugin data key.
- * @returns The entry, marked as inherited when the instance only follows its main component.
+ * Describes a plugin data entry.
+ * @param layer - Layer.
+ * @param mainComponent - Instance's main component, if any.
+ * @param key - Plugin data key.
+ * @returns Entry, marked inherited if the instance follows its main component.
  */
 function inspectPluginDataEntry(layer: SceneNode, mainComponent: WithNull<ComponentNode>, key: string): PluginDataEntryUIData {
   const rawValue = layer.getPluginData(key);
@@ -46,10 +49,10 @@ function inspectPluginDataEntry(layer: SceneNode, mainComponent: WithNull<Compon
 }
 
 /**
- * Lists the GUI settings the instance overrides, with its own and its main component's values.
- * @param layer - The instance.
+ * Lists an instance's overridden GUI settings with both values.
+ * @param layer - Instance.
  * @param mainComponent - Its main component.
- * @returns The overridden settings.
+ * @returns Overridden settings.
  */
 function inspectOverrides(layer: InstanceNode, mainComponent: ComponentNode): OverrideEntryUIData[] {
   const data = layer.getPluginData(NODE_DATA_KEYS.gui);
@@ -72,8 +75,8 @@ function inspectOverrides(layer: InstanceNode, mainComponent: ComponentNode): Ov
 
 /**
  * Inspects the first selected layer for Maintenance Mode.
- * @param selection - The selected layers.
- * @returns The inspection, or null when nothing is selected.
+ * @param selection - Selected layers.
+ * @returns Inspection, or null when nothing is selected.
  */
 export async function inspectSelectedLayers(selection: readonly SceneNode[]): Promise<WithNull<LayerInspectionUIData>> {
   const [ layer ] = selection;
@@ -94,9 +97,9 @@ export async function inspectSelectedLayers(selection: readonly SceneNode[]): Pr
 /* Changing data */
 
 /**
- * Removes one kind of plugin data from the layer. GUI settings of an instance are removed with their document copy, so the instance follows its main component again.
- * @param layer - The layer.
- * @param key - The plugin data key.
+ * Removes one kind of plugin data from the layer.
+ * @param layer - Layer.
+ * @param key - Plugin data key.
  */
 export async function removeLayerPluginData(layer: SceneNode, key: string) {
   if (key === NODE_DATA_KEYS.gui && isFigmaComponentInstance(layer)) {
@@ -108,8 +111,8 @@ export async function removeLayerPluginData(layer: SceneNode, key: string) {
 
 /**
  * Resets one overridden GUI setting of the instance to its main component's value.
- * @param instance - The instance.
- * @param key - The setting key.
+ * @param instance - Instance.
+ * @param key - Setting key.
  */
 export async function resetGUINodeOverride(instance: InstanceNode, key: keyof PluginGUINodeData) {
   const mainComponent = await findMainFigmaComponent(instance);
@@ -122,8 +125,8 @@ export async function resetGUINodeOverride(instance: InstanceNode, key: keyof Pl
 }
 
 /**
- * Keeps either the GUI node or the game object settings of the layer and removes the other.
- * @param layer - The layer.
+ * Keeps a layer's GUI or game object settings and removes the other.
+ * @param layer - Layer.
  * @param keep - Which settings to keep.
  */
 export async function keepNodeData(layer: SceneNode, keep: "gui" | "gameObject") {
@@ -135,8 +138,8 @@ export async function keepNodeData(layer: SceneNode, keep: "gui" | "gameObject")
 
 /**
  * Resolves the name of the page the layer is on.
- * @param layer - The layer.
- * @returns The page name.
+ * @param layer - Layer.
+ * @returns Page name.
  */
 function resolvePageName(layer: BaseNode): string {
   const page = findLayerPage(layer);
@@ -145,8 +148,8 @@ function resolvePageName(layer: BaseNode): string {
 
 /**
  * Counts the instances of the atlas's sprites across the file.
- * @param atlas - The atlas.
- * @returns The number of sprite instances.
+ * @param atlas - Atlas.
+ * @returns Number of sprite instances.
  */
 async function countAtlasInstances(atlas: ComponentSetNode): Promise<number> {
   let count = 0;
@@ -161,8 +164,8 @@ async function countAtlasInstances(atlas: ComponentSetNode): Promise<number> {
 
 /**
  * Records what Maintenance Mode needs to know about a layer with plugin data.
- * @param layer - The layer.
- * @returns The scan record.
+ * @param layer - Layer.
+ * @returns Scan record.
  */
 async function recordLayer(layer: SceneNode): Promise<MaintenanceNodeRecord> {
   const { name, parent } = layer;
@@ -185,17 +188,16 @@ async function recordLayer(layer: SceneNode): Promise<MaintenanceNodeRecord> {
 }
 
 /**
- * Finds every layer on the current page that holds this plugin's data. Scans are limited to one page, as scanning a whole real-world file takes too long.
- * @returns The layers with plugin data.
+ * Finds every layer on the current page that holds this plugin's data.
+ * @returns Layers with plugin data.
  */
 function findLayersWithPluginData(): SceneNode[] {
   return figma.currentPage.findAllWithCriteria({ pluginData: {} });
 }
 
 /**
- * Looks at the document's instance override copies: counts the orphaned ones (their instance is gone, on any page)
- * and lists the instances on the current page that have overrides.
- * @returns The number of orphaned copies and the overridden instances.
+ * Counts orphaned override copies and lists instances with overrides on the page.
+ * @returns Orphan count and instances.
  */
 async function inspectOverrideCopies(): Promise<{ orphanCount: number, instances: MaintenanceItemUIData[] }> {
   const keys = figma.root.getPluginDataKeys().filter(isGUINodeOverridesDataKey);
@@ -216,7 +218,7 @@ async function inspectOverrideCopies(): Promise<{ orphanCount: number, instances
 
 /**
  * Scans the current page for Maintenance Mode.
- * @returns The report.
+ * @returns Report.
  */
 export async function scanCurrentPage(): Promise<MaintenanceReportUIData> {
   const layers = findLayersWithPluginData();
@@ -230,9 +232,8 @@ export async function scanCurrentPage(): Promise<MaintenanceReportUIData> {
 }
 
 /**
- * Re-synchronizes the overrides of the listed instances, so stale component-level settings (template, script, export once) follow the main component
- * and instances that no longer differ inherit again.
- * @param instances - The instances with overrides on the current page.
+ * Re-syncs the overrides of instances with their main components.
+ * @param instances - Instances with overrides.
  */
 async function syncPageInstanceOverrides(instances: MaintenanceItemUIData[]) {
   for (const { id } of instances) {
@@ -244,8 +245,8 @@ async function syncPageInstanceOverrides(instances: MaintenanceItemUIData[]) {
 }
 
 /**
- * Removes every leftover on the current page, and orphaned override copies. One undo step.
- * @returns The number of removed entries.
+ * Removes every leftover on the current page, and orphaned override copies.
+ * @returns Number of removed entries.
  */
 export async function cleanUpLeftovers(): Promise<number> {
   const layers = findLayersWithPluginData();
@@ -265,9 +266,9 @@ export async function cleanUpLeftovers(): Promise<number> {
 }
 
 /**
- * Keeps one kind of node settings on every layer of the current page that has both. One undo step.
+ * Keeps one kind of node settings on every layer of the current page that has both.
  * @param keep - Which settings to keep.
- * @returns The number of changed layers.
+ * @returns Number of changed layers.
  */
 export async function keepNodeDataEverywhere(keep: "gui" | "gameObject"): Promise<number> {
   const layers = findLayersWithPluginData();

@@ -1,5 +1,5 @@
 /**
- * Handles game-related data serialization.
+ * Serializes game collections into Defold collection files.
  * @packageDocumentation
  */
 
@@ -12,6 +12,9 @@ import { areVectorsEqual, convertRotationToQuaternion, copyVector, isVector4, ve
 import { generateAtlasPath } from "utilities/path";
 import { formattedNumber } from "utilities/text";
 
+/**
+ * Game object property order.
+ */
 const GAME_OBJECT_PROPERTY_ORDER: (keyof GameObjectData)[] = [
   "id",
   "children",
@@ -20,6 +23,9 @@ const GAME_OBJECT_PROPERTY_ORDER: (keyof GameObjectData)[] = [
   "scale",
 ];
 
+/**
+ * Embedded component property order.
+ */
 const GAME_COMPONENT_PROPERTY_ORDER: (keyof GameObjectData)[] = [
   "id",
   "type",
@@ -28,6 +34,9 @@ const GAME_COMPONENT_PROPERTY_ORDER: (keyof GameObjectData)[] = [
   "scale",
 ];
 
+/**
+ * Component data property order.
+ */
 const GAME_COMPONENT_DATA_PROPERTY_ORDER: (keyof GameObjectData)[] = [
   "default_animation",
   "material",
@@ -46,6 +55,9 @@ const GAME_COMPONENT_DATA_PROPERTY_ORDER: (keyof GameObjectData)[] = [
   "text",
 ];
 
+/**
+ * Properties written into component data.
+ */
 const DATA_PROPERTIES = [
   "size",
   "text",
@@ -63,6 +75,9 @@ const DATA_PROPERTIES = [
   "material",
 ];
 
+/**
+ * Non-Defold game object properties.
+ */
 const GAME_OBJECT_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GameObjectTechnicalData> = {
   exclude: true,
   skip: true,
@@ -86,16 +101,22 @@ const GAME_OBJECT_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GameObjectTechnicalD
   figma_children: true,
 };
 
+/**
+ * Properties never serialized.
+ */
 const EXCLUDED_PROPERTY_KEYS: string[] = Object.keys(GAME_OBJECT_TECHNICAL_PROPERTIES);
 
+/**
+ * Collection properties never serialized.
+ */
 const EXCLUDED_GAME_COLLECTION_PROPERTY_KEYS: (keyof GameCollectionDefoldData)[] = [
   "scale_along_z",
 ];
 
 /**
  * Serializes the game collection data.
- * @param gameCollectionData - The game collection data to be serialized.
- * @returns The serialized game collection data.
+ * @param gameCollectionData - Game collection data to be serialized.
+ * @returns Serialized game collection data.
  */
 export async function serializeGameCollectionData(gameCollectionData: GameCollectionData): Promise<SerializedGameCollectionData> {
   const { name, filePath } = gameCollectionData;
@@ -110,6 +131,11 @@ export async function serializeGameCollectionData(gameCollectionData: GameCollec
   return Promise.resolve(serializedData);
 }
 
+/**
+ * Serializes collection properties.
+ * @param gameCollectionData - Collection properties.
+ * @returns Serialized properties.
+ */
 function serializeGameCollectionDefoldData(gameCollectionData: GameCollectionDefoldData): string {
   const properties = Object.entries(gameCollectionData) as [keyof GameCollectionDefoldData, GameCollectionDefoldData[keyof GameCollectionDefoldData]][];
   const data = properties.reduce((serializedProperties: string, property) => {
@@ -121,6 +147,11 @@ function serializeGameCollectionDefoldData(gameCollectionData: GameCollectionDef
   return data;
 }
 
+/**
+ * Checks whether a collection property is omitted.
+ * @param property - Property and value.
+ * @returns Whether to omit it.
+ */
 function shouldOmitGameCollectionProperty(property: [keyof GameCollectionDefoldData, GameCollectionDefoldData[keyof GameCollectionDefoldData]]) {
   const [key] = property;
   if (EXCLUDED_GAME_COLLECTION_PROPERTY_KEYS.includes(key)) {
@@ -130,10 +161,10 @@ function shouldOmitGameCollectionProperty(property: [keyof GameCollectionDefoldD
 }
 
 /**
- * Reducer function that serializes game object data.
- * @param serializedData - The cumulative serialized game object data.
- * @param gameObjectData - The game object data to be serialized.
- * @returns The updated cumulative serialized game object data.
+ * Reducer that serializes game object data.
+ * @param serializedData - Cumulative serialized game object data.
+ * @param gameObjectData - Game object data to be serialized.
+ * @returns Serialized game object data.
  */
 function gameObjectsSerializer(serializedData: string, gameObjectData: GameObjectData): string {
   const baseProperties = filterBaseProperties(gameObjectData);
@@ -145,10 +176,10 @@ function gameObjectsSerializer(serializedData: string, gameObjectData: GameObjec
 }
 
 /**
- * Processes serialized game object data.
- * @param serializedBaseProperties - The serialized base properties of the game object.
- * @param serializedEmbeddedComponents - The serialized embedded components of the game object.
- * @returns The processed serialized game object data.
+ * Combines a game object's base properties and components.
+ * @param serializedBaseProperties - Serialized base properties.
+ * @param serializedEmbeddedComponents - Serialized components.
+ * @returns Processed serialized game object data.
  */
 function processGameObject(serializedBaseProperties: string, serializedEmbeddedComponents: string): string {
   const serializedEmbeddedInstanceProperties = `${serializedBaseProperties}data: ${wrapLinesInQuotes(serializedEmbeddedComponents)}`;
@@ -158,8 +189,8 @@ function processGameObject(serializedBaseProperties: string, serializedEmbeddedC
 
 /**
  * Filters base properties from game object data.
- * @param gameObjectData - The game object data to be filtered.
- * @returns The filtered base properties.
+ * @param gameObjectData - Game object data to be filtered.
+ * @returns Filtered base properties.
  */
 function filterBaseProperties(gameObjectData: GameObjectData): Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>> {
   const gameObjectProperties = Object.entries(gameObjectData) as [keyof GameObjectData, GameObjectData[keyof GameObjectData]][];
@@ -167,10 +198,10 @@ function filterBaseProperties(gameObjectData: GameObjectData): Partial<Record<ke
 }
 
 /**
- * Reducer function that filters base properties from game object data.
- * @param baseProperties - The cumulative base properties.
- * @param property - The property to be filtered.
- * @returns The updated cumulative base properties.
+ * Reducer that filters base properties from game object data.
+ * @param baseProperties - Cumulative base properties.
+ * @param property - Property to be filtered.
+ * @returns Base properties.
  */
 function basePropertiesFilter(baseProperties: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>>, [key, value]: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
   if (isBaseProperty(key)) {
@@ -182,8 +213,8 @@ function basePropertiesFilter(baseProperties: Partial<Record<keyof GameObjectDat
 
 /**
  * Filters data properties from game object data.
- * @param gameObjectData - The game object data to be filtered.
- * @returns The filtered data properties.
+ * @param gameObjectData - Game object data to be filtered.
+ * @returns Filtered data properties.
  */
 function filterDataProperties(gameObjectData: GameObjectData): Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>> {
   const gameObjectProperties = Object.entries(gameObjectData) as [keyof GameObjectData, GameObjectData[keyof GameObjectData]][];
@@ -191,10 +222,10 @@ function filterDataProperties(gameObjectData: GameObjectData): Partial<Record<ke
 }
 
 /**
- * Reducer function that filters data properties from game object data.
- * @param dataProperties - The cumulative data properties.
- * @param property - The property to be filtered.
- * @returns The updated cumulative data properties.
+ * Reducer that filters data properties from game object data.
+ * @param dataProperties - Cumulative data properties.
+ * @param property - Property to be filtered.
+ * @returns Data properties.
  */
 function dataPropertiesFilter(dataProperties: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>>, [key, value]: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
   if (isComponentProperty(key)) {
@@ -206,8 +237,8 @@ function dataPropertiesFilter(dataProperties: Partial<Record<keyof GameObjectDat
 
 /**
  * Filters embedded properties from game object data.
- * @param gameObjectData - The game object data to be filtered.
- * @returns The filtered embedded properties.
+ * @param gameObjectData - Game object data to be filtered.
+ * @returns Filtered embedded properties.
  */
 function filterEmbeddedProperties(gameObjectData: GameObjectData) {
   if (gameObjectData.components) {
@@ -217,10 +248,10 @@ function filterEmbeddedProperties(gameObjectData: GameObjectData) {
 }
 
 /**
- * Reducer function that filters embedded properties from game object data.
- * @param embeddedProperties - The cumulative embedded properties.
- * @param embeddedComponent - The embedded component to be filtered.
- * @returns The updated cumulative embedded properties.
+ * Reducer that filters embedded properties from game object data.
+ * @param embeddedProperties - Cumulative embedded properties.
+ * @param embeddedComponent - Embedded component to be filtered.
+ * @returns Embedded properties.
  */
 function embeddedPropertiesFilter(embeddedProperties: { base: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>>, data: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>> }[], embeddedComponent: GameObjectData) {
   const base = filterBaseProperties(embeddedComponent);
@@ -231,8 +262,8 @@ function embeddedPropertiesFilter(embeddedProperties: { base: Partial<Record<key
 
 /**
  * Serializes game object base properties.
- * @param baseProperties - The game object base properties to be serialized.
- * @returns The serialized game object base properties.
+ * @param baseProperties - Game object base properties to be serialized.
+ * @returns Serialized game object base properties.
  */
 function serializeBaseProperties(baseProperties: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>>) {
   const completeKeys = Object.keys(baseProperties) as (keyof GameObjectData)[];
@@ -259,6 +290,11 @@ function serializeBaseProperties(baseProperties: Partial<Record<keyof GameObject
   }, "");
 }
 
+/**
+ * Checks whether a game object property is omitted.
+ * @param property - Property and value.
+ * @returns Whether to omit it.
+ */
 function shouldOmitGameObjectProperty(property: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
   const [key] = property;
   if (isPropertyKeyType(key)) {
@@ -270,6 +306,11 @@ function shouldOmitGameObjectProperty(property: [keyof GameObjectData, GameObjec
   return false;
 }
 
+/**
+ * Checks whether a game object property has its default value.
+ * @param property - Property and value.
+ * @returns Whether it is the default.
+ */
 function isGameObjectPropertyDefaultValue(property: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
   const [key, value] = property;
   if (isPropertyScale(key, value)) {
@@ -284,9 +325,10 @@ function isGameObjectPropertyDefaultValue(property: [keyof GameObjectData, GameO
 }
 
 /**
- * Serializes game object component properties.
- * @param componentProperties - The game object component properties to be serialized.
- * @returns The serialized game object component properties.
+ * Serializes component properties in order.
+ * @param componentProperties - Component properties.
+ * @param sorter - Property order.
+ * @returns Serialized game object component properties.
  */
 function serializeComponentProperties(componentProperties: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>>, sorter: (key1: keyof GameObjectData, key2: keyof GameObjectData) => number) {
   const completeKeys = Object.keys(componentProperties) as (keyof GameObjectData)[];
@@ -342,6 +384,11 @@ function serializeComponentProperties(componentProperties: Partial<Record<keyof 
   }, "");
 }
 
+/**
+ * Checks whether a component property is omitted.
+ * @param property - Property and value.
+ * @returns Whether to omit it.
+ */
 function shouldOmitComponentProperty(property: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
   if (PROJECT_CONFIG.omitDefaultValues) {
     return isComponentPropertyDefaultValue(property);
@@ -349,6 +396,11 @@ function shouldOmitComponentProperty(property: [keyof GameObjectData, GameObject
   return false;
 }
 
+/**
+ * Checks whether a component property has its default value.
+ * @param property - Property and value.
+ * @returns Whether it is the default.
+ */
 function isComponentPropertyDefaultValue(property: [keyof GameObjectData, GameObjectData[keyof GameObjectData]]) {
   const [key, value] = property;
   if (isPropertyScale(key, value)) {
@@ -388,8 +440,8 @@ function isComponentPropertyDefaultValue(property: [keyof GameObjectData, GameOb
 
 /**
  * Serializes game object embedded properties.
- * @param embeddedProperties - The game object embedded properties to be serialized.
- * @returns The serialized game object embedded properties.
+ * @param embeddedProperties - Game object embedded properties to be serialized.
+ * @returns Serialized game object embedded properties.
  */
 function serializeEmbeddedProperties(embeddedProperties: { base: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>>, data: Partial<Record<keyof GameObjectData, GameObjectData[keyof GameObjectData]>> }[]) {
   if (embeddedProperties && embeddedProperties.length) {
@@ -409,10 +461,10 @@ function serializeEmbeddedProperties(embeddedProperties: { base: Partial<Record<
 }
 
 /**
- * Serializes game object embedded component properties.
- * @param serializedEmbeddedBaseProperties - The serialized game object embedded base properties.
- * @param serializedEmbeddedDataProperties - The serialized game object embedded data properties.
- * @returns The serialized game object embedded component properties.
+ * Wraps component properties as an embedded component.
+ * @param serializedEmbeddedBaseProperties - Serialized base properties.
+ * @param serializedEmbeddedDataProperties - Serialized data properties.
+ * @returns Serialized game object embedded component properties.
  */
 function embeddedComponentSerializer(serializedEmbeddedBaseProperties: string, serializedEmbeddedDataProperties: string): string {
   const serializedEmbeddedComponentProperties = `${serializedEmbeddedBaseProperties}\ndata: \\"\n${serializedEmbeddedDataProperties}\n\\"`;
@@ -421,143 +473,197 @@ function embeddedComponentSerializer(serializedEmbeddedBaseProperties: string, s
 }
 
 /**
- * Determines whether the property key is type.
- * @param property - The property key to be checked.
- * @returns True if the property key is type, false otherwise.
+ * Checks whether the property key is type.
+ * @param property - Property key to be checked.
+ * @returns Whether the property key is type.
  */
 function isPropertyKeyType(property: keyof GameObjectData) {
   return property === "type";
 }
 
 /**
- * Determines whether the property is type.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is type, false otherwise.
+ * Checks whether the property is type.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is type.
  */
 function isPropertyType(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is GameObjectType {
   return property === "type" && (value === "TYPE_SPRITE" || value === "TYPE_LABEL" || value === "TYPE_EMPTY");
 }
 
 /**
- * Determines whether the property is scale.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is scale, false otherwise.
+ * Checks whether the property is scale.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is scale.
  */
 function isPropertyScale(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "scale" && isVector4(value);
 }
 
 /**
- * Determines whether the property is position.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is position, false otherwise.
+ * Checks whether the property is position.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is position.
  */
 function isPropertyPosition(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "position" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the rotation.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the rotation.
+ */
 function isPropertyRotation(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "rotation" && isVector4(value);
 }
 
 /**
- * Determines whether the property is image.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is image, false otherwise.
+ * Checks whether the property is image.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is image.
  */
 function isPropertyImage(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is string {
   return property === "image" && typeof value === "string";
 }
 
 /**
- * Determines whether the property is material.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is material, false otherwise.
+ * Checks whether the property is material.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is material.
  */
 function isPropertyMaterial(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is string {
   return property === "material" && typeof value === "string";
 }
 
 /**
- * Determines whether the property is text leading.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is text leading, false otherwise.
+ * Checks whether the property is text leading.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is text leading.
  */
 function isPropertyTextLeading(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is number {
   return property === "leading" && typeof value === "number";
 }
 
 /**
- * Determines whether the property is text tracking.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is text tracking, false otherwise.
+ * Checks whether the property is text tracking.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is text tracking.
  */
 function isPropertyTextTracking(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is number {
   return property === "tracking" && typeof value === "number";
 }
 
+/**
+ * Checks whether a property is the size.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the size.
+ */
 function isPropertySize(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "size" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the size mode.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the size mode.
+ */
 function isPropertySizeMode(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is SizeMode {
   return property === "size_mode" && (value === "SIZE_MODE_AUTO" || value === "SIZE_MODE_MANUAL");
 }
 
+/**
+ * Checks whether a property is slice 9.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is slice 9.
+ */
 function isPropertySlice9(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "slice9" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the blend mode.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the blend mode.
+ */
 function isPropertyBlendMode(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is BlendingMode {
   return property === "blend_mode" && (value === "BLEND_MODE_ALPHA" || value === "BLEND_MODE_ADD" || value === "BLEND_MODE_MULTIPLY" || value === "BLEND_MODE_SCREEN" || value === "BLEND_MODE_DISABLED");
 }
 
+/**
+ * Checks whether a property is the pivot.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the pivot.
+ */
 function isPropertyPivot(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Pivot {
   return property === "pivot" && (value === "PIVOT_CENTER" || value === "PIVOT_N" || value === "PIVOT_NE" || value === "PIVOT_E" || value === "PIVOT_SE" || value === "PIVOT_S" || value === "PIVOT_SW" || value === "PIVOT_W" || value === "PIVOT_NW");
 }
 
+/**
+ * Checks whether a property is the color.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the color.
+ */
 function isPropertyColor(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "color" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the outline.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the outline.
+ */
 function isPropertyOutline(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "outline" && isVector4(value);
 }
 
+/**
+ * Checks whether a property is the shadow.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the shadow.
+ */
 function isPropertyShadow(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is Vector4 {
   return property === "shadow" && isVector4(value);
 }
 
 /**
- * Determines whether the property is children.
- * @param property - The property to be checked.
- * @param value - The value of the property to be checked.
- * @returns True if the property is children, false otherwise.
+ * Checks whether the property is children.
+ * @param property - Property to be checked.
+ * @param value - Value of the property to be checked.
+ * @returns Whether the property is children.
  */
 function isPropertyChildren(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is string[] {
   return property === "children" && Array.isArray(value);
 }
 
 /**
- * Determines whether the property is a base property.
- * @param property - The property to be checked.
- * @returns True if the property is a base property, false otherwise.
+ * Checks whether the property is a base property.
+ * @param property - Property to be checked.
+ * @returns Whether the property is a base property.
  */
 function isBaseProperty(property: keyof GameObjectData) {
   return EXCLUDED_PROPERTY_KEYS.includes(property) || DATA_PROPERTIES.includes(property);
 }
 
 /**
- * Determines whether the property is a component property.
- * @param property - The property to be checked.
- * @returns True if the property is a component property, false otherwise.
+ * Checks whether the property is a component property.
+ * @param property - Property to be checked.
+ * @returns Whether the property is a component property.
  */
 function isComponentProperty(property: keyof GameObjectData) {
   return EXCLUDED_PROPERTY_KEYS.includes(property) || !DATA_PROPERTIES.includes(property);
@@ -565,7 +671,7 @@ function isComponentProperty(property: keyof GameObjectData) {
 
 /**
  * Serializes the sprite type property.
- * @returns The serialized sprite type property.
+ * @returns Serialized sprite type property.
  */
 function serializeSpriteTypeProperty(): string {
   return `type: "sprite"\n`;
@@ -573,16 +679,16 @@ function serializeSpriteTypeProperty(): string {
 
 /**
  * Serializes the label type property.
- * @returns The serialized label type property.
+ * @returns Serialized label type property.
  */
 function serializeLabelTypeProperty(): string {
   return `type: "label"\n`;
 }
 
 /**
- * Serializes the scale3 property.
- * @param value - The value of the scale3 property.
- * @returns The serialized scale3 property.
+ * Serializes a scale3 property.
+ * @param scale3 - Scale.
+ * @returns Serialized property.
  */
 function serializeScale3Property(scale3: Vector4): string {
   const serializableScale3 = copyVector(scale3);
@@ -595,9 +701,9 @@ function serializeScale3Property(scale3: Vector4): string {
 }
 
 /**
- * Serializes the scale property.
- * @param value - The value of the scale property.
- * @returns The serialized scale property.
+ * Serializes a scale property.
+ * @param scale - Scale.
+ * @returns Serialized property.
  */
 function serializeScaleProperty(scale: Vector4): string {
   const serializableScale = copyVector(scale);
@@ -610,9 +716,9 @@ function serializeScaleProperty(scale: Vector4): string {
 }
 
 /**
- * Serializes the position property.
- * @param value - The value of the position property.
- * @returns The serialized position property.
+ * Serializes a position property.
+ * @param position - Position.
+ * @returns Serialized property.
  */
 function serializePositionProperty(position: Vector4): string {
   const serializablePosition = copyVector(position);
@@ -624,6 +730,11 @@ function serializePositionProperty(position: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes a rotation as a quaternion.
+ * @param rotation - Rotation in degrees.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeRotationProperty(rotation: Vector4): string {
   const serializableRotation = convertRotationToQuaternion(rotation.z);
   const serializedRotation = serializeQuaternionProperty<GameObjectData>("rotation", serializableRotation, true, vector4(0));
@@ -633,6 +744,11 @@ function serializeRotationProperty(rotation: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes a color.
+ * @param color - Color.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeColorProperty(color: Vector4): string {
   const serializedColor = serializeVector4Property<GameObjectData>("color", color, true, vector4(1));
   if (serializedColor) {
@@ -641,6 +757,11 @@ function serializeColorProperty(color: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes an outline color.
+ * @param outline - Outline color.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeOutlineProperty(outline: Vector4): string {
   const serializedOutline = serializeVector4Property<GameObjectData>("outline", outline, true, vector4(0, 0, 0, 1));
   if (serializedOutline) {
@@ -649,6 +770,11 @@ function serializeOutlineProperty(outline: Vector4): string {
   return "";
 }
 
+/**
+ * Serializes a shadow color.
+ * @param shadow - Shadow color.
+ * @returns Serialized property, or empty if default.
+ */
 function serializeShadowProperty(shadow: Vector4): string {
   const serializedShadow = serializeVector4Property<GameObjectData>("shadow", shadow, true, vector4(0, 0, 0, 1));
   if (serializedShadow) {
@@ -659,8 +785,8 @@ function serializeShadowProperty(shadow: Vector4): string {
 
 /**
  * Serializes the image property.
- * @param value - The value of the image property.
- * @returns The serialized image property.
+ * @param value - Value of the image property.
+ * @returns Serialized image property.
  */
 function serializeImageProperty(value: string): string {
   const atlasPath = generateAtlasPath(value);
@@ -669,7 +795,7 @@ function serializeImageProperty(value: string): string {
 
 /**
  * Serializes the material property.
- * @returns The serialized material property, which is always an empty string.
+ * @returns Serialized material property, which is always an empty string.
  */
 function serializeMaterialProperty(): string {
   return "";
@@ -677,8 +803,8 @@ function serializeMaterialProperty(): string {
 
 /**
  * Serializes the text leading property.
- * @param value - The value of the text leading property.
- * @returns The serialized text leading property.
+ * @param value - Value of the text leading property.
+ * @returns Serialized text leading property.
  */
 function serializeTextLeadingProperty(value: number): string {
   const formattedValue = formattedNumber(value);
@@ -687,8 +813,8 @@ function serializeTextLeadingProperty(value: number): string {
 
 /**
  * Serializes the text tracking property.
- * @param value - The value of the text tracking property.
- * @returns The serialized text tracking property.
+ * @param value - Value of the text tracking property.
+ * @returns Serialized text tracking property.
  */
 function serializeTextTrackingProperty(value: number): string {
   const formattedValue = formattedNumber(value);
@@ -697,25 +823,50 @@ function serializeTextTrackingProperty(value: number): string {
 
 /**
  * Serializes the children property.
- * @param children - The value of the children property.
- * @returns The serialized children property.
+ * @param children - Value of the children property.
+ * @returns Serialized children property.
  */
 function serializeChildrenProperty(children: string[]): string {
   return children.map((child) => `children: "${child}"\n`).join("");
 }
 
+/**
+ * Sorts game object properties.
+ * @param key1 - First key.
+ * @param key2 - Second key.
+ * @returns Sort order.
+ */
 function orderGameObjectProperties(key1: keyof GameObjectData, key2: keyof GameObjectData) {
   return orderProperties(key1, key2, GAME_OBJECT_PROPERTY_ORDER);
 }
 
+/**
+ * Sorts component properties.
+ * @param key1 - First key.
+ * @param key2 - Second key.
+ * @returns Sort order.
+ */
 function orderComponentProperties(key1: keyof GameObjectData, key2: keyof GameObjectData) {
   return orderProperties(key1, key2, GAME_COMPONENT_PROPERTY_ORDER);
 }
 
+/**
+ * Sorts component data properties.
+ * @param key1 - First key.
+ * @param key2 - Second key.
+ * @returns Sort order.
+ */
 function orderComponentDataProperties(key1: keyof GameObjectData, key2: keyof GameObjectData) {
   return orderProperties(key1, key2, GAME_COMPONENT_DATA_PROPERTY_ORDER);
 }
 
+/**
+ * Sorts property keys by a given order; unlisted keys go last.
+ * @param key1 - First key.
+ * @param key2 - Second key.
+ * @param order - Key order.
+ * @returns Sort order.
+ */
 function orderProperties(key1: keyof GameObjectData, key2: keyof GameObjectData, order: (keyof GameObjectData)[]) {
   const index1 = order.indexOf(key1);
   const index2 = order.indexOf(key2);

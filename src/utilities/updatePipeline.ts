@@ -1,11 +1,10 @@
 /**
- * Provides pipeline for data editing.
+ * Runs update pipelines that apply UI edits to layers.
  * @packageDocumentation
  */
 
 /**
- * Runs pipelines for updating layer data.
- * Assumes `layers` and `updates` are aligned and have the same length.
+ * Runs an update pipeline for each layer and its update, in order.
  * @param pipeline - The update pipeline to execute.
  * @param layers - The layers to update.
  * @param updates - The updates to apply to each layer.
@@ -18,10 +17,10 @@ export async function runUpdatePipelines<TData>(pipeline: UpdatePipeline<TData>,
 
 /**
  * Runs a pipeline for updating layer data.
- * @param pipeline - The update pipeline to execute.
- * @param originalLayer - The layer to update.
- * @param update - The update to apply.
- * @returns The result of the update pipeline.
+ * @param pipeline - Update pipeline to execute.
+ * @param originalLayer - Layer to update.
+ * @param update - Update to apply.
+ * @returns Result of the update pipeline.
  */
 export async function runUpdatePipeline<TData>(pipeline: UpdatePipeline<TData>, originalLayer: DataLayer, update: TData): Promise<boolean> {
   const layer = pipeline.ensureLayer(originalLayer);
@@ -37,11 +36,11 @@ export async function runUpdatePipeline<TData>(pipeline: UpdatePipeline<TData>, 
 
 /**
  * Runs the preprocessing step of the update pipeline.
- * @param pipeline - The update pipeline to execute.
- * @param layer - The layer to update.
- * @param update - The update data to preprocess.
- * @param originalData - The original data of the layer.
- * @returns The preprocessed data.
+ * @param pipeline - Update pipeline to execute.
+ * @param layer - Layer to update.
+ * @param update - Update data to preprocess.
+ * @param originalData - Original data of the layer.
+ * @returns Preprocessed data.
  */
 async function runPreprocessingPipelineStep<TData>(pipeline: UpdatePipeline<TData>, layer: DataLayer, update: TData, originalData: WithNull<TData>): Promise<TData> {
   if (pipeline.beforeUpdate) {
@@ -53,11 +52,11 @@ async function runPreprocessingPipelineStep<TData>(pipeline: UpdatePipeline<TDat
 
 /**
  * Runs the update step of the update pipeline.
- * @param pipeline - The update pipeline to execute.
- * @param layer - The layer to update.
- * @param update - The update to apply.
- * @param originalData - The original data of the layer.
- * @returns The result of the update step.
+ * @param pipeline - Update pipeline to execute.
+ * @param layer - Layer to update.
+ * @param update - Update to apply.
+ * @param originalData - Original data of the layer.
+ * @returns Result of the update step.
  * @throws Will throw an error if the update fails or the data is invalid.
  */
 async function runUpdatePipelineSteps<TData>(pipeline: UpdatePipeline<TData>, layer: DataLayer, update: TData, originalData: WithNull<TData>): Promise<boolean> {
@@ -74,10 +73,10 @@ async function runUpdatePipelineSteps<TData>(pipeline: UpdatePipeline<TData>, la
 
 /**
  * Runs the after update step of the update pipeline.
- * @param pipeline - The update pipeline to execute.
- * @param layer - The layer to update.
- * @param update - The update data.
- * @param originalData - The original data of the layer.
+ * @param pipeline - Update pipeline to execute.
+ * @param layer - Layer to update.
+ * @param update - Update data.
+ * @param originalData - Original data of the layer.
  */
 async function runAfterUpdatePipelineStep<TData>(pipeline: UpdatePipeline<TData>, layer: DataLayer, update: TData, originalData: WithNull<TData>): Promise<void> {
   if (pipeline.afterUpdate) {

@@ -1,13 +1,13 @@
 /**
- * Pure layouts for arranging the atlases of a section.
+ * Pure section sizing helpers.
  * @packageDocumentation
  */
 
 /**
- * Resolves the section size that holds the arranged atlases with padding, without cutting off other layers of the section.
- * @param layout - The atlas layout.
- * @param padding - The padding around the atlases.
- * @param otherLayersExtent - The right and bottom edges of the section's other layers, in section space.
+ * Gets a section size that fits its atlases and padding without cutting off other layers.
+ * @param layout - Atlas layout.
+ * @param padding - Padding around the atlases.
+ * @param otherLayersExtent - Right and bottom edges of other layers.
  * @returns The section size.
  */
 export function resolveSectionSize(layout: PackingLayout, padding: number, otherLayersExtent: { right: number, bottom: number }): { width: number, height: number } {

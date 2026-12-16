@@ -1,5 +1,5 @@
 /**
- * The entry point for the Figma plugin application. It manages business logic, including atlases, GUI nodes, game objects, and the overall project.
+ * Plugin entry point: routes UI messages and Figma events to the handoff endpoints.
  * @packageDocumentation
  */
 
@@ -27,12 +27,23 @@ import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pi
 import { tryRestoreSlice9Placeholder } from "utilities/slice9";
 import { createSlice9TrimmedCopy, extractSlice9TrimSource, resolveSlice9TrimTarget } from "utilities/slice9TrimLayer";
 
+/**
+ * Current selection, sorted by kind.
+ */
 let SELECTION: SelectionData = { gui: [], atlases: [], sprites: [], layers: [], sections: [], gameObjects: [] };
+
+/**
+ * Counter that discards outdated selection updates.
+ */
 let SELECTION_VERSION = 0;
+
+/**
+ * Id of the layer whose image was last sent to the UI.
+ */
 let LAST_EXTRACTED_IMAGE_LAYER_ID: string | null = null;
 
 /**
- * Initializes the plugin application.
+ * Starts the plugin.
  */
 async function initializePlugin(): Promise<void> {
   await figma.loadAllPagesAsync();
@@ -43,7 +54,7 @@ async function initializePlugin(): Promise<void> {
 }
 
 /**
- * Initializes the plugin's UI.
+ * Shows the plugin UI in the launched mode.
  */
 function initializeUI(): void {
   const html = __html__.replace("{{defoldHandoffUIMode}}", `"${figma.command}"`);
@@ -51,7 +62,7 @@ function initializeUI(): void {
 }
 
 /**
- * Initializes the plugin message listeners.
+ * Subscribes to Figma events and UI messages.
  */
 function subscribeToMessages(): void {
   figma.on("selectionchange", onSelectionChange);
@@ -61,7 +72,7 @@ function subscribeToMessages(): void {
 }
 
 /**
- * Handler function for selection changes.
+ * Handles selection changes.
  */
 function onSelectionChange(): void {
   updateSelection();
@@ -69,15 +80,15 @@ function onSelectionChange(): void {
 }
 
 /**
- * Handler function for switching pages: a Maintenance Mode scan report only describes the page it was made on, so it is cleared.
+ * Handles page switches by clearing the page scan report.
  */
 function onCurrentPageChange(): void {
   tryPostMessageToUI("fileScanned", { maintenanceReport: null });
 }
 
 /**
- * Handler function for document changes.
- * @param event - The document change event.
+ * Handles document changes.
+ * @param event - Document change event.
  */
 function onDocumentChange(event: DocumentChangeEvent): void {
   processDocumentChanges(event);
@@ -85,9 +96,8 @@ function onDocumentChange(event: DocumentChangeEvent): void {
 }
 
 /**
- * Handler function for messages from the UI application.
- * @param message - The message from the UI application.
- * @async
+ * Handles a message from the UI.
+ * @param message - UI message.
  */
 function onUIMessage(message: PluginMessage): void {
   try {
@@ -98,9 +108,9 @@ function onUIMessage(message: PluginMessage): void {
 }
 
 /**
- * Attempts to post a message to the the UI application.
- * @param type - The message type.
- * @param data - The message data.
+ * Posts a message to the UI, if it is shown.
+ * @param type - Message type.
+ * @param data - Message data.
  */
 function tryPostMessageToUI(type: PluginMessageAction, data: PluginMessagePayload): void {
   if (isUIAvailable()) {
@@ -110,8 +120,8 @@ function tryPostMessageToUI(type: PluginMessageAction, data: PluginMessagePayloa
 
 
 /**
- * Checks if the plugin UI is shown.
- * @returns True if the plugin UI is shown, otherwise false.
+ * Checks whether the plugin UI is shown.
+ * @returns Whether the UI is shown.
  */
 function isUIAvailable(): boolean {
   return !!figma.ui;
@@ -119,16 +129,14 @@ function isUIAvailable(): boolean {
 
 /**
  * Resizes the plugin UI.
- * @param width - The width of the plugin UI.
- * @param height - The height of the plugin UI.
+ * @param size - New UI size.
  */
 function resizeUI({ width, height }: { width: number, height: number }): void {
   figma.ui.resize(width, height);
 }
 
 /**
- * Updates the selection data and sends it to the UI application.
- * @async
+ * Rebuilds the selection data and sends it to the UI.
  */
 async function updateSelection(): Promise<void> {
   SELECTION_VERSION += 1;
@@ -142,10 +150,9 @@ async function updateSelection(): Promise<void> {
 }
 
 /**
- * Attempts to extract an image from a sprite layer.
- * @param layer - The Figma layer to attempt to extract the image from.
- * @returns The extracted image.
- * @async
+ * Extracts a sprite layer's image, unless it was just sent.
+ * @param layer - Sprite layer.
+ * @returns Image, or null if skipped.
  */
 async function tryExtractImage(layer: SceneNode): Promise<WithNull<Uint8Array<ArrayBufferLike>>> {
   if (shouldExtractSprite(layer)) {
@@ -155,20 +162,28 @@ async function tryExtractImage(layer: SceneNode): Promise<WithNull<Uint8Array<Ar
 }
 
 /**
- * Determines if a sprite should be extracted.
- * @param layer - The Figma layer to check.
- * @returns True if the sprite should be extracted, otherwise false.
+ * Checks whether a layer's image needs extracting.
+ * @param layer - Layer to check.
+ * @returns Whether to extract it.
  */
 function shouldExtractSprite(layer: SceneNode): boolean {
   return layer.id !== LAST_EXTRACTED_IMAGE_LAYER_ID;
 }
 
+/**
+ * Extracts a sprite layer's image and remembers the layer.
+ * @param layer - Sprite layer.
+ * @returns Image, or null if not found.
+ */
 async function extractImage(layer: SceneNode): Promise<WithNull<Uint8Array<ArrayBufferLike>>> {
   LAST_EXTRACTED_IMAGE_LAYER_ID = layer.id;
   const image = await tryExtractSprite(layer);
   return image;
 }
 
+/**
+ * Forgets the last extracted layer if it is no longer selected.
+ */
 function tryResetLastExtractedImage(): void {
   if (shouldResetLastExtractedImage()) {
     resetLastExtractedImage();
@@ -176,21 +191,24 @@ function tryResetLastExtractedImage(): void {
 }
 
 /**
- * Determines whether the remembered extracted layer is no longer the selected one, so its image must be extracted again next time.
- * @returns True if the remembered layer should be forgotten, otherwise false.
+ * Checks whether the last extracted layer is no longer selected.
+ * @returns Whether to forget it.
  */
 function shouldResetLastExtractedImage(): boolean {
   const [ layer ] = pickNodesFromSelectionData(SELECTION);
   return !!LAST_EXTRACTED_IMAGE_LAYER_ID && layer?.id !== LAST_EXTRACTED_IMAGE_LAYER_ID;
 }
 
+/**
+ * Forgets the last extracted layer.
+ */
 function resetLastExtractedImage(): void {
   LAST_EXTRACTED_IMAGE_LAYER_ID = null;
 }
 
 /**
- * Processes a message from the UI application.
- * @param message - The message from the UI application.
+ * Dispatches a UI message to its handler.
+ * @param message - UI message.
  */
 function processUIMessage(message: PluginMessage): void {
   const { type, data } = message;
@@ -327,45 +345,76 @@ function processUIMessage(message: PluginMessage): void {
   }
 }
 
+/**
+ * Handles project settings edits.
+ * @param data - Project settings update.
+ */
 function onUpdateProject(data: Partial<ProjectData>): void {
   updateProject(data);
   figma.notify("Project updated");
 }
 
+/**
+ * Handles a Maintenance Mode page scan request.
+ */
 function onScanFile(): void {
   scanCurrentPage()
     .then(onFileScanned)
     .catch(processError);
 }
 
+/**
+ * Sends the scan report to the UI.
+ * @param report - Page scan report.
+ */
 function onFileScanned(report: MaintenanceReportUIData): void {
   tryPostMessageToUI("fileScanned", { maintenanceReport: report });
   figma.notify(`Page "${report.pageName}" scanned: ${report.scannedCount} layers with plugin data`);
 }
 
+/**
+ * Handles a leftover cleanup request.
+ */
 function onCleanUpLeftovers(): void {
   cleanUpLeftovers()
     .then(onLeftoversCleanedUp)
     .catch(processError);
 }
 
+/**
+ * Reports the cleanup and rescans the page.
+ * @param removedCount - Number of leftovers removed.
+ */
 function onLeftoversCleanedUp(removedCount: number): void {
   figma.notify(removedCount === 1 ? "1 leftover removed" : `${removedCount} leftovers removed`);
   updateSelection();
   onScanFile();
 }
 
+/**
+ * Handles a request to show a layer.
+ * @param layerId - Layer id.
+ */
 function onSelectLayerById(layerId: FigmaNodeId): void {
   findLayerById(layerId)
     .then(onLayerFound)
     .catch(processError);
 }
 
+/**
+ * Finds a scene layer by id.
+ * @param layerId - Layer id.
+ * @returns Layer, or null if missing.
+ */
 async function findLayerById(layerId: FigmaNodeId): Promise<WithNull<SceneNode>> {
   const layer = await figma.getNodeByIdAsync(layerId);
   return layer && isFigmaSceneNode(layer) ? layer : null;
 }
 
+/**
+ * Shows the found layer, or reports that it is gone.
+ * @param layer - Found layer, or null.
+ */
 function onLayerFound(layer: WithNull<SceneNode>): void {
   if (layer) {
     showLayer(layer)
@@ -375,6 +424,10 @@ function onLayerFound(layer: WithNull<SceneNode>): void {
   }
 }
 
+/**
+ * Switches to the layer's page and selects it.
+ * @param layer - Layer to show.
+ */
 async function showLayer(layer: SceneNode): Promise<void> {
   const page = findLayerPage(layer);
   if (page && page !== figma.currentPage) {
@@ -383,6 +436,10 @@ async function showLayer(layer: SceneNode): Promise<void> {
   selectFigmaLayer(layer);
 }
 
+/**
+ * Handles removing plugin data from the selected layers.
+ * @param key - Plugin data key.
+ */
 function onRemoveLayerPluginData(key: string): void {
   const layers = figma.currentPage.selection;
   figma.commitUndo();
@@ -391,12 +448,20 @@ function onRemoveLayerPluginData(key: string): void {
     .catch(processError);
 }
 
+/**
+ * Reports removed plugin data.
+ * @param key - Plugin data key.
+ */
 function onLayerPluginDataRemoved(key: string): void {
   figma.commitUndo();
   updateSelection();
   figma.notify(`${resolvePluginDataLabel(key)} removed`);
 }
 
+/**
+ * Handles resetting one GUI setting of the selected instance.
+ * @param key - GUI setting key.
+ */
 function onResetGUINodeOverride(key: string): void {
   const [ layer ] = figma.currentPage.selection;
   if (layer && isFigmaComponentInstance(layer)) {
@@ -406,17 +471,30 @@ function onResetGUINodeOverride(key: string): void {
   }
 }
 
+/**
+ * Reports a reset GUI setting.
+ */
 function onGUINodeOverrideReset(): void {
   updateSelection();
   figma.notify("Setting reset to main component");
 }
 
+/**
+ * Handles keeping only GUI or game object data on a layer.
+ * @param layerId - Layer id.
+ * @param keep - Data kind to keep.
+ */
 function onKeepNodeData(layerId: FigmaNodeId, keep: "gui" | "gameObject"): void {
   findLayerById(layerId)
     .then(layer => onKeepNodeDataLayerFound(layer, keep))
     .catch(processError);
 }
 
+/**
+ * Keeps only one data kind on the found layer.
+ * @param layer - Found layer, or null.
+ * @param keep - Data kind to keep.
+ */
 function onKeepNodeDataLayerFound(layer: WithNull<SceneNode>, keep: "gui" | "gameObject"): void {
   if (layer) {
     keepNodeData(layer, keep)
@@ -425,30 +503,50 @@ function onKeepNodeDataLayerFound(layer: WithNull<SceneNode>, keep: "gui" | "gam
   }
 }
 
+/**
+ * Reports the removed data kind and rescans the page.
+ * @param keep - Data kind kept.
+ */
 function onNodeDataKept(keep: "gui" | "gameObject"): void {
   updateSelection();
   figma.notify(keep === "gui" ? "Game object settings removed" : "GUI settings removed");
   onScanFile();
 }
 
+/**
+ * Handles keeping only one data kind on every layer of the page.
+ * @param keep - Data kind to keep.
+ */
 function onKeepNodeDataEverywhere(keep: "gui" | "gameObject"): void {
   keepNodeDataEverywhere(keep)
     .then(onNodeDataKeptEverywhere)
     .catch(processError);
 }
 
+/**
+ * Reports the cleanup and rescans the page.
+ * @param changedCount - Number of layers changed.
+ */
 function onNodeDataKeptEverywhere(changedCount: number): void {
   updateSelection();
   figma.notify(`${changedCount} layers cleaned up`);
   onScanFile();
 }
 
+/**
+ * Handles unmarking an atlas by id.
+ * @param layerId - Atlas layer id.
+ */
 function onUnmarkAtlasById(layerId: FigmaNodeId): void {
   findLayerById(layerId)
     .then(onUnmarkAtlasLayerFound)
     .catch(processError);
 }
 
+/**
+ * Unmarks the found atlas and rescans the page.
+ * @param layer - Found layer, or null.
+ */
 function onUnmarkAtlasLayerFound(layer: WithNull<SceneNode>): void {
   if (layer && isLayerAtlas(layer)) {
     removeAtlases([ layer ]);
@@ -457,11 +555,17 @@ function onUnmarkAtlasLayerFound(layer: WithNull<SceneNode>): void {
   }
 }
 
+/**
+ * Handles logging the selected GUI.
+ */
 function onLogGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   logGUI(gui);
 }
 
+/**
+ * Handles exporting the selected GUI.
+ */
 function onExportGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   const templateLayers = findExportedTemplateLayers(gui, DEFAULT_PACK_OPTIONS);
@@ -470,6 +574,11 @@ function onExportGUI(): void {
     .catch(processError);
 }
 
+/**
+ * Sends exported GUI to the UI.
+ * @param gui - Serialized GUI files.
+ * @param templateLayers - Layers written as template files.
+ */
 function onGUIExported(gui: SerializedGUIData[], templateLayers: ExportableLayer[]): void {
   const bundle = { gui };
   const data = { bundle, project: PROJECT_CONFIG };
@@ -479,9 +588,9 @@ function onGUIExported(gui: SerializedGUIData[], templateLayers: ExportableLayer
 }
 
 /**
- * Notifies about a finished export; when it wrote template files, remembers when and offers to switch them to references.
- * @param message - The export notification.
- * @param templateLayers - The layers the export wrote as template files.
+ * Notifies about a finished export and offers to switch written templates to references.
+ * @param message - Export notification.
+ * @param templateLayers - Layers written as template files.
  */
 function notifyExportWithTemplates(message: string, templateLayers: ExportableLayer[]): void {
   resolveTemplateOwners(templateLayers)
@@ -489,6 +598,11 @@ function notifyExportWithTemplates(message: string, templateLayers: ExportableLa
     .catch(processError);
 }
 
+/**
+ * Records template exports and offers to switch them to references.
+ * @param message - Export notification.
+ * @param owners - Template owners.
+ */
 function onTemplatesWritten(message: string, owners: DataLayer[]): void {
   if (owners.length) {
     const exportedAt = new Date().toISOString();
@@ -503,18 +617,29 @@ function onTemplatesWritten(message: string, owners: DataLayer[]): void {
   }
 }
 
+/**
+ * Switches templates to Replace with Template.
+ * @param owners - Template owners.
+ */
 function onSwitchTemplatesRequested(owners: DataLayer[]): void {
   switchTemplatesToReplacement(owners)
     .then(onTemplatesSwitched)
     .catch(processError);
 }
 
+/**
+ * Reports switched templates.
+ * @param switchedCount - Number of templates switched.
+ */
 function onTemplatesSwitched(switchedCount: number): void {
   updateSelection();
   const templates = switchedCount === 1 ? "1 template" : `${switchedCount} templates`;
   figma.notify(`${templates} switched to Replace with Template`);
 }
 
+/**
+ * Handles switching the selected GUI's templates to references.
+ */
 function onSwitchTemplatesToReplacement(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   resolveTemplateOwners(gui)
@@ -522,6 +647,9 @@ function onSwitchTemplatesToReplacement(): void {
     .catch(processError);
 }
 
+/**
+ * Handles copying the selected GUI node.
+ */
 function onCopyGUI(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   copyGUI(layer)
@@ -529,6 +657,10 @@ function onCopyGUI(): void {
     .catch(processError);
 }
 
+/**
+ * Sends the copied GUI node to the UI.
+ * @param gui - Serialized GUI file.
+ */
 function onGUICopied(gui: SerializedGUIData): void {
   const bundle = { gui: [ gui ] };
   const data = { bundle };
@@ -537,6 +669,9 @@ function onGUICopied(gui: SerializedGUIData): void {
   figma.notify("GUI node copied");
 }
 
+/**
+ * Handles copying the selected GUI node's scheme.
+ */
 function onCopyGUIScheme(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   copyGUIScheme(layer)
@@ -544,6 +679,10 @@ function onCopyGUIScheme(): void {
     .catch(processError);
 }
 
+/**
+ * Sends the copied GUI scheme to the UI.
+ * @param guiData - Serialized GUI scheme.
+ */
 function onGUISchemeCopied(guiData: SerializedGUIData): void {
   const { data: scheme } = guiData;
   const data = { scheme };
@@ -551,16 +690,27 @@ function onGUISchemeCopied(guiData: SerializedGUIData): void {
   figma.notify("Node ids copied");
 }
 
+/**
+ * Handles GUI edits for several nodes.
+ * @param data - Edited data, one per node.
+ */
 function onUpdateGUI(data: PluginGUINodeData[]): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   updateGUI(gui, data);
 }
 
+/**
+ * Handles GUI edits for one node.
+ * @param data - Edited data.
+ */
 function onUpdateGUINode(data: PluginGUINodeData): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   updateGUINode(layer, data);
 }
 
+/**
+ * Handles clearing GUI data from the selection.
+ */
 function onRemoveGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   removeGUI(gui);
@@ -568,29 +718,45 @@ function onRemoveGUI(): void {
   figma.notify("GUI settings cleared");
 }
 
+/**
+ * Handles resetting GUI overrides of the selected instances.
+ */
 function onRemoveGUIOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   resetGUIOverrides(gui)
     .then(onGUIOverridesRemoved);
 }
 
+/**
+ * Handles resetting GUI overrides of every instance in the selection.
+ */
 function onRemoveGUITreeOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   resetGUITreeOverrides(gui)
     .then(onGUITreeOverridesRemoved);
 }
 
+/**
+ * Reports reset instances.
+ * @param resetCount - Number of instances reset.
+ */
 function onGUITreeOverridesRemoved(resetCount: number): void {
   updateSelection();
   const message = resetCount === 1 ? "Reset 1 instance to main component" : `Reset ${resetCount} instances to main components`;
   figma.notify(message);
 }
 
+/**
+ * Reports reset overrides.
+ */
 function onGUIOverridesRemoved(): void {
   updateSelection();
   figma.notify("Reset to main component");
 }
 
+/**
+ * Handles inferring GUI data for the selection.
+ */
 function onFixGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   fixGUI(gui);
@@ -598,11 +764,17 @@ function onFixGUI(): void {
     .then(onGUFixed);
 }
 
+/**
+ * Reports inferred GUI data.
+ */
 function onGUFixed(): void {
   updateSelection();
   figma.notify("Properties inferred from Figma");
 }
 
+/**
+ * Handles re-reading the selected text node's style.
+ */
 function onFixGUIText(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   tryFixGUIText(layer);
@@ -610,30 +782,45 @@ function onFixGUIText(): void {
   figma.notify("Text style re-read");
 }
 
+/**
+ * Handles fitting the selected node to its parent.
+ */
 function onMatchGUINodeToGUIParent(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   tryMatchGUINodeToGUIParent(layer);
   figma.notify("Fitted to parent");
 }
 
+/**
+ * Handles fitting the selected node's parent to it.
+ */
 function onMatchGUINodeToGUIChild(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   tryMatchGUINodeToGUIChild(layer);
   figma.notify("Parent fitted to node");
 }
 
+/**
+ * Handles resizing the selection to the screen.
+ */
 function onResizeGUIToScreen(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   resizeGUIToScreen(gui);
   figma.notify("Resized to screen");
 }
 
+/**
+ * Handles placing the selected node's children relative to the screen.
+ */
 function onForceGUIChildrenOnScreen(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   tryForceGUIChildrenOnScreen(layer);
   figma.notify("Children placed relative to screen");
 }
 
+/**
+ * Handles exporting the selected game objects.
+ */
 function onExportGameCollections(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
   exportGameCollections(gameObjects)
@@ -641,6 +828,10 @@ function onExportGameCollections(): void {
     .catch(processError);
 }
 
+/**
+ * Sends exported game collections to the UI.
+ * @param gameObjects - Serialized game collections.
+ */
 function onGameCollectionsExported(gameObjects: SerializedGameCollectionData[]): void {
   const bundle = { gameObjects };
   const data = { bundle, project: PROJECT_CONFIG };
@@ -649,6 +840,9 @@ function onGameCollectionsExported(gameObjects: SerializedGameCollectionData[]):
   figma.notify("Game collections exported");
 }
 
+/**
+ * Handles copying the selected game object.
+ */
 function onCopyGameCollection(): void {
   const layer = pickFirstGameObjectFromSelectionData(SELECTION);
   copyGameCollection(layer)
@@ -656,6 +850,10 @@ function onCopyGameCollection(): void {
     .catch(processError);
 }
 
+/**
+ * Sends the copied game collection to the UI.
+ * @param gameObject - Serialized game collection.
+ */
 function onGameCollectionCopied(gameObject: SerializedGameCollectionData): void {
   const bundle = { gameObjects: [ gameObject ] };
   const data = { bundle };
@@ -664,11 +862,18 @@ function onGameCollectionCopied(gameObject: SerializedGameCollectionData): void 
   figma.notify("Game collection copied");
 }
 
+/**
+ * Handles game object edits.
+ * @param data - Edited data.
+ */
 function onUpdateGameObject(data: PluginGameObjectData): void {
   const layer = pickFirstGameObjectFromSelectionData(SELECTION);
   updateGameObject(layer, data);
 }
 
+/**
+ * Handles clearing game object data from the selection.
+ */
 function onRemoveGameObjects(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
   removeGameObjects(gameObjects);
@@ -676,6 +881,9 @@ function onRemoveGameObjects(): void {
   figma.notify("Game object settings cleared");
 }
 
+/**
+ * Handles inferring game object data for the selection.
+ */
 function onFixGameObjects(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
   fixGameObjects(gameObjects);
@@ -683,11 +891,17 @@ function onFixGameObjects(): void {
     .then(onGameObjectsFixed);
 }
 
+/**
+ * Reports inferred game object data.
+ */
 function onGameObjectsFixed(): void {
   updateSelection();
   figma.notify("Properties inferred from Figma");
 }
 
+/**
+ * Handles exporting the selected atlases.
+ */
 function onExportAtlases(): void {
   const atlases = reduceAtlasesFromSelectionData(SELECTION);
   const scale = resolveProjectTargetScaleRatio();
@@ -697,6 +911,9 @@ function onExportAtlases(): void {
   }
 
   
+/**
+ * Handles exporting the atlases used by the selected GUI.
+ */
 function onExportGUIAtlases(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   exportGUIAtlases(gui, false, DEFAULT_PACK_OPTIONS)
@@ -704,6 +921,9 @@ function onExportGUIAtlases(): void {
     .catch(processError);
 }
 
+/**
+ * Handles exporting the atlases used by the selected game objects.
+ */
 function onExportGameCollectionAtlases(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
   exportGameCollectionAtlases(gameObjects)
@@ -711,6 +931,10 @@ function onExportGameCollectionAtlases(): void {
     .catch(processError);
 }
 
+/**
+ * Sends exported atlases to the UI.
+ * @param atlases - Serialized atlases.
+ */
 function onAtlasesExported(atlases: SerializedAtlasData[]): void {
   const bundle = { atlases };
   const data = { bundle, project: PROJECT_CONFIG };
@@ -718,6 +942,10 @@ function onAtlasesExported(atlases: SerializedAtlasData[]): void {
   figma.notify("Atlases exported");
 }
 
+/**
+ * Handles exporting the selected atlases' sprites.
+ * @param scale - Sprite scale.
+ */
 function onExportSprites(scale: number = 1): void {
   const atlases = reduceAtlasesFromSelectionData(SELECTION);
   exportAtlases(atlases, scale)
@@ -725,6 +953,10 @@ function onExportSprites(scale: number = 1): void {
     .catch(processError);
 }
 
+/**
+ * Sends exported sprites to the UI.
+ * @param atlases - Serialized atlases.
+ */
 function onSpritesExported(atlases: SerializedAtlasData[]): void {
   const bundle = { atlases };
   const data = { bundle, project: PROJECT_CONFIG };
@@ -732,6 +964,9 @@ function onSpritesExported(atlases: SerializedAtlasData[]): void {
   figma.notify("Sprites exported");
 }
 
+/**
+ * Handles creating an atlas from the selection.
+ */
 function onCreateAtlas(): void {
   const layers = pickLayersFromSelectionData(SELECTION);
   const atlas = createAtlas(layers);
@@ -739,6 +974,9 @@ function onCreateAtlas(): void {
   figma.notify("Atlas created");
 }
 
+/**
+ * Handles marking the selection as atlases.
+ */
 function onRestoreAtlases(): void {
   const layers = pickLayersFromSelectionData(SELECTION);
   tryRestoreAtlases(layers);
@@ -746,6 +984,9 @@ function onRestoreAtlases(): void {
   figma.notify("Atlases marked");
 }
 
+/**
+ * Handles adding the selected layers to the selected atlas.
+ */
 function onAddSprites(): void {
   const atlas = pickFirstAtlasFromSelectionData(SELECTION);
   const layers = pickLayersFromSelectionData(SELECTION);
@@ -754,17 +995,28 @@ function onAddSprites(): void {
   figma.notify("Sprites added to atlas");
 }
 
+/**
+ * Handles atlas edits.
+ * @param data - Edited data.
+ */
 function onUpdateAtlas(data: PluginAtlasData): void {
   const atlas = pickFirstAtlasFromSelectionData(SELECTION);
   updateAtlas(atlas, data);
 }
 
+/**
+ * Handles settings edited across several atlases.
+ * @param data - Shared settings.
+ */
 function onUpdateAtlases(data: PluginAtlasesData): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
   updateAtlases(atlases, data)
     .catch(processError);
 }
 
+/**
+ * Handles unmarking the selected atlases.
+ */
 function onRemoveAtlases(): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
   removeAtlases(atlases);
@@ -772,30 +1024,45 @@ function onRemoveAtlases(): void {
   figma.notify("Atlases unmarked");
 }
 
+/**
+ * Handles tidying up the selected atlases.
+ */
 function onFixAtlases(): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
   fixAtlases(atlases);
   figma.notify("Atlases tidied up");
 }
 
+/**
+ * Handles sorting the selected atlases' sprites by size.
+ */
 function onSortAtlasesBySize(): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
   sortAtlasesBySize(atlases);
   figma.notify("Sprites sorted by size");
 }
 
+/**
+ * Handles sorting the selected atlases' sprites by name.
+ */
 function onSortAtlasesAlphabetically(): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
   sortAtlasesAlphabetically(atlases);
   figma.notify("Sprites sorted by name");
 }
 
+/**
+ * Handles fitting the selected atlases to their sprites.
+ */
 function onFitAtlases(): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
   fitAtlases(atlases);
   figma.notify("Atlases fitted");
 }
 
+/**
+ * Handles duplicating the selected atlases.
+ */
 function onCopyAtlases(): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
   const copies = copyAtlases(atlases);
@@ -804,6 +1071,9 @@ function onCopyAtlases(): void {
   figma.notify("Atlases copied");
 }
 
+/**
+ * Handles pulling an atlas out of the selection.
+ */
 function onPullAtlasOutOfGUI(): void {
   const layers = pickNodesFromSelectionData(SELECTION);
   pullAtlasOutOfGUILayers(layers)
@@ -811,12 +1081,19 @@ function onPullAtlasOutOfGUI(): void {
     .catch(processError);
 }
 
+/**
+ * Reports the atlas pull-out.
+ * @param report - Pull-out report.
+ */
 function onAtlasPulledOutOfGUI(report: AtlasExtractionReport): void {
   const message = formatAtlasExtractionMessage(report);
   updateSelection();
   figma.notify(message);
 }
 
+/**
+ * Handles cloning the selection with its own atlas.
+ */
 function onCloneWithAtlas(): void {
   const layers = pickNodesFromSelectionData(SELECTION);
   cloneWithAtlas(layers)
@@ -824,6 +1101,10 @@ function onCloneWithAtlas(): void {
     .catch(processError);
 }
 
+/**
+ * Selects the clones and reports the pull-out.
+ * @param result - Clones and pull-out report.
+ */
 function onClonedWithAtlas(result: LayerCloneResult): void {
   const { report, clones } = result;
   const message = formatAtlasExtractionMessage(report);
@@ -832,16 +1113,27 @@ function onClonedWithAtlas(result: LayerCloneResult): void {
   figma.notify(`Cloned. ${message}`);
 }
 
+/**
+ * Handles sprite edits.
+ * @param data - Edited data.
+ */
 function onUpdateSprite(data: PluginSpriteData): void {
   const sprite = pickFirstSpriteFromSelectionData(SELECTION);
   updateAtlasSprite(sprite, data);
 }
 
+/**
+ * Handles settings edited across several sprites.
+ * @param data - Shared settings.
+ */
 function onUpdateSprites(data: PluginSpritesData): void {
   const sprites = pickSpritesFromSelectionData(SELECTION);
   updateAtlasSprites(sprites, data);
 }
 
+/**
+ * Handles tidying up the selected sprites.
+ */
 function onFixSprites(): void {
   const sprites = pickSpritesFromSelectionData(SELECTION);
   fixSprites(sprites);
@@ -849,6 +1141,9 @@ function onFixSprites(): void {
   figma.notify("Sprites tidied up");
 }
 
+/**
+ * Handles exporting the selected GUI as Spine skeletons.
+ */
 function onExportGUISpines(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   exportGUISpines(gui)
@@ -856,6 +1151,9 @@ function onExportGUISpines(): void {
     .catch(processError);
 }
 
+/**
+ * Handles exporting the selected GUI as Spine attachments.
+ */
 function onExportGUISpineAttachments(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   exportGUISpineAttachments(gui)
@@ -863,17 +1161,28 @@ function onExportGUISpineAttachments(): void {
     .catch(processError);
 }
 
+/**
+ * Sends exported Spine data to the UI.
+ * @param bundle - Bundle with spines and atlases.
+ */
 function onGUISpinesExported(bundle: BundleData): void {
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("spinesExported", data);
   figma.notify("GUI exported as Spine");
 }
 
+/**
+ * Handles section edits.
+ * @param data - Edited data.
+ */
 function onUpdateSection(data: PluginSectionData): void {
   const { sections: [ section ] } = SELECTION;
   updateSection(section, data);
 }
 
+/**
+ * Handles clearing section data from the selection.
+ */
 function onRemoveSections(): void {
   const { sections } = SELECTION;
   removeSections(sections);
@@ -881,12 +1190,18 @@ function onRemoveSections(): void {
   figma.notify("Section settings cleared");
 }
 
+/**
+ * Handles packing the selected sections' atlases by name.
+ */
 function onSortSectionAtlasesByName(): void {
   const { sections } = SELECTION;
   sortSectionAtlasesByName(sections);
   figma.notify("Atlases packed by name");
 }
 
+/**
+ * Handles packing the selected sections' atlases tightly.
+ */
 function onPackSectionAtlases(): void {
   const { sections } = SELECTION;
   packSectionAtlases(sections);
@@ -894,16 +1209,16 @@ function onPackSectionAtlases(): void {
 }
 
 /**
- * Exports the selected GUI and game objects as a bundle with the options from the UI, or the default options if none are given.
- * @param options - The bundle export options.
+ * Handles exporting the selection as a bundle.
+ * @param options - Bundle export options; defaults if omitted.
  */
 function onExportBundle(options: BundleExportOptions = config.defaultBundleExportOptions): void {
   startBundleExport(options);
 }
 
 /**
- * Exports the selected GUI and game objects as a bundle with the given options.
- * @param options - The bundle export options.
+ * Exports the selection as a bundle.
+ * @param options - Bundle export options.
  */
 function startBundleExport(options: BundleExportOptions): void {
   const { gui, gameObjects } = SELECTION;
@@ -915,6 +1230,11 @@ function startBundleExport(options: BundleExportOptions): void {
     .catch(processError);
 }
 
+/**
+ * Sends the exported bundle to the UI.
+ * @param bundle - Bundle data.
+ * @param templateLayers - Layers written as template files.
+ */
 function onBundleExported(bundle: BundleData, templateLayers: ExportableLayer[]): void {
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("bundleExported", data);
@@ -922,6 +1242,9 @@ function onBundleExported(bundle: BundleData, templateLayers: ExportableLayer[])
   notifyExportWithTemplates("Bundle exported", templateLayers);
 }
 
+/**
+ * Handles exporting the selected GUI as PSD.
+ */
 function onExportGUIPSD(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   exportGUIPSD(gui)
@@ -929,6 +1252,10 @@ function onExportGUIPSD(): void {
     .catch(processError);
 }
 
+/**
+ * Sends exported PSD files to the UI.
+ * @param psd - Serialized PSD files.
+ */
 function onGUIPSDExported(psd: SerializedPSDData[]): void {
   const bundle = { psd };
   const data = { bundle, project: PROJECT_CONFIG };
@@ -936,6 +1263,9 @@ function onGUIPSDExported(psd: SerializedPSDData[]): void {
   figma.notify("GUI exported as PSD");
 }
 
+/**
+ * Handles a request for the selected sprite's image.
+ */
 function onRequestImage(): void {
   const [ layer ] = pickNodesFromSelectionData(SELECTION);
   tryExtractImage(layer)
@@ -943,6 +1273,10 @@ function onRequestImage(): void {
     .catch(processError);
 }
 
+/**
+ * Sends the extracted image to the UI.
+ * @param image - Image, or null.
+ */
 function onImageExtracted(image?: WithNull<Uint8Array>): void {
   if (image) {
     const data = { image };
@@ -951,6 +1285,9 @@ function onImageExtracted(image?: WithNull<Uint8Array>): void {
   }
 }
 
+/**
+ * Handles redrawing the selected node's slice 9 placeholder.
+ */
 function onRestoreSlice9(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
   tryRestoreSlice9Placeholder(layer, "defoldGUINode")
@@ -958,11 +1295,17 @@ function onRestoreSlice9(): void {
     .catch(processError);
 }
 
+/**
+ * Reports the redrawn placeholder.
+ */
 function onSlice9Restored(): void {
   updateSelection();
   figma.notify("Slice 9 refreshed");
 }
 
+/**
+ * Handles renaming the selection after its source sprites.
+ */
 function onPullSpriteNames(): void {
   const layers = pickNodesFromSelectionData(SELECTION);
   pullSpriteNamesFromAtlases(layers)
@@ -970,10 +1313,16 @@ function onPullSpriteNames(): void {
     .catch(processError);
 }
 
+/**
+ * Refreshes the selection after renaming.
+ */
 function onSpriteNamesPulled(): void {
   updateSelection();
 }
 
+/**
+ * Handles a request for the slice 9 trim source image.
+ */
 function onRequestSlice9TrimSource(): void {
   const layer = resolveSlice9TrimTarget(SELECTION);
   if (layer) {
@@ -983,16 +1332,28 @@ function onRequestSlice9TrimSource(): void {
   }
 }
 
+/**
+ * Sends the trim source to the UI.
+ * @param source - Trim source, or null.
+ */
 function onSlice9TrimSourceExtracted(source: Slice9TrimSourceData): void {
   tryPostMessageToUI("slice9TrimSourceExtracted", { slice9TrimSource: source });
 }
 
+/**
+ * Handles creating a trimmed slice 9 copy.
+ * @param result - Trim result.
+ */
 function onCreateSlice9TrimmedCopy(result: Slice9TrimResultData): void {
   createSlice9TrimmedCopy(result)
     .then(onSlice9TrimmedCopyCreated)
     .catch(processError);
 }
 
+/**
+ * Selects the trimmed copy, or reports that the original is gone.
+ * @param copy - Trimmed copy, or null.
+ */
 function onSlice9TrimmedCopyCreated(copy: WithNull<RectangleNode>): void {
   if (copy) {
     selectFigmaLayer(copy, true);
@@ -1002,11 +1363,17 @@ function onSlice9TrimmedCopyCreated(copy: WithNull<RectangleNode>): void {
   }
 }
 
+/**
+ * Handles collapsing the plugin UI.
+ */
 function onCollapseUI(): void {
   const { uiSize: { collapsed } } = config;
   resizeUI(collapsed);
 }
 
+/**
+ * Handles expanding the plugin UI.
+ */
 function onExpandUI(): void {
   const { uiSize: { expanded } } = config;
   resizeUI(expanded);

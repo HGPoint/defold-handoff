@@ -1,5 +1,5 @@
 /**
- * Handles downloads.
+ * File download helper.
  * @packageDocumentation
  */
 

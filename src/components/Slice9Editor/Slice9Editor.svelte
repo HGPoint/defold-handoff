@@ -1,3 +1,11 @@
+<!--
+  @component
+  Visual slice 9 border editor over the sprite image.
+  - `value` - Slice 9 borders.
+  - `label` - Editor label.
+  - `disabled` - Whether the editor is disabled.
+-->
+
 <script lang="ts">
   import NumberInput from "components/NumberInput";
   import imageState from "state/image";

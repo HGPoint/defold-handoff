@@ -1,5 +1,5 @@
 /**
- * Handles calculating positions relative to different pivots and environments.
+ * Calculates positions relative to pivots and export parents.
  * @packageDocumentation
  */
 
@@ -11,15 +11,21 @@ import { applyRotationAndScale, calculatePivotOffset, calculateTransformedCenter
 
 export { isPivotEast, isPivotHorizontalCenter, isPivotNorth, isPivotSouth, isPivotVerticalCenter, isPivotWest } from "utilities/pivotDirection";
 
+/**
+ * Parent data needed to position a layer.
+ */
 type PositionExportOptions = Omit<ExportParentData, "parentId"> & { asTemplate?: boolean };
 
+/**
+ * Plugin data needed to position a layer.
+ */
 type PositionPluginData = WithNull<PluginGUINodeData | PluginGameObjectData>;
 
 /**
- * Determines whether the layer is exported as a reference to a template (always pivoted at the center).
- * @param options - The export options.
- * @param data - The plugin data of the layer.
- * @returns True if the layer is a template reference, otherwise false.
+ * Checks whether a layer exports as a template reference, always centered.
+ * @param options - Export options.
+ * @param data - Plugin data of the layer.
+ * @returns Whether the layer is a template reference.
  */
 function isTemplateReference(options: PositionExportOptions, data?: PositionPluginData) {
   const isTemplate = !!data && "template" in data && !!data.template;
@@ -28,10 +34,10 @@ function isTemplateReference(options: PositionExportOptions, data?: PositionPlug
 }
 
 /**
- * Determines whether the layer is positioned relative to the screen.
- * @param options - The export options.
- * @param data - The plugin data of the layer.
- * @returns True if the layer is positioned relative to the screen, otherwise false.
+ * Checks whether the layer is positioned relative to the screen.
+ * @param options - Export options.
+ * @param data - Plugin data of the layer.
+ * @returns Whether the layer is positioned relative to the screen.
  */
 function isScreenPositioned(options: PositionExportOptions, data?: PositionPluginData) {
   const isScreen = !!data && "screen" in data && !!data.screen;
@@ -41,11 +47,10 @@ function isScreenPositioned(options: PositionExportOptions, data?: PositionPlugi
 
 /**
  * Calculates the centered position of the layer relative to its parent.
- * The position is the center of the layer relative to the center of the parent, in Defold space (y-up) and Figma units.
- * @param layer - The layer to calculate the centered position for.
- * @param size - The size of the layer.
- * @param options - The export options with the parent transform and size.
- * @returns The centered position of the layer.
+ * @param layer - Layer to calculate the centered position for.
+ * @param size - Size of the layer.
+ * @param options - Export options with the parent transform and size.
+ * @returns Centered position of the layer.
  */
 export function calculateCenteredPosition(layer: SceneNode, size: Vector4, options: PositionExportOptions) {
   const { parentSize, parentTransform } = options;
@@ -56,9 +61,9 @@ export function calculateCenteredPosition(layer: SceneNode, size: Vector4, optio
 
 /**
  * Infers the rotation and flip-scale of the layer relative to its export parent.
- * @param layer - The layer to infer transformation for.
- * @param options - The export options with the parent transform.
- * @returns The rotation in degrees and the flip-scale of the layer.
+ * @param layer - Layer to infer transformation for.
+ * @param options - Export options with the parent transform.
+ * @returns Rotation in degrees and the flip-scale of the layer.
  */
 export function inferLayerLocalTransformation(layer: SceneNode, options: Pick<PositionExportOptions, "parentTransform">): TransformDecomposition {
   const relativeTransform = inferLayerRelativeTransform(layer, options.parentTransform);
@@ -66,10 +71,10 @@ export function inferLayerLocalTransformation(layer: SceneNode, options: Pick<Po
 }
 
 /**
- * Converts the centered position of the layer into the position relative to the parent's pivot point.
- * @param centeredPosition - The centered position of the layer.
- * @param options - The export options with the parent pivot and size.
- * @returns The position relative to the parent's pivot point.
+ * Converts a centered position to one relative to the parent's pivot.
+ * @param centeredPosition - Centered position of the layer.
+ * @param options - Export options with the parent pivot and size.
+ * @returns Position relative to the parent's pivot point.
  */
 export function convertCenteredPositionToPivotedPosition(centeredPosition: Vector4, options: Pick<PositionExportOptions, "parentPivot" | "parentSize">) {
   const { parentPivot, parentSize } = options;
@@ -79,27 +84,27 @@ export function convertCenteredPositionToPivotedPosition(centeredPosition: Vecto
 }
 
 /**
- * Calculates the shift of the layer's pivot point from its center, expressed in the parent's space.
- * @param pivot - The pivot point of the layer.
- * @param size - The size of the layer.
- * @param rotation - The rotation of the layer in degrees.
- * @param scale - The flip-scale of the layer.
- * @returns The shift of the layer's pivot point.
+ * Calculates a pivot's offset from the layer center in parent space.
+ * @param pivot - Pivot point of the layer.
+ * @param size - Size of the layer.
+ * @param rotation - Rotation of the layer in degrees.
+ * @param scale - Flip-scale of the layer.
+ * @returns Shift of the layer's pivot point.
  */
 export function calculatePivotedShift(pivot: Pivot, size: Vector4, rotation: number, scale: Vector4) {
   const pivotOffset = calculatePivotOffset(pivot, size);
   return applyRotationAndScale(pivotOffset, rotation, scale);
 }
 
-/** 
+/**
  * Calculates the position of the layer's pivot point relative to the parent's pivot point.
- * @param centeredPosition - The centered position of the layer.
- * @param pivot - The pivot point of the layer.
- * @param size - The size of the layer.
- * @param rotation - The rotation of the layer in degrees.
- * @param scale - The flip-scale of the layer.
- * @param options - The export options with the parent pivot and size.
- * @returns The pivoted position of the layer.
+ * @param centeredPosition - Centered position of the layer.
+ * @param pivot - Pivot point of the layer.
+ * @param size - Size of the layer.
+ * @param rotation - Rotation of the layer in degrees.
+ * @param scale - Flip-scale of the layer.
+ * @param options - Export options with the parent pivot and size.
+ * @returns Pivoted position of the layer.
  */
 export function calculatePivotedPosition(centeredPosition: Vector4, pivot: Pivot, size: Vector4, rotation: number, scale: Vector4, options: Pick<PositionExportOptions, "parentPivot" | "parentSize">) {
   const position = convertCenteredPositionToPivotedPosition(centeredPosition, options);
@@ -110,12 +115,12 @@ export function calculatePivotedPosition(centeredPosition: Vector4, pivot: Pivot
 
 /**
  * Calculates the pivoted position of the layer relative to its export parent.
- * @param layer - The layer to calculate the position for.
- * @param centeredPosition - The centered position of the layer.
- * @param pivot - The pivot point of the layer.
- * @param size - The size of the layer.
- * @param options - The export options.
- * @returns The pivoted position of the layer.
+ * @param layer - Layer to calculate the position for.
+ * @param centeredPosition - Centered position of the layer.
+ * @param pivot - Pivot point of the layer.
+ * @param size - Size of the layer.
+ * @param options - Export options.
+ * @returns Pivoted position of the layer.
  */
 function calculateLayerPivotedPosition(layer: SceneNode, centeredPosition: Vector4, pivot: Pivot, size: Vector4, options: PositionExportOptions) {
   const { rotation, scale } = inferLayerLocalTransformation(layer, options);
@@ -124,11 +129,11 @@ function calculateLayerPivotedPosition(layer: SceneNode, centeredPosition: Vecto
 
 /**
  * Calculates the position of the layer in the root container.
- * @param layer - The layer to calculate the position for.
- * @param pivot - The pivot point of the layer.
- * @param options - The export options.
- * @param data - The plugin data of the layer.
- * @returns The root position of the layer.
+ * @param layer - Layer to calculate the position for.
+ * @param pivot - Pivot point of the layer.
+ * @param options - Export options.
+ * @param data - Plugin data of the layer.
+ * @returns Root position of the layer.
  */
 export function calculateRootPosition(layer: SceneNode, pivot: Pivot, options: PositionExportOptions, data?: PositionPluginData) {
   const size = inferSize(layer);
@@ -141,11 +146,11 @@ export function calculateRootPosition(layer: SceneNode, pivot: Pivot, options: P
 
 /**
  * Calculates the centered position of the layer in the root container.
- * @param layer - The layer to calculate the position for.
- * @param size - The size of the layer.
- * @param options - The export options.
- * @param data - The plugin data of the layer.
- * @returns The centered root position of the layer.
+ * @param layer - Layer to calculate the position for.
+ * @param size - Size of the layer.
+ * @param options - Export options.
+ * @param data - Plugin data of the layer.
+ * @returns Centered root position of the layer.
  */
 export function calculateCenteredRootPosition(layer: SceneNode, size: Vector4, options: PositionExportOptions, data?: PositionPluginData) {
   const { parentSize } = options;
@@ -167,12 +172,12 @@ export function calculateCenteredRootPosition(layer: SceneNode, size: Vector4, o
 }
 
 /**
- * Calculates the position of the child layer relative to its export parent, in the parent's local units.
- * @param layer - The child layer to calculate the position for.
- * @param pivot - The pivot point of the child layer.
- * @param options - The export options.
- * @param data - The plugin data of the child layer.
- * @returns The position of the child layer.
+ * Calculates a layer's position relative to its export parent.
+ * @param layer - Child layer to calculate the position for.
+ * @param pivot - Pivot point of the child layer.
+ * @param options - Export options.
+ * @param data - Plugin data of the child layer.
+ * @returns Position of the child layer.
  */
 export function calculateChildPosition(layer: SceneNode, pivot: Pivot, options: PositionExportOptions, data?: PositionPluginData) {
   const { parentScaleFactor } = options;

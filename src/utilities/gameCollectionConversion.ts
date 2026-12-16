@@ -1,5 +1,5 @@
 /**
- * Handles game-related data conversion from Figma into Defold-like properties.
+ * Converts layers into Defold game collection and game object properties.
  * @packageDocumentation
  */
 
@@ -17,9 +17,9 @@ import { isSlice9PlaceholderLayer } from "utilities/slice9";
 import { TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 
 /**
- * Converts the game collection to a Defold-like data. 
- * @param rootData - The root plugin data of the game collection.
- * @returns The converted game collection data.
+ * Converts the game collection to Defold data.
+ * @param rootData - Root plugin data of the game collection.
+ * @returns Game collection data.
  */
 export function convertGameCollectionData(rootData?: WithNull<PluginGameObjectData>): GameCollectionDefoldData {
   const name = resolveGameCollectionName(rootData);
@@ -31,10 +31,10 @@ export function convertGameCollectionData(rootData?: WithNull<PluginGameObjectDa
 }
 
 /**
- * Converts the base game object to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @returns The converted game object data.
+ * Converts the base game object to Defold data.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @returns Game object data.
  */
 export async function convertEmptyComponentData(layer: BoxLayer, options: GameObjectDataExportOptions): Promise<GameObjectData> {
   const context = generateContextData(layer);
@@ -64,10 +64,10 @@ export async function convertEmptyComponentData(layer: BoxLayer, options: GameOb
 }
 
 /**
- * Converts the sprite game object to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @returns The converted sprite component data.
+ * Converts the sprite game object to Defold data.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @returns Sprite component data.
  */
 export async function convertSpriteComponentData(layer: BoxLayer | SliceLayer, options: GameObjectDataExportOptions): Promise<GameObjectData> {
   const context = generateContextData(layer);
@@ -98,10 +98,10 @@ export async function convertSpriteComponentData(layer: BoxLayer | SliceLayer, o
 }
 
 /**
- * Converts a text layer exported as a sprite to a Defold-like sprite game object, showing the text's image from the shared text atlas.
- * @param layer - The text layer.
- * @param options - The export options.
- * @returns The converted sprite component data.
+ * Converts a text exported as a sprite into a sprite game object.
+ * @param layer - Text layer.
+ * @param options - Export options.
+ * @returns Sprite component data.
  */
 export function convertTextSpriteComponentData(layer: TextLayer, options: GameObjectDataExportOptions): GameObjectData {
   const context = generateContextData(layer);
@@ -131,10 +131,10 @@ export function convertTextSpriteComponentData(layer: TextLayer, options: GameOb
 }
 
 /**
- * Converts the label game object to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @returns The converted label component data.
+ * Converts the label game object to Defold data.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @returns Label component data.
  */
 export async function convertLabelComponentData(layer: TextLayer, options: GameObjectDataExportOptions): Promise<GameObjectData> {
   const context = generateContextData(layer);
@@ -169,9 +169,9 @@ export async function convertLabelComponentData(layer: TextLayer, options: GameO
 }
 
 /**
- * Converts the game object children to a Defold-like data.
- * @param layer - The Figma layer whose children to convert.
- * @returns The converted game object children data.
+ * Converts the game object children to Defold data.
+ * @param layer - Layer whose children to convert.
+ * @returns Game object children data.
  */
 async function convertEmptyComponentChildren(layer: BoxLayer) {
   if (hasChildren(layer)) {
@@ -198,9 +198,9 @@ async function convertEmptyComponentChildren(layer: BoxLayer) {
 }
 
 /**
- * Converts the game object parent to a Defold-like data.
- * @param parentId - The parent ID.
- * @returns The converted game object parent data.
+ * Gets a game object's parent id.
+ * @param options - Export options.
+ * @returns Parent data.
  */
 function convertGameObjectParent(options: GameObjectDataExportOptions) {
   const { parentId } = options;
@@ -208,11 +208,11 @@ function convertGameObjectParent(options: GameObjectDataExportOptions) {
 }
 
 /**
- * Converts the game object ID to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param context
- * @param options
- * @returns The converted game object ID.
+ * Converts a layer into a game object id.
+ * @param layer - Layer to convert.
+ * @param context - Context settings.
+ * @param options - Export options.
+ * @returns Game object ID.
  */
 function convertGameObjectId(layer: ExportableLayer, context: PluginContextData, options: GameObjectDataExportOptions) {
   const { ignorePrefixes } = context;
@@ -226,9 +226,9 @@ function convertGameObjectId(layer: ExportableLayer, context: PluginContextData,
 
 /**
  * Resolves the implied game object.
- * @param type - The game object type.
- * @param options - The export options.
- * @returns Whether the Figma layer has an implied game object.
+ * @param type - Game object type.
+ * @param options - Export options.
+ * @returns Whether the layer has an implied game object.
  */
 function resolveImpliedGameObject(type: GameObjectType, options: GameObjectDataExportOptions): boolean {
   if (isGameObjectEmptyType(type)) {
@@ -238,11 +238,11 @@ function resolveImpliedGameObject(type: GameObjectType, options: GameObjectDataE
 }
 
 /**
- * Converts the base game object transformations to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @param data - The plugin data.
- * @returns The converted base game object transformations data.
+ * Converts the base game object transformations to Defold data.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @param data - Plugin data.
+ * @returns Base game object transformations data.
  */
 function convertEmptyComponentTransformations(layer: BoxLayer, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
   const gameObjectTransformations = convertGameObjectTransformations(layer, options);
@@ -256,12 +256,12 @@ function convertEmptyComponentTransformations(layer: BoxLayer, options: GameObje
 }
 
 /**
- * Converts the label game object transformations to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param pivot - The pivot point of the label.
- * @param options - The export options.
- * @param data - The plugin data.
- * @returns The converted label game object transformations data.
+ * Converts the label game object transformations to Defold data.
+ * @param layer - Layer to convert.
+ * @param pivot - Pivot point of the label.
+ * @param options - Export options.
+ * @param data - Plugin data.
+ * @returns Label game object transformations data.
  */
 function convertLabelComponentTransformations(layer: TextLayer, pivot: Pivot, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
   const gameObjectTransformations = convertGameObjectTransformations(layer, options);
@@ -277,11 +277,11 @@ function convertLabelComponentTransformations(layer: TextLayer, pivot: Pivot, op
 }
 
 /**
- * Converts the sprite game object transformations to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @param data - The plugin data.
- * @returns The converted sprite game object transformations data.
+ * Converts the sprite game object transformations to Defold data.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @param data - Plugin data.
+ * @returns Sprite game object transformations data.
  */
 function convertSpriteComponentTransformations(layer: ExportableLayer, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
   const gameObjectTransformations = convertGameObjectTransformations(layer, options);
@@ -297,10 +297,10 @@ function convertSpriteComponentTransformations(layer: ExportableLayer, options: 
 }
 
 /**
- * Converts the game object transformations to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param options - The export options.
- * @returns The converted game object transformations data.
+ * Converts the game object transformations to Defold data.
+ * @param layer - Layer to convert.
+ * @param options - Export options.
+ * @returns Game object transformations data.
  */
 function convertGameObjectTransformations(layer: ExportableLayer, options: GameObjectDataExportOptions) {
   const rotation = inferRotation(layer, options.parentTransform);
@@ -315,11 +315,11 @@ function convertGameObjectTransformations(layer: ExportableLayer, options: GameO
 
 /**
  * Applies the depth to the game object position.
- * @param layer - The Figma layer of the game object.
- * @param position - The position of the game object.
- * @param options - The export options.
- * @param pluginData - The plugin data.
- * @returns The readable position with the resolved depth.
+ * @param layer - Layer of the game object.
+ * @param position - Position of the game object.
+ * @param options - Export options.
+ * @param pluginData - Plugin data.
+ * @returns Readable position with the resolved depth.
  */
 function applyGameObjectDepth(layer: ExportableLayer, position: Vector4, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
   const resolvedZ = resolveGameObjectZCoordinate(pluginData);
@@ -333,12 +333,11 @@ function applyGameObjectDepth(layer: ExportableLayer, position: Vector4, options
 
 /**
  * Calculates the game object position in its export parent's space.
- * The exported layer itself is the collection's reference frame, so it sits at the origin.
- * @param layer - The Figma layer to calculate the position for.
- * @param pivot - The pivot point of the game object.
- * @param options - The export options.
- * @param pluginData - The plugin data.
- * @returns The game object position.
+ * @param layer - Layer to calculate the position for.
+ * @param pivot - Pivot point of the game object.
+ * @param options - Export options.
+ * @param pluginData - Plugin data.
+ * @returns Game object position.
  */
 function calculateGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>): Vector4 {
   if (options.isExportRoot) {
@@ -350,12 +349,12 @@ function calculateGameObjectPosition(layer: ExportableLayer, pivot: Pivot, optio
 }
 
 /**
- * Converts the game object position to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param pivot - The pivot point of the game object.
- * @param options - The export options.
- * @param pluginData - The plugin data.
- * @returns The converted game object position.
+ * Converts the game object position to Defold data.
+ * @param layer - Layer to convert.
+ * @param pivot - Pivot point of the game object.
+ * @param options - Export options.
+ * @param pluginData - Plugin data.
+ * @returns Game object position.
  */
 function convertGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
   const position = calculateGameObjectPosition(layer, pivot, options, pluginData);
@@ -364,23 +363,22 @@ function convertGameObjectPosition(layer: ExportableLayer, pivot: Pivot, options
 }
 
 /**
- * Converts the label game object position to a Defold-like data.
- * The position is the label's pivot point, so that the text box is placed correctly according to the text alignment.
- * @param layer - The Figma layer to convert.
- * @param pivot - The pivot point of the label.
- * @param options - The export options.
- * @param data - The plugin data.
- * @returns The converted label game object position.
+ * Converts the label game object position to Defold data.
+ * @param layer - Layer to convert.
+ * @param pivot - Pivot point of the label.
+ * @param options - Export options.
+ * @param data - Plugin data.
+ * @returns Label game object position.
  */
 function convertLabelComponentPosition(layer: ExportableLayer, pivot: Pivot, options: GameObjectDataExportOptions, data?: WithNull<PluginGameObjectData>) {
   return convertGameObjectPosition(layer, pivot, options, data);
 }
 
 /**
- * Converts the sprite game object slice9 to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param data - The plugin data. 
- * @returns The converted sprite game object slice9 data.
+ * Converts the sprite game object slice9 to Defold data.
+ * @param layer - Layer to convert.
+ * @param data - Plugin data.
+ * @returns Sprite game object slice9 data.
  */
 function convertSpriteComponentSlice9(layer: BoxLayer | SliceLayer, data?: WithNull<PluginGameObjectData>) {
   if (isFigmaSlice(layer)) {
@@ -390,11 +388,11 @@ function convertSpriteComponentSlice9(layer: BoxLayer | SliceLayer, data?: WithN
 }
 
 /**
- * Converts the sprite game object size mode to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @param texture - The texture of the sprite.
- * @param pluginData - The plugin data. 
- * @returns The converted sprite game object size mode.
+ * Converts the sprite game object size mode to Defold data.
+ * @param layer - Layer to convert.
+ * @param texture - Texture of the sprite.
+ * @param pluginData - Plugin data.
+ * @returns Sprite game object size mode.
  */
 async function convertSpriteComponentSizeMode(layer: ExportableLayer, texture?: string, pluginData?: WithNull<PluginGameObjectData>): Promise<SizeMode> {
   if (pluginData?.size_mode && Object.values(config.sizeModes).includes(pluginData.size_mode)) {
@@ -404,9 +402,9 @@ async function convertSpriteComponentSizeMode(layer: ExportableLayer, texture?: 
 }
 
 /**
- * Converts label game object text visuals to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @returns The converted label game object text visuals.
+ * Converts label game object text visuals to Defold data.
+ * @param layer - Layer to convert.
+ * @returns Label game object text visuals.
  */
 function convertTextVisuals(layer: TextLayer) {
   const color = inferColor(layer);
@@ -420,9 +418,9 @@ function convertTextVisuals(layer: TextLayer) {
 }
 
 /**
- * Converts label game object text parameters to a Defold-like data.
- * @param layer - The Figma layer to convert.
- * @returns The converted label game object text parameters.
+ * Converts label game object text parameters to Defold data.
+ * @param layer - Layer to convert.
+ * @returns Label game object text parameters.
  */
 function convertTextParameters(layer: TextLayer) {
   const lineBreak = inferLineBreak(layer);
@@ -438,12 +436,12 @@ function convertTextParameters(layer: TextLayer) {
 }
 
 /**
- * Converts the game object special properties to a Defold-like data.
- * @param layer - The Figma layer to convert the special properties for.
- * @param type - The game object type.
- * @param options - The export options.
- * @param pluginData - The plugin data.
- * @returns The converted game object special properties data.
+ * Converts the game object special properties to Defold data.
+ * @param layer - Layer to convert the special properties for.
+ * @param type - Game object type.
+ * @param options - Export options.
+ * @param pluginData - Plugin data.
+ * @returns Game object special properties data.
  */
 function convertGameObjectSpecialProperties(layer: ExportableLayer, type: GameObjectType, options: GameObjectDataExportOptions, pluginData?: WithNull<PluginGameObjectData>) {
   const fallbackImpliedGameObject = resolveImpliedGameObject(type, options);

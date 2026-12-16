@@ -1,3 +1,13 @@
+<!--
+  @component
+  Property label with a tooltip button and an override mark.
+  - `id` - Label id.
+  - `label` - Label text.
+  - `controlId` - Id of the labeled control.
+  - `isOverridden` - Whether the value overrides the main component.
+  - `tip` - Tooltip key.
+-->
+
 <script lang="ts">
   import tooltipState from "state/tooltip";
   import { onDestroy } from "svelte";

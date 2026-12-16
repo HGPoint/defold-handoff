@@ -1,3 +1,14 @@
+<!--
+  @component
+  Dropdown property with a main component override.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Selected option value.
+  - `options` - Option values by label.
+  - `originalValue` - Main component value, if any.
+  - `disabled` - Whether the property is disabled.
+-->
+
 <script lang="ts" generics="T extends PluginGUINodeData[keyof PluginGUINodeData]">
   import Override from "components/Override";
   import PropertyLabel from "components/PropertyLabel";

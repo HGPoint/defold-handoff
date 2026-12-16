@@ -1,3 +1,8 @@
+<!--
+  @component
+  Listens to UI state messages and updates the clipboard store.
+-->
+
 <script lang="ts">
   import clipboardState from "state/clipboard";
 

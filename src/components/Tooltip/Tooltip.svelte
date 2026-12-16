@@ -1,3 +1,8 @@
+<!--
+  @component
+  Floating tooltip for the active property tip.
+-->
+
 <script lang="ts">
   import tooltipState from "state/tooltip";
   import { tick } from "svelte";

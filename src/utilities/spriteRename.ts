@@ -1,5 +1,5 @@
 /**
- * Renames sprite instances after the sprites of their source atlases.
+ * Renames sprite instances after their sprites.
  * @packageDocumentation
  */
 
@@ -7,6 +7,9 @@ import { findClosestFigmaComponentInstance, findMainFigmaComponent, isFigmaCompo
 import { ensureOriginalLayer, tryUpdateSlice9PlaceholderLayerName } from "utilities/slice9";
 import { hasDefaultSpriteInstanceName, parseSpriteName, shouldRenameToSpriteName } from "utilities/spriteName";
 
+/**
+ * Sprite component with its atlas and name.
+ */
 type SpriteSourceData = {
   atlas: ComponentSetNode,
   component: ComponentNode,
@@ -14,9 +17,9 @@ type SpriteSourceData = {
 };
 
 /**
- * Finds the atlas and the sprite component an instance was made from.
- * @param layer - The instance to find the source for.
- * @returns The source atlas, sprite component and sprite name, or null if the instance is not a sprite.
+ * Finds the atlas, sprite and name behind a sprite instance.
+ * @param layer - Instance to find the source for.
+ * @returns Sprite source, or null.
  */
 async function findSpriteSource(layer: InstanceNode): Promise<WithNull<SpriteSourceData>> {
   const component = await findMainFigmaComponent(layer);
@@ -30,8 +33,8 @@ async function findSpriteSource(layer: InstanceNode): Promise<WithNull<SpriteSou
 
 /**
  * Renames the sprite instance and its slice9 placeholder, if it has one.
- * @param layer - The sprite instance to rename.
- * @param name - The new name.
+ * @param layer - Sprite instance to rename.
+ * @param name - New name.
  */
 function renameSpriteLayer(layer: InstanceNode, name: string) {
   layer.name = name;
@@ -39,9 +42,9 @@ function renameSpriteLayer(layer: InstanceNode, name: string) {
 }
 
 /**
- * Determines whether the layer is a sprite instance whose name differs from its sprite name.
- * @param layer - The layer to check; a slice9 placeholder is resolved to its sprite instance.
- * @returns True if the sprite name can be pulled for the layer, otherwise false.
+ * Checks whether a sprite instance's name differs from its sprite.
+ * @param layer - Layer; placeholders resolve to their sprite instance.
+ * @returns Whether the sprite name can be pulled for the layer.
  */
 async function canPullSpriteName(layer: SceneNode): Promise<boolean> {
   const originalLayer = ensureOriginalLayer(layer);
@@ -54,9 +57,9 @@ async function canPullSpriteName(layer: SceneNode): Promise<boolean> {
 }
 
 /**
- * Determines whether any of the layers is a sprite instance whose name differs from its sprite name.
- * @param layers - The layers to check.
- * @returns True if the sprite name can be pulled for at least one layer, otherwise false.
+ * Checks whether any layer is a sprite instance named differently from its sprite.
+ * @param layers - Layers to check.
+ * @returns Whether the sprite name can be pulled for at least one layer.
  */
 export async function canPullSpriteNames(layers: SceneNode[]): Promise<boolean> {
   let canPull = false;
@@ -70,8 +73,8 @@ export async function canPullSpriteNames(layers: SceneNode[]): Promise<boolean> 
 
 /**
  * Attempts to rename the layer after the sprite of its source atlas.
- * @param layer - The sprite instance or its slice9 placeholder.
- * @returns True if the layer was renamed, otherwise false.
+ * @param layer - Sprite instance or its slice9 placeholder.
+ * @returns Whether the layer was renamed.
  */
 async function tryPullSpriteName(layer: SceneNode): Promise<boolean> {
   const originalLayer = ensureOriginalLayer(layer);
@@ -87,9 +90,9 @@ async function tryPullSpriteName(layer: SceneNode): Promise<boolean> {
 }
 
 /**
- * Renames the layers after the sprites of their source atlases. Layers that are not sprites are skipped.
- * @param layers - The sprite instances or their slice9 placeholders.
- * @returns The number of renamed layers.
+ * Renames the layers after the sprites of their source atlases.
+ * @param layers - Sprite instances or their slice9 placeholders.
+ * @returns Number of renamed layers.
  */
 export async function pullSpriteNames(layers: SceneNode[]): Promise<number> {
   let renamedCount = 0;
@@ -102,11 +105,10 @@ export async function pullSpriteNames(layers: SceneNode[]): Promise<number> {
 }
 
 /**
- * Determines whether the layer is selected or lies inside a selected layer.
- * Pasted, dropped and duplicated layers are selected by Figma, while layers the plugin creates (export clones) are not.
- * @param layer - The layer to check.
- * @param selection - The current page selection.
- * @returns True if the layer is within the selection, otherwise false.
+ * Checks whether the layer is selected or lies inside a selected layer.
+ * @param layer - Layer to check.
+ * @param selection - Current page selection.
+ * @returns Whether the layer is within the selection.
  */
 function isWithinSelection(layer: BaseNode, selection: readonly SceneNode[]): boolean {
   const selectedIds = new Set(selection.map(selectedLayer => selectedLayer.id));
@@ -120,9 +122,9 @@ function isWithinSelection(layer: BaseNode, selection: readonly SceneNode[]): bo
 }
 
 /**
- * Determines whether the instance is a sublayer of another instance (renaming it would create an override).
- * @param layer - The instance to check.
- * @returns True if the instance is nested inside another instance, otherwise false.
+ * Checks whether an instance is nested in another, where renaming would add an override.
+ * @param layer - Instance to check.
+ * @returns Whether the instance is nested inside another instance.
  */
 function isNestedInComponentInstance(layer: InstanceNode): boolean {
   const { parent } = layer;
@@ -135,9 +137,9 @@ function isNestedInComponentInstance(layer: InstanceNode): boolean {
 }
 
 /**
- * Collects the instances created with the layer: the layer itself, or the instances inside a created frame or group.
- * @param layer - The created layer.
- * @returns The created instances that are not sublayers of other instances.
+ * Collects top-level instances among created layers.
+ * @param layer - Created layer.
+ * @returns Instances that are not sublayers of other instances.
  */
 function collectCreatedInstances(layer: SceneNode): InstanceNode[] {
   let instances: InstanceNode[] = [];
@@ -151,8 +153,8 @@ function collectCreatedInstances(layer: SceneNode): InstanceNode[] {
 }
 
 /**
- * Renames the sprite instance after its sprite if it still has the default name Figma gave it (the atlas name).
- * @param layer - The created instance.
+ * Renames a new sprite instance after its sprite if it still has the default name.
+ * @param layer - Created instance.
  */
 async function tryRenameCreatedSpriteInstance(layer: InstanceNode) {
   const source = await findSpriteSource(layer);
@@ -167,8 +169,7 @@ async function tryRenameCreatedSpriteInstance(layer: InstanceNode) {
 
 /**
  * Renames pasted, dropped or duplicated sprite instances after their sprites.
- * Only layers within the current selection are considered, so layers the plugin creates on its own are left untouched.
- * @param layers - The created layers.
+ * @param layers - Created layers.
  */
 export async function tryRenameCreatedSpriteInstances(layers: SceneNode[]) {
   const { selection } = figma.currentPage;

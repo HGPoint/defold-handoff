@@ -17,7 +17,7 @@
     "example": "layer*10+y*0.001"
   },
   "atlas.leaveOutOfBundles": {
-    "text": "The atlas is not exported with bundles or used-atlas exports. Use it for atlases the game already has."
+    "text": "Not exported with bundles or used-atlas exports. Use it for atlases the game already has."
   },
   "bundleExport.usedSpritesOnly": {
     "text": "Each atlas holds only the sprites the exported layers use."
@@ -39,5 +39,50 @@
   },
   "slice9Trim.cutVertically": {
     "text": "Removes the middle rows, so the copy gets shorter. Turn off to keep the full height."
+  },
+  "atlas.extension": {
+    "text": "File extension of the exported atlas. Empty means .atlas."
+  },
+  "section.ignorePrefixes": {
+    "text": "Ids are the plain layer names, without the parent name prefix that keeps nested ids unique."
+  },
+  "section.exportTogether": {
+    "text": "When an export uses any atlas of this section, every atlas of the section is exported with it."
+  },
+  "section.combineAs": {
+    "text": "Merges all atlases of this section into one atlas with this name. Empty keeps them separate."
+  },
+  "guiNode.skip": {
+    "text": "The node itself is not exported; its children are, attached to its parent."
+  },
+  "guiNode.dontCollapse": {
+    "text": "Keeps this node separate. Otherwise a child that exactly covers its parent can be merged into it on export to save nodes."
+  },
+  "guiNode.cloneable": {
+    "text": "For repeated instances of this component: exported once without a parent, the other instances are left out, so the game creates copies with gui.clone_tree."
+  },
+  "guiNode.template": {
+    "text": "Exports this component as its own template .gui file; the GUI uses it through a template node."
+  },
+  "guiNode.script": {
+    "text": "Sets the GUI's script to the .gui_script at Script Path / Script Name. The script itself is not written."
+  },
+  "guiNode.path": {
+    "text": "Folder in the assets path the .gui file is written to."
+  },
+  "guiNode.wrapper": {
+    "text": "Adds a parent box around the node, larger by Wrapper Padding. The node stays where it is inside it."
+  },
+  "guiNode.replaceSpine": {
+    "text": "Exports the node as a Spine node that uses the .spinescene at Spine Path / Spine Name."
+  },
+  "gameObject.skip": {
+    "text": "The game object itself is not exported; its children are, attached to its parent."
+  },
+  "gameObject.impliedGameObject": {
+    "text": "Puts the sprite or label into its own game object named after the layer; the component gets a type suffix. On by default at the root."
+  },
+  "gameObject.path": {
+    "text": "Folder in the assets path the .collection file is written to."
   }
 }

@@ -1,3 +1,14 @@
+<!--
+  @component
+  Scale factor property with a main component override.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Scale factor.
+  - `disabled` - Whether the property is disabled.
+  - `originalValue` - Main component value, if any.
+  - `min` - Minimum value.
+-->
+
 <script lang="ts">
   import NumberInput from "components/NumberInput";
   import Override from "components/Override";

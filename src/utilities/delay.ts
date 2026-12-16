@@ -1,12 +1,12 @@
 /**
- * Handles time delay operations.
+ * Async delay helper.
  * @packageDocumentation
  */
 
 /**
- * Delays the execution;
- * @param time - The delay duration in milliseconds.
- * @returns A promise that resolves after the delay.
+ * Waits for a duration.
+ * @param time - Duration in milliseconds.
+ * @returns Promise resolved after the delay.
  */
 export default async function delay(time: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, time));

@@ -1,3 +1,8 @@
+<!--
+  @component
+  Designer page for several selected atlases.
+-->
+
 <script lang="ts">
   import AtlasesBundleSettings from "components/AtlasesBundleSettings";
   import Properties from "components/Properties";

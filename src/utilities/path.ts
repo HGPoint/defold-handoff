@@ -1,14 +1,14 @@
 /**
- * Handles operations with paths based on the project configuration.
+ * Builds resource paths and file names from the project configuration.
  * @packageDocumentation
  */
 
 import { PROJECT_CONFIG } from "handoff/project";
 
 /**
- * Marks a string as a Defold resource path where one arrives untyped: plugin settings, saved data, test fixtures.
- * @param path - The string holding a resource path.
- * @returns The resource path.
+ * Brands an untyped string as a resource path.
+ * @param path - String holding a resource path.
+ * @returns Resource path.
  */
 export function toResourcePath(path: string): ResourcePath {
   const resourcePath = path as ResourcePath;
@@ -17,8 +17,8 @@ export function toResourcePath(path: string): ResourcePath {
 
 /**
  * Generates the path to the image assets for the atlas.
- * @param atlas - The name of the atlas.
- * @returns The path to the image assets.
+ * @param atlas - Name of the atlas.
+ * @returns Path to the image assets.
  */
 export function generateImageAssetsPath(atlas: string): ResourcePath {
   const { assetsPath, imageAssetsPath } = PROJECT_CONFIG.paths;
@@ -27,9 +27,10 @@ export function generateImageAssetsPath(atlas: string): ResourcePath {
 }
 
 /**
- * Generates the path to the atlas.
- * @param atlas - The name of the atlas.
- * @returns The path to the atlas.
+ * Builds an atlas resource path.
+ * @param atlas - Atlas name.
+ * @param extension - Atlas file extension.
+ * @returns Atlas path.
  */
 export function generateAtlasPath(atlas: string, extension: string = "atlas"): ResourcePath {
   const { assetsPath, atlasAssetsPath } = PROJECT_CONFIG.paths;
@@ -39,10 +40,11 @@ export function generateAtlasPath(atlas: string, extension: string = "atlas"): R
 }
 
 /**
- * Generates the path to the sprite.
- * @param atlasPath - The path to the atlas.
- * @param spriteName - The name of the sprite.
- * @returns The path to the sprite.
+ * Builds a sprite resource path.
+ * @param atlasPath - Atlas path.
+ * @param spriteName - Sprite name.
+ * @param spriteExtension - Image extension.
+ * @returns Sprite path.
  */
 export function generateSpritePath(atlasPath: ResourcePath, spriteName: string, spriteExtension = "png"): ResourcePath {
   const fileName = generateSpriteFileName(spriteName, spriteExtension);
@@ -52,8 +54,8 @@ export function generateSpritePath(atlasPath: ResourcePath, spriteName: string, 
 
 /**
  * Generates the path to the font.
- * @param font - The name of the font.
- * @returns The path to the font.
+ * @param font - Name of the font.
+ * @returns Path to the font.
  */
 export function generateFontPath(font: ProjectFontData): ResourcePath {
   const { assetsPath, fontAssetsPath } = PROJECT_CONFIG.paths;
@@ -62,6 +64,12 @@ export function generateFontPath(font: ProjectFontData): ResourcePath {
   return path;
 }
 
+/**
+ * Builds a Spine scene resource path.
+ * @param spinePath - Spine folder.
+ * @param spineName - Spine name.
+ * @returns Spine scene path.
+ */
 export function generateSpineScenePath(spinePath: string, spineName: string): ResourcePath {
   const { assetsPath, spineAssetsPath } = PROJECT_CONFIG.paths;
   const fileName = generateSpineSceneFileName(spineName);
@@ -71,9 +79,9 @@ export function generateSpineScenePath(spinePath: string, spineName: string): Re
 
 /**
  * Generates the path to the template.
- * @param templatePath - The path of the template directory.
- * @param templateName - The name of the template.
- * @returns The template path.
+ * @param templatePath - Path of the template directory.
+ * @param templateName - Name of the template.
+ * @returns Template path.
  */
 export function generateTemplatePath(templatePath: ResourcePath, templateName: string): ResourcePath {
   const fileName = generateGUIFileName(templateName);
@@ -83,9 +91,9 @@ export function generateTemplatePath(templatePath: ResourcePath, templateName: s
 
 /**
  * Generates the path to the script.
- * @param scriptPath - The path of the script directory.
- * @param scriptName - The name of the script.
- * @returns The script path.
+ * @param scriptPath - Path of the script directory.
+ * @param scriptName - Name of the script.
+ * @returns Script path.
  */
 export function generateScriptPath(scriptPath: ResourcePath, scriptName: string): ResourcePath {
   const fileName = generateScriptFileName(scriptName);
@@ -95,9 +103,9 @@ export function generateScriptPath(scriptPath: ResourcePath, scriptName: string)
 
 /**
  * Generates the path to the GUI file.
- * @param name - The name of the GUI node.
- * @param filePath - The file path.
- * @returns The full path to the GUI file.
+ * @param name - Name of the GUI node.
+ * @param filePath - File path.
+ * @returns Full path to the GUI file.
  */
 export function generateGUIPath(name: string, filePath?: string): string {
   const fileName = generateGUIFileName(name);
@@ -109,9 +117,9 @@ export function generateGUIPath(name: string, filePath?: string): string {
 
 /**
  * Generates the path to the collection file.
- * @param name - The name of the collection.
- * @param filePath - The file path.
- * @returns The full path to the collection file.
+ * @param name - Name of the collection.
+ * @param filePath - File path.
+ * @returns Full path to the collection file.
  */
 export function generateGameCollectionPath(name: string, filePath?: string): string {
   const fileName = generateGameCollectionFileName(name);
@@ -123,8 +131,8 @@ export function generateGameCollectionPath(name: string, filePath?: string): str
 
 /**
  * Generates the path to the bundle file.
- * @param bundle - The bundle data to generate the path from.
- * @returns The full path to the bundle file.
+ * @param bundle - Bundle data to generate the path from.
+ * @returns Full path to the bundle file.
  */
 export function generateBundleFileName(bundle: BundleData): string {
   const fileNamePrefix = resolveBundleFileNamePrefix(bundle);
@@ -134,9 +142,9 @@ export function generateBundleFileName(bundle: BundleData): string {
 
 /**
  * Generates the file name for the .gui_script or the .lua script file.
- * @param scriptName - The name of the script.
+ * @param scriptName - Name of the script.
  * @param lua - Whether the script is a Lua script.
- * @returns The script file name.
+ * @returns Script file name.
  */
 export function generateScriptFileName(scriptName: string, lua = false): string {
   const extension = lua ? "lua" : "gui_script";
@@ -146,8 +154,8 @@ export function generateScriptFileName(scriptName: string, lua = false): string 
 
 /**
  * Generates the file name for the GUI.
- * @param guiName - The name of the GUI.
- * @returns The GUI file name.
+ * @param guiName - Name of the GUI.
+ * @returns GUI file name.
  */
 export function generateGUIFileName(guiName: string): string {
   const fileName = resolveFileName(guiName, "gui");
@@ -156,8 +164,8 @@ export function generateGUIFileName(guiName: string): string {
 
 /**
  * Generates the file name for the archive with GUI components.
- * @param gui - The serialized GUI data to generate the file name from.
- * @returns The archive file name.
+ * @param gui - Serialized GUI data to generate the file name from.
+ * @returns Archive file name.
  */
 export function generateGUINodesFileName(gui: SerializedGUIData[]) {
   const guiWithoutTemplates = gui.filter(node => !node.template);
@@ -170,8 +178,8 @@ export function generateGUINodesFileName(gui: SerializedGUIData[]) {
 
 /**
  * Generates the file name for the game collection.
- * @param gameCollectionName - The name of the game collection.
- * @returns The game collection file name.
+ * @param gameCollectionName - Name of the game collection.
+ * @returns Game collection file name.
  */
 export function generateGameCollectionFileName(gameCollectionName: string): string {
   const fileName = resolveFileName(gameCollectionName, "collection");
@@ -179,9 +187,9 @@ export function generateGameCollectionFileName(gameCollectionName: string): stri
 }
 
 /**
- * Generates the file name for the archive with game collections.
- * @param gameCollections - The serialized game collections data to generate the file name from.
- * @returns The archive file name.
+ * Builds the archive name for game collections.
+ * @param gameCollections - Game collections.
+ * @returns Archive file name.
  */
 export function generateGameCollectionsFileName(gameCollections: SerializedGameCollectionData[]) {
   const fileNamePrefix = resolveFileNamePrefix(gameCollections);
@@ -191,9 +199,10 @@ export function generateGameCollectionsFileName(gameCollections: SerializedGameC
 }
 
 /**
- * Generates the file name for the atlas.
- * @param atlas - The name of the atlas.
- * @returns The atlas file name.
+ * Builds an atlas file name.
+ * @param atlas - Atlas name.
+ * @param extension - Atlas file extension.
+ * @returns File name.
  */
 export function generateAtlasFileName(atlas: string, extension: string = "atlas"): string {
   const fileName = resolveFileName(atlas, extension);
@@ -202,8 +211,8 @@ export function generateAtlasFileName(atlas: string, extension: string = "atlas"
 
 /**
  * Generates the file name for the archive with atlases.
- * @param atlases - The serialized atlases data to generate the file name from.
- * @returns The archive file name.
+ * @param atlases - Serialized atlases data to generate the file name from.
+ * @returns Archive file name.
  */
 export function generateAtlasesFileName(atlases: SerializedAtlasData[]) {
   const fileNamePrefix = resolveFileNamePrefix(atlases);
@@ -213,9 +222,10 @@ export function generateAtlasesFileName(atlases: SerializedAtlasData[]) {
 }
 
 /**
- * Generates the file name for the sprite.
- * @param spriteName - The name of the sprite.
- * @returns The sprite file name.
+ * Builds a sprite file name.
+ * @param spriteName - Sprite name.
+ * @param spriteExtension - Image extension.
+ * @returns File name.
  */
 export function generateSpriteFileName(spriteName: string, spriteExtension = "png"): string {
   const fileName = resolveFileName(spriteName, spriteExtension);
@@ -224,8 +234,8 @@ export function generateSpriteFileName(spriteName: string, spriteExtension = "pn
 
 /**
  * Generates the file name for the archive with sprites.
- * @param atlases - The serialized atlases data to generate the file name from.
- * @returns The archive file name.
+ * @param atlases - Serialized atlases data to generate the file name from.
+ * @returns Archive file name.
  */
 export function generateSpritesFileName(atlases: SerializedAtlasData[]) {
   const fileNamePrefix = resolveFileNamePrefix(atlases);
@@ -233,16 +243,31 @@ export function generateSpritesFileName(atlases: SerializedAtlasData[]) {
   return fileName;
 }
 
+/**
+ * Builds a Spine JSON file name.
+ * @param spineName - Spine name.
+ * @returns File name.
+ */
 export function generateSpineFileName(spineName: string): string {
   const fileName = resolveFileName(spineName, "json");
   return fileName;
 }
 
+/**
+ * Builds a Spine scene file name.
+ * @param spineName - Spine name.
+ * @returns File name.
+ */
 export function generateSpineSceneFileName(spineName: string): string {
   const fileName = resolveFileName(spineName, "spinescene");
   return fileName;
 }
 
+/**
+ * Builds the archive name for Spine files.
+ * @param spines - Spine files.
+ * @returns Archive name.
+ */
 export function generateSpinesFileName(spines: SerializedSpineData[]) {
   const fileNamePrefix = resolveFileNamePrefix(spines);
   const fileNameSuffix = resolveFileNameSuffix(spines, "spine");
@@ -250,11 +275,21 @@ export function generateSpinesFileName(spines: SerializedSpineData[]) {
   return fileName;
 }
 
+/**
+ * Builds a PSD file name.
+ * @param psdName - PSD name.
+ * @returns File name.
+ */
 export function generatePSDFileName(psdName: string): string {
   const fileName = resolveFileName(psdName, "psd");
   return fileName;
 }
 
+/**
+ * Builds the archive name for PSD files.
+ * @param psd - PSD files.
+ * @returns Archive name.
+ */
 export function generatePSDFilesFileName(psd: SerializedPSDData[]) {
   const fileNamePrefix = resolveFileNamePrefix(psd);
   const fileNameSuffix = resolveFileNameSuffix(psd, "psd", "psd");
@@ -264,8 +299,8 @@ export function generatePSDFilesFileName(psd: SerializedPSDData[]) {
 
 /**
  * Generates the file name for the font.
- * @param fontName - The name of the font.
- * @returns The font file name.
+ * @param fontName - Name of the font.
+ * @returns Font file name.
  */
 export function generateFontFileName(fontName: string): string {
   const fileName = resolveFileName(fontName, "font");
@@ -273,9 +308,9 @@ export function generateFontFileName(fontName: string): string {
 }
 
 /**
- * Sanitizes the GUI file name.
- * @param guiFileName - The GUI file name.
- * @returns The sanitized GUI file name.
+ * Sanitizes a GUI file name.
+ * @param name - File name.
+ * @returns Sanitized name.
  */
 export function sanitizeGUIFileName(name: string): string {
   const sanitizedName = sanitizeAutoSkipPrefix(name);
@@ -284,8 +319,8 @@ export function sanitizeGUIFileName(name: string): string {
 
 /**
  * Removes the autoskip prefix from the GUI file name.
- * @param name - The GUI file name.
- * @returns The sanitized GUI file name.  
+ * @param name - GUI file name.
+ * @returns Sanitized GUI file name.
  */
 function sanitizeAutoSkipPrefix(name: string): string {
   if (name.startsWith(PROJECT_CONFIG.autoskip)) {
@@ -296,9 +331,9 @@ function sanitizeAutoSkipPrefix(name: string): string {
 
 /**
  * Resolves the file name with an extension.
- * @param name - The name of the file.
- * @param extension - The file extension.
- * @returns The full file name.
+ * @param name - Name of the file.
+ * @param extension - File extension.
+ * @returns Full file name.
  */
 function resolveFileName(name: string, extension: string): string {
   return `${name}.${extension}`;
@@ -306,9 +341,9 @@ function resolveFileName(name: string, extension: string): string {
 
 /**
  * Resolves the archive file name.
- * @param fileNamePrefix - The prefix of the file name.
- * @param fileNameSuffix - The suffix of the file name.
- * @returns The archive file name.
+ * @param fileNamePrefix - Prefix of the file name.
+ * @param fileNameSuffix - Suffix of the file name.
+ * @returns Archive file name.
  */
 function resolveArchiveFileName(fileNamePrefix: string, fileNameSuffix: string): string {
   return `${fileNamePrefix}.${fileNameSuffix}.zip`;
@@ -316,8 +351,8 @@ function resolveArchiveFileName(fileNamePrefix: string, fileNameSuffix: string):
 
 /**
  * Resolves the file name prefix.
- * @param data - The data to resolve the prefix from.
- * @returns The file name prefix.
+ * @param data - Data to resolve the prefix from.
+ * @returns File name prefix.
  */
 function resolveFileNamePrefix<T extends { name: string }>(data: T[]): string {
   if (data.length > 1) {
@@ -330,10 +365,10 @@ function resolveFileNamePrefix<T extends { name: string }>(data: T[]): string {
 
 /**
  * Resolves the file name suffix.
- * @param data - The data to resolve the suffix from.
- * @param single - The singular suffix.
- * @param plural - The plural suffix.
- * @returns The file name suffix.
+ * @param data - Data to resolve the suffix from.
+ * @param single - Singular suffix.
+ * @param plural - Plural suffix.
+ * @returns File name suffix.
  */
 function resolveFileNameSuffix<T extends { name: string }>(data: T[], single: string, plural?: string): string {
   if (data.length > 1) {
@@ -345,8 +380,8 @@ function resolveFileNameSuffix<T extends { name: string }>(data: T[], single: st
 
 /**
  * Resolves the bundle file name prefix.
- * @param bundle - The bundle data to resolve the prefix from.
- * @returns The bundle file name prefix.
+ * @param bundle - Bundle data to resolve the prefix from.
+ * @returns Bundle file name prefix.
  */
 function resolveBundleFileNamePrefix({ gui, gameObjects }: BundleData) {
   const length = calculateBundleSize(gui, gameObjects);
@@ -367,9 +402,9 @@ function resolveBundleFileNamePrefix({ gui, gameObjects }: BundleData) {
 
 /**
  * Calculates the size of the bundle.
- * @param gui - The GUI data.
- * @param gameObjects - The game objects data.
- * @returns The size of the bundle.
+ * @param gui - GUI data.
+ * @param gameObjects - Game objects data.
+ * @returns Size of the bundle.
  */
 function calculateBundleSize(gui?: SerializedGUIData[], gameObjects?: SerializedGameCollectionData[]) {
   const guiLength = gui?.filter(node => !node.template).length || 0;
@@ -379,9 +414,10 @@ function calculateBundleSize(gui?: SerializedGUIData[], gameObjects?: Serialized
 }
 
 /**
- * Resolves the full file path from path to the file and the file name.
- * @param pathSegments - The path segments.
- * @returns The full file path.
+ * Joins a folder path and file name.
+ * @param path - Folder path.
+ * @param fileName - File name.
+ * @returns File path.
  */
 function resolveFilePathFromPathName(path: ResourcePath, fileName: string): ResourcePath {
   const pathSegments: string[] = [path, fileName];
@@ -392,8 +428,8 @@ function resolveFilePathFromPathName(path: ResourcePath, fileName: string): Reso
 
 /**
  * Resolves the full file path from path segments.
- * @param pathSegments - The path segments.
- * @returns The full file path.
+ * @param pathSegments - Path segments.
+ * @returns Full file path.
  */
 function resolveFilePathFromSegments(...pathSegments: string[]): ResourcePath {
   const joinedPath = joinPathSegments(pathSegments);
@@ -403,8 +439,8 @@ function resolveFilePathFromSegments(...pathSegments: string[]): ResourcePath {
 
 /**
  * Joins the path segments.
- * @param pathSegments - The path segments.
- * @returns The full path.
+ * @param pathSegments - Path segments.
+ * @returns Full path.
  */
 function joinPathSegments(pathSegments: string[]): string {
   const path = pathSegments.reduce(pathReducer, "");
@@ -412,10 +448,10 @@ function joinPathSegments(pathSegments: string[]): string {
 }
 
 /**
- * Reducer function for joining path segments.
- * @param path - The current path.
- * @param segment - The next segment.
- * @returns The updated path.
+ * Reducer for joining path segments.
+ * @param path - Current path.
+ * @param segment - Next segment.
+ * @returns Updated path.
  */
 function pathReducer(path: string, segment: string): string {
   if (!segment) {
@@ -426,6 +462,11 @@ function pathReducer(path: string, segment: string): string {
   return updatedPath;
 }
 
+/**
+ * Removes a leading slash.
+ * @param path - Path.
+ * @returns Relative path.
+ */
 export function ensureRelativePath(path: string): string {
   if (path.startsWith("/")) {
     return path.slice(1);
@@ -433,6 +474,11 @@ export function ensureRelativePath(path: string): string {
   return path;
 }
 
+/**
+ * Gets the file extension for a sprite format.
+ * @param format - Sprite format.
+ * @returns Extension.
+ */
 export function resolveSpriteExtension(format: SpriteFormat): string {
   if (format === "SVG") {
     return "svg";

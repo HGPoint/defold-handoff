@@ -1,5 +1,5 @@
 /**
- * Handles Defold-like property inference from Figma layer properties.
+ * Infers Defold properties from Figma layer properties.
  * @packageDocumentation
  */
 
@@ -23,8 +23,10 @@ import { calculateTextScale, calculateTextStrokeWeight, resolveText } from "util
 import { calculateRelativeTransform, createIdentityTransform, decomposeTransform } from "utilities/transform";
 
 /**
- * Infers properties for GUI.
- * @param layers - The Figma layers to infer properties from.
+ * Infers GUI data for layers.
+ * @param layers - Layers to infer for.
+ * @param inferChildren - Whether to include children.
+ * @param forceInfer - Whether to re-infer already inferred layers.
  */
 export function inferGUI(layers: readonly SceneNode[], inferChildren = true, forceInfer = false) {
   for (const layer of layers) {
@@ -33,10 +35,10 @@ export function inferGUI(layers: readonly SceneNode[], inferChildren = true, for
 }
 
 /**
- * Infers properties for the GUI node.
- * @param layer - The Figma layer to infer properties from.
+ * Infers GUI data for a layer.
+ * @param layer - Layer to infer properties from.
  * @param inferChildren - Whether to infer children of the layer.
- * @param forceInfer - Whether to force inference even if the layer is already inferred.
+ * @param forceInfer - Whether to re-infer an already inferred layer.
  */
 export async function inferGUINode(layer: SceneNode, inferChildren = true, forceInfer = false) {
   const target = forceInfer ? layer : await resolveGUIInferenceTarget(layer);
@@ -54,11 +56,9 @@ export async function inferGUINode(layer: SceneNode, inferChildren = true, force
 }
 
 /**
- * Resolves which layer automatic inference writes to. An instance that inherits its settings is inferred through its main component,
- * so inference happens once per component and the instance keeps following it. Instances with their own settings, sprite instances
- * (which always hold their own data) and instances of library components (which can't be changed) are inferred themselves.
- * @param layer - The layer to infer.
- * @returns The layer to write the inferred settings to.
+ * Resolves which layer automatic inference writes to.
+ * @param layer - Layer to infer.
+ * @returns Layer to write the inferred settings to.
  */
 export async function resolveGUIInferenceTarget(layer: SceneNode): Promise<SceneNode> {
   let target: SceneNode = layer;
@@ -70,8 +70,8 @@ export async function resolveGUIInferenceTarget(layer: SceneNode): Promise<Scene
 }
 
 /**
- * Infers properties for the GUI text node and bounds the inferred data to the Figma layer.
- * @param layer - The Figma layer to infer properties from.
+ * Infers properties for the GUI text node and bounds the inferred data to the layer.
+ * @param layer - Layer to infer properties from.
  */
 export function inferGUIText(layer: TextNode) {
   const pluginData = getPluginData(layer, "defoldGUINode");
@@ -92,9 +92,9 @@ export function inferGUIText(layer: TextNode) {
 
 /**
  * Infers properties for the GUI text node.
- * @param layer - The Figma layer to infer properties from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The inferred GUI text node data.
+ * @param layer - Layer to infer properties from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns Inferred GUI text node data.
  */
 export function inferGUITextData(layer: TextNode, pluginData?: WithNull<PluginGUINodeData>) {
   const context = generateContextData(layer);
@@ -115,8 +115,8 @@ export function inferGUITextData(layer: TextNode, pluginData?: WithNull<PluginGU
 }
 
 /**
- * Infers properties for the GUI box node and bounds the inferred data to the Figma layer.
- * @param layer - The Figma layer to infer properties from.
+ * Infers properties for the GUI box node and bounds the inferred data to the layer.
+ * @param layer - Layer to infer properties from.
  */
 export async function inferGUIBox(layer: BoxLayer) {
   const pluginData = getPluginData(layer, "defoldGUINode");
@@ -136,9 +136,9 @@ export async function inferGUIBox(layer: BoxLayer) {
 
 /**
  * Infers properties for the GUI box node.
- * @param layer - The Figma layer to infer properties from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The inferred GUI box node data.
+ * @param layer - Layer to infer properties from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns Inferred GUI box node data.
  */
 export async function inferGUIBoxData(layer: BoxLayer, pluginData?: WithNull<PluginGUINodeData>) {
   const context = generateContextData(layer);
@@ -161,19 +161,19 @@ export async function inferGUIBoxData(layer: BoxLayer, pluginData?: WithNull<Plu
 
 /**
  * Resolves the ID for the GUI node or game object.
- * @param layer - The Figma layer to infer ID from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The resolved ID for the GUI node or game object.
+ * @param layer - Layer to infer ID from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns ID for the GUI node or game object.
  */
 function resolveId(layer: SceneNode, pluginData?: WithNull<PluginGUINodeData | PluginGameObjectData>) {
   return pluginData?.id || layer.name;
 }
 
 /**
- * Resolves the type for the GUI node or game object.
- * @param fallbackType - The fallback type to use if the type cannot be inferred.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The resolved type for the GUI node or game object.
+ * Gets the stored node type, or the fallback.
+ * @param fallbackType - Type to use if none is stored.
+ * @param pluginData - Plugin data.
+ * @returns Node type.
  */
 function resolveType(fallbackType: GameObjectType, pluginData?: WithNull<PluginGameObjectData>): GameObjectType;
 function resolveType(fallbackType: GUINodeType, pluginData?: WithNull<PluginGUINodeData>): GUINodeType;
@@ -184,8 +184,8 @@ function resolveType(fallbackType: GameObjectType | GUINodeType, pluginData?: Wi
 
 /**
  * Infers the type of the GUI node based on the type of Figma layer.
- * @param layer - The Figma layer to infer GUI node type from.
- * @returns The inferred GUI node type.
+ * @param layer - Layer to infer GUI node type from.
+ * @returns Inferred GUI node type.
  */
 export function inferGUINodeType(layer: SceneNode) {
   if (isFigmaText(layer)) {
@@ -196,9 +196,9 @@ export function inferGUINodeType(layer: SceneNode) {
 
 /**
  * Infers the visibility of the box GUI node.
- * @param layer - The Figma layer to infer visibility from.
- * @param texture - The the box GUI node texture.
- * @returns The inferred visibility of the box GUI node.
+ * @param layer - Layer to infer visibility from.
+ * @param texture - The box GUI node texture.
+ * @returns Inferred visibility of the box GUI node.
  */
 export function inferGUIBoxVisible(layer: BoxLayer, texture?: string): boolean {
   if (!texture) {
@@ -210,17 +210,16 @@ export function inferGUIBoxVisible(layer: BoxLayer, texture?: string): boolean {
 
 /**
  * Infers the visibility of the text GUI node.
- * @returns The inferred visibility of the text GUI node, which is always true.
+ * @returns Inferred visibility of the text GUI node, which is always true.
  */
 export function inferGUITextVisible(): boolean {
   return true;
 }
 
 /**
- * Infers the size mode for the GUI box node or game object.
- * @param layer - The Figma layer to infer size mode from.
- * @param texture - The the box GUI node or game object texture.
- * @returns The inferred size mode for the GUI box node.
+ * Infers the size mode of a box node or game object.
+ * @param layer - Layer.
+ * @returns Size mode.
  */
 export async function inferSizeMode(layer: ExportableLayer): Promise<SizeMode> {
   if (await isLayerSprite(layer) && isFigmaComponentInstance(layer)) {
@@ -232,8 +231,8 @@ export async function inferSizeMode(layer: ExportableLayer): Promise<SizeMode> {
 
 /**
  * Infers the size mode for the box GUI node based on the size of the sprite layer.
- * @param layer - The Figam layer to infer size mode from.
- * @returns The inferred size mode for the box GUI node.
+ * @param layer - Figam layer to infer size mode from.
+ * @returns Inferred size mode for the box GUI node.
  */
 async function inferSpriteSizeMode(layer: InstanceNode): Promise<SizeMode> {
   const mainComponent = await findMainFigmaComponent(layer);
@@ -255,7 +254,7 @@ async function inferSpriteSizeMode(layer: InstanceNode): Promise<SizeMode> {
 
 /**
  * Infers the size mode for the text GUI node.
- * @returns The inferred size mode for the text GUI node, which is always manual.
+ * @returns Inferred size mode for the text GUI node, which is always manual.
  */
 export function inferGUITextSizeMode(): SizeMode {
   return "SIZE_MODE_MANUAL";
@@ -263,8 +262,8 @@ export function inferGUITextSizeMode(): SizeMode {
 
 /**
  * Infers the pivot point for the text GUI node.
- * @param layer - The Figma layer to infer pivot point from.
- * @returns The inferred pivot point for the text GUI node.
+ * @param layer - Layer to infer pivot point from.
+ * @returns Inferred pivot point for the text GUI node.
  */
 export function inferTextPivot(layer: TextLayer): Pivot {
   const alignVertical = layer.textAlignVertical;
@@ -291,13 +290,18 @@ export function inferTextPivot(layer: TextLayer): Pivot {
 
 /**
  * Infers the position for the GUI node or game object.
- * @param pluginData - The plugin data bound to the Figma layer.
- * @returns The inferred position for GUI node the game object.
+ * @param pluginData - Plugin data bound to the layer.
+ * @returns Inferred position for GUI node the game object.
  */
 function resolvePosition(pluginData?: WithNull<PluginGameObjectData>) {
   return pluginData?.position || config.gameObjectDefaultValues.position;
 }
 
+/**
+ * Gets a layer's Figma position, using the slice 9 placeholder if it has one.
+ * @param layer - Layer.
+ * @returns Position.
+ */
 export function inferFigmaPosition(layer: SceneNode) {
   if (isSlice9Layer(layer)) {
     const placeholder = findSlice9PlaceholderLayer(layer);
@@ -316,6 +320,11 @@ export function inferFigmaPosition(layer: SceneNode) {
   return vector4(layer.x + shiftX, layer.y + shiftY, 0, 0);
 }
 
+/**
+ * Gets a layer's Figma size, using the slice 9 placeholder if it has one.
+ * @param layer - Layer.
+ * @returns Size.
+ */
 export function inferFigmaSize(layer: SceneNode) {
   if (isSlice9Layer(layer)) {
     const placeholder = findSlice9PlaceholderLayer(layer);
@@ -331,9 +340,9 @@ export function inferFigmaSize(layer: SceneNode) {
 }
 
 /**
- * Resolves the absolute transform of the layer, using the slice9 placeholder for slice9 layers.
- * @param layer - The Figma layer to resolve absolute transform for.
- * @returns The absolute transform of the layer.
+ * Gets a layer's absolute transform, using the slice 9 placeholder if it has one.
+ * @param layer - Layer to resolve absolute transform for.
+ * @returns Absolute transform of the layer.
  */
 export function resolveLayerAbsoluteTransform(layer: BaseNode): TransformMatrix {
   const actionableLayer = ensureActionableLayer(layer);
@@ -344,9 +353,9 @@ export function resolveLayerAbsoluteTransform(layer: BaseNode): TransformMatrix 
 }
 
 /**
- * Resolves the absolute transform of the Figma parent of the layer.
- * @param layer - The Figma layer to resolve parent transform for.
- * @returns The absolute transform of the layer's parent, or the identity transform if there is no transformable parent.
+ * Gets the absolute transform of a layer's parent.
+ * @param layer - Layer to resolve parent transform for.
+ * @returns Parent transform, or identity.
  */
 export function resolveParentAbsoluteTransform(layer: BaseNode): TransformMatrix {
   const { parent } = ensureActionableLayer(layer);
@@ -358,11 +367,9 @@ export function resolveParentAbsoluteTransform(layer: BaseNode): TransformMatrix
 
 /**
  * Infers the transform of the layer relative to the reference parent transform.
- * Uses absolute transforms, so that layers nested in groups (which do not define their own coordinate space in Figma),
- * rotated or flipped containers and skipped intermediate layers are resolved correctly.
- * @param layer - The Figma layer to infer relative transform for.
- * @param parentTransform - The absolute transform of the reference parent.
- * @returns The transform of the layer relative to the parent.
+ * @param layer - Layer to infer relative transform for.
+ * @param parentTransform - Absolute transform of the reference parent.
+ * @returns Transform of the layer relative to the parent.
  */
 export function inferLayerRelativeTransform(layer: SceneNode, parentTransform: TransformMatrix): TransformMatrix {
   const layerTransform = resolveLayerAbsoluteTransform(layer);
@@ -371,9 +378,9 @@ export function inferLayerRelativeTransform(layer: SceneNode, parentTransform: T
 
 /**
  * Infers the rotation for the GUI node or game object.
- * @param layer - The Figma layer to infer rotation from.
- * @param parentTransform - The absolute transform of the export parent. Defaults to the Figma parent's transform.
- * @returns The inferred rotation for the GUI node or game object.
+ * @param layer - Layer to infer rotation from.
+ * @param parentTransform - Absolute transform of the export parent.
+ * @returns Inferred rotation for the GUI node or game object.
  */
 export function inferRotation(layer: SceneNode, parentTransform: TransformMatrix = resolveParentAbsoluteTransform(layer)): Vector4 {
   const actionableLayer = ensureActionableLayer(layer);
@@ -386,11 +393,10 @@ export function inferRotation(layer: SceneNode, parentTransform: TransformMatrix
 }
 
 /**
- * Infers the scale for the GUI node or game object. Figma layers are never scaled (their size changes instead),
- * so the scale only reflects layer flipping.
- * @param layer - The Figma layer to infer scale from.
- * @param parentTransform - The absolute transform of the export parent. Defaults to the Figma parent's transform.
- * @returns The inferred scale for the GUI node or game object.
+ * Infers the scale for the GUI node or game object.
+ * @param layer - Layer to infer scale from.
+ * @param parentTransform - Absolute transform of the export parent.
+ * @returns Inferred scale for the GUI node or game object.
  */
 export function inferScale(layer: SceneNode, parentTransform: TransformMatrix = resolveParentAbsoluteTransform(layer)) {
   const actionableLayer = ensureActionableLayer(layer);
@@ -403,9 +409,10 @@ export function inferScale(layer: SceneNode, parentTransform: TransformMatrix = 
 }
 
 /**
- * Infers the text scale for the text GUI node or label game object.
- * @param layer - The Figma layer to infer text scale from.
- * @returns The inferred text scale for the text GUI node or label game object.
+ * Infers the scale of a text node or label.
+ * @param layer - Layer to infer text scale from.
+ * @param parentTransform - Parent's absolute transform.
+ * @returns Text scale.
  */
 export function inferTextScale(layer: TextNode, parentTransform: TransformMatrix = resolveParentAbsoluteTransform(layer)) {
   const { fontSize } = layer;
@@ -422,8 +429,8 @@ export function inferTextScale(layer: TextNode, parentTransform: TransformMatrix
 
 /**
  * Infers the size of the GUI node or game object.
- * @param layer - The Figma layer to infer size from.
- * @returns The inferred size of the GUI node or game object.
+ * @param layer - Layer to infer size from.
+ * @returns Inferred size of the GUI node or game object.
  */
 export function inferSize(layer: SceneNode) {
   if (isSlice9Layer(layer)) {
@@ -440,10 +447,10 @@ export function inferSize(layer: SceneNode) {
 }
 
 /**
- * Infers the size of the text box for the text GUI node or label game object.
- * @param layer - The text layer to infer text box size from.
- * @param scale - The scale of the text layer.
- * @returns The inferred size of the text box for the text GUI node or label game object.
+ * Infers the text box size of a text node or label.
+ * @param layer - Text layer to infer text box size from.
+ * @param scale - Scale of the text layer.
+ * @returns Text box size.
  */
 export function inferTextBoxSize(layer: TextLayer, scale: Vector4) {
   const { width, height } = layer;
@@ -454,9 +461,9 @@ export function inferTextBoxSize(layer: TextLayer, scale: Vector4) {
 
 /**
  * Infers the slice9 data for the GUI node or game object.
- * @param layer - The Figma layer to infer slice9 data from.
- * @param data - The plugin data bound to the Figma layer.
- * @returns The inferred slice9 data for the GUI node or game object.
+ * @param layer - Layer to infer slice9 data from.
+ * @param data - Plugin data bound to the layer.
+ * @returns Inferred slice9 data for the GUI node or game object.
  */
 export function inferSlice9(layer: BoxLayer, data?: WithNull<PluginGUINodeData | PluginGameObjectData>) {
   const parsedSlice9 = inferPlaceholderSlice9(layer, data?.slice9);
@@ -468,9 +475,9 @@ export function inferSlice9(layer: BoxLayer, data?: WithNull<PluginGUINodeData |
 
 /**
  * Infers the layer for the GUI node.
- * @param context - The GUI context data.
- * @param pluginData - The plugin data bound to the Figma layer.
- * @returns The inferred layer for the GUI node.
+ * @param context - GUI context data.
+ * @param pluginData - Plugin data bound to the layer.
+ * @returns Inferred layer for the GUI node.
  */
 export function resolveGUILayer(context: PluginContextData, pluginData?: WithNull<PluginGUINodeData>) {
   if (!pluginData?.layer) {
@@ -482,8 +489,8 @@ export function resolveGUILayer(context: PluginContextData, pluginData?: WithNul
 
 /**
  * Infers the font for the GUI text node or label game object.
- * @param layer - The Figam layer to infer font from.
- * @returns The inferred font for the GUI text node or label game object.
+ * @param layer - Figam layer to infer font from.
+ * @returns Inferred font for the GUI text node or label game object.
  */
 export function inferFont(layer: TextNode) {
   if (hasFont(layer.fontName) && PROJECT_CONFIG.fontFamilies.length) {
@@ -499,8 +506,8 @@ export function inferFont(layer: TextNode) {
 
 /**
  * Infers the texture for the GUI box node.
- * @param layer - The Figma layer to infer texture from.
- * @returns The inferred texture for the GUI box node.
+ * @param layer - Layer to infer texture from.
+ * @returns Inferred texture for the GUI box node.
  */
 export async function inferGUIBoxTexture(layer: ExportableLayer) {
   if (isFigmaComponentInstance(layer)) {
@@ -516,10 +523,10 @@ export async function inferGUIBoxTexture(layer: ExportableLayer) {
 }
 
 /**
- * Resolves the texture property for the GUI box node.
- * @param atlas - The atlas containing the sprite layer.
- * @param layer - The sprite layer to resolve texture from.
- * @returns The resolved texture property.
+ * Builds a box node texture from an atlas and sprite.
+ * @param atlas - Atlas.
+ * @param sprite - Sprite.
+ * @returns Texture name and size.
  */
 function resolveGUIBoxTexture(atlas: ComponentSetNode, sprite: ComponentNode) {
   const textureName = resolveGUIBoxTextureNameFromAtlas(atlas, sprite);
@@ -530,6 +537,12 @@ function resolveGUIBoxTexture(atlas: ComponentSetNode, sprite: ComponentNode) {
   };
 }
 
+/**
+ * Builds a texture name from an atlas and sprite.
+ * @param atlas - Atlas.
+ * @param sprite - Sprite.
+ * @returns Texture name.
+ */
 function resolveGUIBoxTextureNameFromAtlas(atlas: ComponentSetNode, sprite: ComponentNode) {
   const spriteName = convertSpriteName(sprite);
   const atlasName = resolveAtlasName(atlas);
@@ -537,6 +550,11 @@ function resolveGUIBoxTextureNameFromAtlas(atlas: ComponentSetNode, sprite: Comp
   return textureName;
 }
 
+/**
+ * Gets a sprite's size as a texture size.
+ * @param sprite - Sprite.
+ * @returns Texture size.
+ */
 function resolveGUIBoxTextureSizeFromSprite(sprite: ComponentNode) {
   const { width, height } = sprite;
   const textureSize = vector4(width, height, 0, 0);
@@ -545,7 +563,7 @@ function resolveGUIBoxTextureSizeFromSprite(sprite: ComponentNode) {
 
 /**
  * Resolves the empty texture property for the GUI box node.
- * @returns The resolved empty texture property, which is always an empty string.
+ * @returns Empty texture property, which is always an empty string.
  */
 function resolveEmptyGUIBoxTexture() {
   return {
@@ -554,6 +572,11 @@ function resolveEmptyGUIBoxTexture() {
   };
 }
 
+/**
+ * Gets a text sprite's texture name and size.
+ * @param layer - Text layer.
+ * @returns Texture name and size.
+ */
 export async function resolveGUITextSpriteNodeImpliedSprite(layer: TextNode) {
   const textureName = resolveGUITextSpriteNodeImpliedTextureName(layer);
   const textureSize = await resolveGUITextSpriteNodeImpliedTextureSize(layer);
@@ -563,12 +586,22 @@ export async function resolveGUITextSpriteNodeImpliedSprite(layer: TextNode) {
   };
 }
 
+/**
+ * Gets a text sprite's texture name in the text atlas.
+ * @param layer - Text layer.
+ * @returns Texture name.
+ */
 function resolveGUITextSpriteNodeImpliedTextureName(layer: TextNode) {
   const spriteName = convertSpriteName(layer);
   const textureName = `${TEXT_SPRITES_ATLAS_NAME}/${spriteName}`;
   return textureName;
 }
 
+/**
+ * Gets a text sprite's texture size from its bounds or render.
+ * @param layer - Text layer.
+ * @returns Texture size.
+ */
 async function resolveGUITextSpriteNodeImpliedTextureSize(layer: TextNode) {
   if (hasAbsoluteRenderBounds(layer)) {
     return resolveGUITextSpriteNodeImpliedTextureSizeFromBounds(layer);
@@ -576,12 +609,22 @@ async function resolveGUITextSpriteNodeImpliedTextureSize(layer: TextNode) {
   return await resolveGUITextSpriteNodeImpliedTextureSizeFromExport(layer);
 }
 
+/**
+ * Gets a text sprite's texture size from its render bounds.
+ * @param layer - Text layer.
+ * @returns Texture size.
+ */
 function resolveGUITextSpriteNodeImpliedTextureSizeFromBounds(layer: TextNode & { absoluteRenderBounds: Rect }) {
   const { width, height } = layer.absoluteRenderBounds;
   const textureSize = vector4(width, height, 0, 0);
   return textureSize;
 }
 
+/**
+ * Gets a text sprite's texture size by rendering it.
+ * @param layer - Text layer.
+ * @returns Texture size.
+ */
 async function resolveGUITextSpriteNodeImpliedTextureSizeFromExport(layer: TextNode) {
   const bytes = await layer.exportAsync({ format: "PNG" });
   const image = figma.createImage(bytes);
@@ -592,8 +635,8 @@ async function resolveGUITextSpriteNodeImpliedTextureSizeFromExport(layer: TextN
 
 /**
  * Infers the color for the GUI node or game object.
- * @param layer - The Figma layer to infer color from.
- * @returns The inferred color for the GUI node or game object.
+ * @param layer - Layer to infer color from.
+ * @returns Inferred color for the GUI node or game object.
  */
 export function inferColor(layer: SceneNode) {
   if (isLayerNode(layer)) {
@@ -607,7 +650,7 @@ export function inferColor(layer: SceneNode) {
 
 /**
  * Infers the background color for the GUI.
- * @returns The inferred background color for the GUI.
+ * @returns Inferred background color for the GUI.
  */
 export function inferBackgroundColor() {
   return resolveBaseBackgroundColor();
@@ -615,8 +658,8 @@ export function inferBackgroundColor() {
 
 /**
  * Infers the outline for the GUI text node or label game object.
- * @param layer - The Figma layer to infer outline from.
- * @returns The inferred outline for the GUI text node or label game object.
+ * @param layer - Layer to infer outline from.
+ * @returns Inferred outline for the GUI text node or label game object.
  */
 export function inferTextOutline(layer: TextLayer) {
   const { strokes } = layer;
@@ -627,8 +670,8 @@ export function inferTextOutline(layer: TextLayer) {
 }
 
 /**
- * Infers the stroke weight for the GUI text node or label game object. 
- * @param layer - The Figma layer to infer stroke weight from.
+ * Infers the stroke weight for the GUI text node or label game object.
+ * @param layer - Layer to infer stroke weight from.
  */
 export function inferTextStrokeWeight(layer: TextNode) {
   if (typeof layer.fontSize === "number") {
@@ -640,8 +683,8 @@ export function inferTextStrokeWeight(layer: TextNode) {
 
 /**
  * Infers the shadow for the GUI text node or label game object.
- * @param layer - The Figma layer to infer shadow from.
- * @returns The inferred shadow for the GUI text node or label game object.
+ * @param layer - Layer to infer shadow from.
+ * @returns Inferred shadow for the GUI text node or label game object.
  */
 export function inferTextShadow(layer: TextLayer) {
   const effect = layer.effects.find(isShadowEffect);
@@ -653,7 +696,7 @@ export function inferTextShadow(layer: TextLayer) {
 
 /**
  * Infers whether the text has line breaks for the GUI text node or label game object.
- * @param layer - The Figma layer to infer line breaks from.
+ * @param layer - Layer to infer line breaks from.
  * @returns Whether the text has line breaks.
  */
 export function inferLineBreak(layer: TextLayer): boolean {
@@ -665,8 +708,8 @@ export function inferLineBreak(layer: TextLayer): boolean {
 
 /**
  * Infers the text leading (line height) for the GUI text node or label game object.
- * @param layer - The Figma layer to infer text leading from.
- * @returns The inferred text leading for the GUI text node or label game object.
+ * @param layer - Layer to infer text leading from.
+ * @returns Inferred text leading for the GUI text node or label game object.
  */
 export function inferTextLeading(layer: TextLayer): number {
   const { lineHeight, fontSize } = layer;
@@ -681,8 +724,8 @@ export function inferTextLeading(layer: TextLayer): number {
 
 /**
  * Infers the text tracking (letter spacing) for the GUI text node or label game object.
- * @param layer - The Figma layer to infer text tracking from.
- * @returns The inferred text tracking for the GUI text node or label game object.
+ * @param layer - Layer to infer text tracking from.
+ * @returns Inferred text tracking for the GUI text node or label game object.
  */
 export function inferTextTracking(layer: TextLayer): number {
   if (typeof layer.letterSpacing == "number") {
@@ -691,6 +734,11 @@ export function inferTextTracking(layer: TextLayer): number {
   return 0;
 }
 
+/**
+ * Gets a text layer's text case.
+ * @param layer - Text layer.
+ * @returns Text case; ORIGINAL if mixed.
+ */
 export function inferTextCase(layer: TextLayer): TextCase {
   if (typeof layer.textCase == "string") {
     return layer.textCase;
@@ -700,8 +748,8 @@ export function inferTextCase(layer: TextLayer): TextCase {
 
 /**
  * Infers the clipping visible property for the GUI node.
- * @param layer - The Figma layer to infer clipping visible property from.
- * @returns The inferred clipping visible property for the GUI node.
+ * @param layer - Layer to infer clipping visible property from.
+ * @returns Inferred clipping visible property for the GUI node.
  */
 export function inferClippingVisible(layer: BoxLayer) {
   return layer.clipsContent;
@@ -709,8 +757,8 @@ export function inferClippingVisible(layer: BoxLayer) {
 
 /**
  * Infers the text content for the GUI text node or label game object.
- * @param layer - The Figma layer to infer text content from.
- * @returns The inferred text content for the GUI text node or label game object.
+ * @param layer - Layer to infer text content from.
+ * @returns Inferred text content for the GUI text node or label game object.
  */
 export function inferText(layer: TextLayer) {
   const text = layer.characters.trim();
@@ -719,8 +767,10 @@ export function inferText(layer: TextLayer) {
 }
 
 /**
- * Infers properties for the game objects.
- * @param layers - The Figma layers to infer properties from.
+ * Infers game object data for layers.
+ * @param layers - Layers to infer for.
+ * @param inferChildren - Whether to include children.
+ * @param forceInfer - Whether to re-infer already inferred layers.
  */
 export async function inferGameObjects(layers: readonly SceneNode[], inferChildren = true, forceInfer = false) {
   const inferencePromises = layers.map((layer) => inferGameObject(layer, inferChildren, forceInfer));
@@ -728,10 +778,10 @@ export async function inferGameObjects(layers: readonly SceneNode[], inferChildr
 }
 
 /**
- * Infers properties for the game object.
- * @param layer - The Figma layer to infer properties from.
+ * Infers game object data for a layer.
+ * @param layer - Layer to infer properties from.
  * @param inferChildren - Whether to infer children of the layer.
- * @param forceInfer - Whether to force inference even if the layer is already inferred.
+ * @param forceInfer - Whether to re-infer an already inferred layer.
  */
 export async function inferGameObject(layer: SceneNode, inferChildren = true, forceInfer = false) {
   const shouldInfer = !isLayerInferred(layer, "defoldGameObject") || forceInfer;
@@ -754,9 +804,8 @@ export async function inferGameObject(layer: SceneNode, inferChildren = true, fo
 }
 
 /**
- * Infers properties for the base game object and bounds the inferred data to the Figma layer.
- * @param layer - The Figma layer to infer properties from.
- * @param forceInfer - Whether to force inference even if the layer is already inferred.
+ * Infers empty game object data and stores it on the layer.
+ * @param layer - Layer to infer properties from.
  */
 function inferEmptyComponent(layer: BoxLayer) {
   const pluginData = getPluginData(layer, "defoldGameObject");
@@ -776,9 +825,9 @@ function inferEmptyComponent(layer: BoxLayer) {
 
 /**
  * Infers properties for the base game object.
- * @param layer - The Figma layer to infer properties from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The inferred base game object data.
+ * @param layer - Layer to infer properties from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns Inferred base game object data.
  */
 function inferEmptyComponentData(layer: BoxLayer, pluginData?: WithNull<PluginGameObjectData>) {
   const id = resolveId(layer, pluginData);
@@ -792,8 +841,8 @@ function inferEmptyComponentData(layer: BoxLayer, pluginData?: WithNull<PluginGa
 }
 
 /**
- * Infers properties for the sprite game object and bounds the inferred data to the Figma layer.
- * @param layer - The Figma layer to infer properties from.
+ * Infers properties for the sprite game object and bounds the inferred data to the layer.
+ * @param layer - Layer to infer properties from.
  */
 async function inferSpriteComponent(layer: BoxLayer) {
   const pluginData = getPluginData(layer, "defoldGameObject");
@@ -813,9 +862,9 @@ async function inferSpriteComponent(layer: BoxLayer) {
 
 /**
  * Infers properties for the sprite game object.
- * @param layer - The Figma layer to infer properties from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The inferred sprite game object data.
+ * @param layer - Layer to infer properties from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns Inferred sprite game object data.
  */
 async function inferSpriteComponentData(layer: BoxLayer, pluginData?: WithNull<PluginGameObjectData>) {
   const id = resolveId(layer, pluginData);
@@ -829,8 +878,8 @@ async function inferSpriteComponentData(layer: BoxLayer, pluginData?: WithNull<P
 }
 
 /**
- * Infers properties for the label game object and bounds the inferred data to the Figma layer.
- * @param layer - The Figma layer to infer properties from.
+ * Infers properties for the label game object and bounds the inferred data to the layer.
+ * @param layer - Layer to infer properties from.
  */
 export function inferLabelComponent(layer: TextNode) {
   const pluginData = getPluginData(layer, "defoldGameObject");
@@ -851,9 +900,9 @@ export function inferLabelComponent(layer: TextNode) {
 
 /**
  * Infers properties for the label game object.
- * @param layer - The Figma layer to infer properties from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The inferred label game object data.
+ * @param layer - Layer to infer properties from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns Inferred label game object data.
  */
 function inferLabelComponentData(layer: TextNode, pluginData?: WithNull<PluginGameObjectData>) {
   const id = resolveId(layer, pluginData);
@@ -867,9 +916,9 @@ function inferLabelComponentData(layer: TextNode, pluginData?: WithNull<PluginGa
 }
 
 /**
- * Infers the game object type based on the Figma layer type.
- * @param layer - The Figma layer to infer game object type from.
- * @returns The inferred game object type.
+ * Infers the game object type based on the layer type.
+ * @param layer - Layer to infer game object type from.
+ * @returns Inferred game object type.
  */
 export async function inferGameObjectType(layer: SceneNode) {
   if (isFigmaText(layer)) {
@@ -883,8 +932,8 @@ export async function inferGameObjectType(layer: SceneNode) {
 
 /**
  * Infers the game collection parent transformations.
- * @param layer - The Figma layer to infer parent transformations from.
- * @returns The inferred game collection parent transformations.
+ * @param layer - Layer to infer parent transformations from.
+ * @returns Inferred game collection parent transformations.
  */
 export function inferGameCollectionParentTransformations(layer: ExportableLayer): Pick<ExportParentData, "parentSize" | "parentTransform"> {
   if (hasParent(layer)) {
@@ -905,9 +954,9 @@ export function inferGameCollectionParentTransformations(layer: ExportableLayer)
 
 /**
  * Infers the game object position.
- * @param layer - The Figma layer to infer position from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The inferred game object position.
+ * @param layer - Layer to infer position from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns Inferred game object position.
  */
 export function resolveGameObjectPosition(layer: Exclude<ExportableLayer, TextLayer>, pluginData?: WithNull<PluginGameObjectData>): Vector4 {
   const backupPosition = pluginData?.position || config.gameObjectDefaultValues.position;
@@ -928,9 +977,9 @@ export function resolveGameObjectPosition(layer: Exclude<ExportableLayer, TextLa
 
 /**
  * Infers the label game object position.
- * @param layer - The Figma layer to infer position from.
- * @param pluginData - The plugin data already bound to the Figma layer.
- * @returns The inferred the label game object position.
+ * @param layer - Layer to infer position from.
+ * @param pluginData - Plugin data already bound to the layer.
+ * @returns Inferred the label game object position.
  */
 export function resolveLabelComponentPosition(layer: TextLayer, pluginData?: WithNull<PluginGameObjectData>): Vector4 {
   const backupPosition = pluginData?.position || config.gameObjectDefaultValues.position;
@@ -951,8 +1000,8 @@ export function resolveLabelComponentPosition(layer: TextLayer, pluginData?: Wit
 
 /**
  * Infers the sprite for the sprite game object.
- * @param layer - The Figma layer to infer sprite from.
- * @returns The inferred sprite for the sprite game object.
+ * @param layer - Layer to infer sprite from.
+ * @returns Inferred sprite for the sprite game object.
  */
 export async function inferSpriteComponentSprite(layer: ExportableLayer) {
   if (isFigmaComponentInstance(layer)) {
@@ -971,10 +1020,10 @@ export async function inferSpriteComponentSprite(layer: ExportableLayer) {
 }
 
 /**
- * Resolves the sprite for the sprite game object.
- * @param atlas - The atlas containing the sprite component.
- * @param sprite - The sprite component the layer is an instance of.
- * @returns The resolved sprite for the sprite game object (the animation uses the sprite alias when set).
+ * Gets a sprite game object's sprite, using its alias if set.
+ * @param atlas - Atlas containing the sprite component.
+ * @param sprite - Sprite component the layer is an instance of.
+ * @returns Sprite.
  */
 function resolveGameObjectSprite(atlas: ComponentSetNode, sprite: ComponentNode) {
   const atlasName = resolveAtlasName(atlas);
@@ -987,8 +1036,8 @@ function resolveGameObjectSprite(atlas: ComponentSetNode, sprite: ComponentNode)
 
 /**
  * Resolves the implied sprite for the sprite game object.
- * @param layer - The slice layer to resolve implied sprite from.
- * @returns The resolved implied sprite for the sprite game object.
+ * @param layer - Slice layer to resolve implied sprite from.
+ * @returns Implied sprite for the sprite game object.
  */
 function resolveGameObjectImpliedSprite(layer: SliceLayer) {
   const { parent } = layer;
@@ -1001,7 +1050,7 @@ function resolveGameObjectImpliedSprite(layer: SliceLayer) {
 
 /**
  * Resolves the empty sprite for the sprite game object.
- * @returns The resolved empty sprite for the sprite game object.
+ * @returns Empty sprite for the sprite game object.
  */
 function resolveGameObjectEmptySprite() {
   return {

@@ -1,30 +1,35 @@
 /**
- * Pure image helpers for trimming a layer to the smallest image still usable with Slice 9:
- * the corners and edges are kept, and the stretchable middle row and column are cut down to a few pixels.
- * Images are plain RGBA pixel arrays, so everything here runs without a canvas.
+ * Pure image helpers that trim a layer to its smallest usable slice 9 image.
  * @packageDocumentation
  */
 
+/**
+ * Channels per RGBA pixel.
+ */
 const CHANNEL_COUNT = 4;
+
+/**
+ * Smallest kept middle size.
+ */
 const MINIMUM_MIDDLE_SIZE = 1;
 
 /**
  * Reads the RGBA channels of one pixel.
- * @param image - The image.
- * @param x - The column.
- * @param y - The row.
- * @returns The offset of the pixel's first channel.
+ * @param image - Image.
+ * @param x - Column.
+ * @param y - Row.
+ * @returns Offset of the pixel's first channel.
  */
 function resolvePixelOffset(image: PixelImage, x: number, y: number): number {
   return (y * image.width + x) * CHANNEL_COUNT;
 }
 
 /**
- * Determines whether two pixels are identical in every channel.
- * @param image - The image.
- * @param firstOffset - The offset of the first pixel.
- * @param secondOffset - The offset of the second pixel.
- * @returns True if the pixels are identical, otherwise false.
+ * Checks whether two pixels are identical in every channel.
+ * @param image - Image.
+ * @param firstOffset - Offset of the first pixel.
+ * @param secondOffset - Offset of the second pixel.
+ * @returns Whether the pixels are identical.
  */
 function arePixelsEqual(image: PixelImage, firstOffset: number, secondOffset: number): boolean {
   let equal = true;
@@ -37,10 +42,10 @@ function arePixelsEqual(image: PixelImage, firstOffset: number, secondOffset: nu
 }
 
 /**
- * Determines whether a column repeats in the next one, pixel for pixel.
- * @param image - The image.
- * @param x - The first column; it is compared with the next one.
- * @returns True if the columns are identical, otherwise false.
+ * Checks whether a column repeats in the next one, pixel for pixel.
+ * @param image - Image.
+ * @param x - First column; it is compared with the next one.
+ * @returns Whether the columns are identical.
  */
 function isColumnRepeatedNext(image: PixelImage, x: number): boolean {
   let repeated = true;
@@ -55,10 +60,10 @@ function isColumnRepeatedNext(image: PixelImage, x: number): boolean {
 }
 
 /**
- * Determines whether a row repeats in the next one, pixel for pixel.
- * @param image - The image.
- * @param y - The first row; it is compared with the next one.
- * @returns True if the rows are identical, otherwise false.
+ * Checks whether a row repeats in the next one, pixel for pixel.
+ * @param image - Image.
+ * @param y - First row; it is compared with the next one.
+ * @returns Whether the rows are identical.
  */
 function isRowRepeatedNext(image: PixelImage, y: number): boolean {
   let repeated = true;
@@ -73,10 +78,10 @@ function isRowRepeatedNext(image: PixelImage, y: number): boolean {
 }
 
 /**
- * Collects every run of lines (columns or rows) that repeat exactly: each line in a run is identical to the next one.
- * @param lineCount - The number of lines.
- * @param isRepeatedNext - Tells whether a line is identical to the next one.
- * @returns The runs, each from its first to its last line, in order.
+ * Collects runs of lines that repeat exactly.
+ * @param lineCount - Number of lines.
+ * @param isRepeatedNext - Tells whether a line equals the next.
+ * @returns Runs, each from its first to its last line, in order.
  */
 export function collectUniformRuns(lineCount: number, isRepeatedNext: (index: number) => boolean): UniformLineRun[] {
   const runs: UniformLineRun[] = [];
@@ -96,10 +101,10 @@ export function collectUniformRuns(lineCount: number, isRepeatedNext: (index: nu
 }
 
 /**
- * Determines whether the run lies inside the image: it touches neither the first nor the last line.
- * @param run - The run.
- * @param lineCount - The number of lines.
- * @returns True if the run is inside the image, otherwise false.
+ * Checks whether a run touches neither image edge.
+ * @param run - Run.
+ * @param lineCount - Number of lines.
+ * @returns Whether the run is inside the image.
  */
 function isInteriorRun(run: UniformLineRun, lineCount: number): boolean {
   return run.start > 0 && run.end < lineCount - 1;
@@ -107,9 +112,9 @@ function isInteriorRun(run: UniformLineRun, lineCount: number): boolean {
 
 /**
  * Picks the longer of two runs, keeping the earlier one on a tie.
- * @param best - The longest run so far.
- * @param run - The run to compare.
- * @returns The longer run.
+ * @param best - Longest run so far.
+ * @param run - Run to compare.
+ * @returns Longer run.
  */
 function pickLongerRun(best: WithNull<UniformLineRun>, run: UniformLineRun): UniformLineRun {
   const isLonger = !best || run.end - run.start > best.end - best.start;
@@ -117,10 +122,10 @@ function pickLongerRun(best: WithNull<UniformLineRun>, run: UniformLineRun): Uni
 }
 
 /**
- * Finds the longest run of exactly repeating lines that does not touch the image edge: a run reaching the edge is no Slice 9 middle.
- * @param lineCount - The number of lines.
- * @param isRepeatedNext - Tells whether a line is identical to the next one.
- * @returns The first and last line of the longest interior run, or null when there is none.
+ * Finds the longest run of repeating lines away from the edges.
+ * @param lineCount - Number of lines.
+ * @param isRepeatedNext - Tells whether a line equals the next.
+ * @returns Run, or null.
  */
 export function findLongestInteriorRun(lineCount: number, isRepeatedNext: (index: number) => boolean): WithNull<UniformLineRun> {
   const runs = collectUniformRuns(lineCount, isRepeatedNext);
@@ -129,11 +134,11 @@ export function findLongestInteriorRun(lineCount: number, isRepeatedNext: (index
 }
 
 /**
- * Resolves the borders along one axis from its run: everything outside the run, or, without a run, a split in the middle so that nothing is cut.
- * @param run - The longest interior run, or null.
- * @param lineCount - The number of lines (pixels) along the axis.
- * @param scale - The scale the image was rendered at.
- * @returns The start and end border in layer units.
+ * Gets the borders along an axis from its run, or splits the axis in the middle.
+ * @param run - Longest interior run, or null.
+ * @param lineCount - Number of lines (pixels) along the axis.
+ * @param scale - Scale the image was rendered at.
+ * @returns Start and end border in layer units.
  */
 function resolveAxisBorders(run: WithNull<UniformLineRun>, lineCount: number, scale: number): { start: number, end: number } {
   const length = Math.ceil(lineCount / scale);
@@ -144,11 +149,10 @@ function resolveAxisBorders(run: WithNull<UniformLineRun>, lineCount: number, sc
 }
 
 /**
- * Detects the Slice 9 borders: everything outside the longest run of exactly repeating columns and rows that lies inside the image.
- * An axis without such a run gets borders that leave nothing to cut.
- * @param image - The rendered image.
- * @param scale - The scale the image was rendered at; the borders are returned in layer units.
- * @returns The borders (x: left, y: top, z: right, w: bottom) in layer units.
+ * Detects slice 9 borders around the longest repeating interior rows and columns.
+ * @param image - Rendered image.
+ * @param scale - Render scale; borders are returned in layer units.
+ * @returns Borders (x: left, y: top, z: right, w: bottom) in layer units.
  */
 export function detectSlice9Borders(image: PixelImage, scale: number): Vector4 {
   const columnRun = findLongestInteriorRun(image.width, x => isColumnRepeatedNext(image, x));
@@ -159,11 +163,11 @@ export function detectSlice9Borders(image: PixelImage, scale: number): Vector4 {
 }
 
 /**
- * Fits the borders and the middle size into the layer: whole units, not negative, and leaving room for the middle.
- * @param borders - The requested borders in layer units.
- * @param size - The layer size (x: width, y: height) in layer units.
- * @param middleSize - The requested middle size in layer units.
- * @returns The fitted borders and middle size.
+ * Fits borders and the middle size into the layer in whole units.
+ * @param borders - Requested borders in layer units.
+ * @param size - Layer size (x: width, y: height) in layer units.
+ * @param middleSize - Requested middle size in layer units.
+ * @returns Fitted borders and middle size.
  */
 export function fitSlice9Trim(borders: Vector4, size: Vector4, middleSize: number): { borders: Vector4, middleSize: number } {
   const middle = Math.max(MINIMUM_MIDDLE_SIZE, Math.round(middleSize));
@@ -179,13 +183,13 @@ export function fitSlice9Trim(borders: Vector4, size: Vector4, middleSize: numbe
 }
 
 /**
- * Resolves the kept middle along one axis: the fitted middle when the axis is cut, otherwise everything between the borders.
- * @param length - The layer length along the axis, in layer units.
- * @param startBorder - The start border in layer units.
- * @param endBorder - The end border in layer units.
- * @param middleSize - The fitted middle size in layer units.
+ * Gets the kept middle along an axis.
+ * @param length - Layer length along the axis, in layer units.
+ * @param startBorder - Start border in layer units.
+ * @param endBorder - End border in layer units.
+ * @param middleSize - Fitted middle size in layer units.
  * @param isCut - Whether the axis is cut.
- * @returns The kept middle in layer units.
+ * @returns Kept middle in layer units.
  */
 function resolveAxisMiddle(length: number, startBorder: number, endBorder: number, middleSize: number, isCut: boolean): number {
   const fullMiddle = Math.max(middleSize, length - startBorder - endBorder);
@@ -193,12 +197,12 @@ function resolveAxisMiddle(length: number, startBorder: number, endBorder: numbe
 }
 
 /**
- * Resolves the kept middle along both axes, leaving an axis whole when it is not cut.
- * @param borders - The fitted borders in layer units.
- * @param size - The layer size (x: width, y: height) in layer units.
- * @param middleSize - The fitted middle size in layer units.
- * @param cutAxes - Which axes are cut: horizontally removes middle columns, vertically removes middle rows.
- * @returns The kept middle (x: width of the middle columns, y: height of the middle rows) in layer units.
+ * Gets the kept middle along both axes.
+ * @param borders - Fitted borders in layer units.
+ * @param size - Layer size.
+ * @param middleSize - Fitted middle size in layer units.
+ * @param cutAxes - Axes to cut.
+ * @returns Middle width and height in layer units.
  */
 export function resolveSlice9Middle(borders: Vector4, size: Vector4, middleSize: number, cutAxes: Slice9CutAxes): Vector4 {
   const width = resolveAxisMiddle(size.x, borders.x, borders.z, middleSize, cutAxes.horizontal);
@@ -208,9 +212,9 @@ export function resolveSlice9Middle(borders: Vector4, size: Vector4, middleSize:
 
 /**
  * Resolves the size of the trimmed image.
- * @param borders - The borders in layer units.
- * @param middle - The kept middle (x: width, y: height) in layer units.
- * @returns The trimmed size (x: width, y: height) in layer units.
+ * @param borders - Borders in layer units.
+ * @param middle - Kept middle (x: width, y: height) in layer units.
+ * @returns Trimmed size (x: width, y: height) in layer units.
  */
 export function resolveTrimmedSize(borders: Vector4, middle: Vector4): Vector4 {
   const width = borders.x + middle.x + borders.z;
@@ -219,12 +223,12 @@ export function resolveTrimmedSize(borders: Vector4, middle: Vector4): Vector4 {
 }
 
 /**
- * Resolves the lines cut out along one axis: everything between the end of the kept middle and the end border.
- * @param length - The layer length along the axis, in layer units.
- * @param startBorder - The start border in layer units.
- * @param endBorder - The end border in layer units.
- * @param middleSize - The kept middle in layer units.
- * @returns The cut range in layer units, or null when nothing is cut along the axis.
+ * Gets the lines cut out along an axis.
+ * @param length - Layer length along the axis, in layer units.
+ * @param startBorder - Start border in layer units.
+ * @param endBorder - End border in layer units.
+ * @param middleSize - Kept middle in layer units.
+ * @returns Cut range in layer units, or null when nothing is cut along the axis.
  */
 function resolveCutRange(length: number, startBorder: number, endBorder: number, middleSize: number): WithNull<Slice9CutRange> {
   const start = startBorder + middleSize;
@@ -233,11 +237,11 @@ function resolveCutRange(length: number, startBorder: number, endBorder: number,
 }
 
 /**
- * Resolves the zones of the layer that trimming cuts out: a band of middle columns and a band of middle rows.
- * @param borders - The fitted borders in layer units.
- * @param size - The layer size (x: width, y: height) in layer units.
- * @param middle - The kept middle (x: width, y: height) in layer units.
- * @returns The cut columns and rows in layer units.
+ * Gets the columns and rows a trim cuts out.
+ * @param borders - Fitted borders in layer units.
+ * @param size - Layer size (x: width, y: height) in layer units.
+ * @param middle - Kept middle (x: width, y: height) in layer units.
+ * @returns Cut columns and rows in layer units.
  */
 export function resolveSlice9CutZones(borders: Vector4, size: Vector4, middle: Vector4): Slice9CutZones {
   const columns = resolveCutRange(size.x, borders.x, borders.z, middle.x);
@@ -246,12 +250,12 @@ export function resolveSlice9CutZones(borders: Vector4, size: Vector4, middle: V
 }
 
 /**
- * Maps each line of the trimmed image to the source line it is copied from: the start border, then the first lines of the middle, then the end border.
- * @param sourceLength - The number of source lines.
- * @param startBorder - The start border in pixels.
- * @param endBorder - The end border in pixels.
- * @param middleSize - The kept middle in pixels.
- * @returns The source line of each trimmed line.
+ * Maps each trimmed line to its source line.
+ * @param sourceLength - Number of source lines.
+ * @param startBorder - Start border in pixels.
+ * @param endBorder - End border in pixels.
+ * @param middleSize - Kept middle in pixels.
+ * @returns Source line of each trimmed line.
  */
 export function mapTrimmedLines(sourceLength: number, startBorder: number, endBorder: number, middleSize: number): number[] {
   const startLines = Array.from({ length: startBorder }, (_value, index) => index);
@@ -262,11 +266,11 @@ export function mapTrimmedLines(sourceLength: number, startBorder: number, endBo
 
 /**
  * Cuts the image down to its borders plus a small middle.
- * @param image - The rendered image.
- * @param borders - The borders in layer units.
- * @param middle - The kept middle (x: width, y: height) in layer units.
- * @param scale - The scale the image was rendered at.
- * @returns The trimmed image, at the same scale.
+ * @param image - Rendered image.
+ * @param borders - Borders in layer units.
+ * @param middle - Kept middle (x: width, y: height) in layer units.
+ * @param scale - Scale the image was rendered at.
+ * @returns Trimmed image, at the same scale.
  */
 export function trimSlice9Image(image: PixelImage, borders: Vector4, middle: Vector4, scale: number): PixelImage {
   const left = Math.round(borders.x * scale);

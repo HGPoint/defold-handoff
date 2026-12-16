@@ -1,5 +1,5 @@
 /**
- * Converts between PNG bytes and RGBA pixel images in the plugin UI, where a canvas is available.
+ * Converts between PNG bytes and RGBA pixels in the UI, using a canvas.
  * @packageDocumentation
  */
 
@@ -27,8 +27,8 @@ export async function decodePNG(bytes: Uint8Array): Promise<PixelImage> {
 
 /**
  * Draws the pixel image on a new canvas.
- * @param image - The pixel image.
- * @returns The canvas.
+ * @param image - Pixel image.
+ * @returns Canvas.
  */
 function drawPixelImage(image: PixelImage): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
@@ -44,8 +44,8 @@ function drawPixelImage(image: PixelImage): HTMLCanvasElement {
 
 /**
  * Encodes the pixel image as PNG bytes.
- * @param image - The pixel image.
- * @returns The PNG bytes.
+ * @param image - Pixel image.
+ * @returns PNG bytes.
  */
 export async function encodePNG(image: PixelImage): Promise<Uint8Array> {
   const canvas = drawPixelImage(image);
@@ -56,8 +56,8 @@ export async function encodePNG(image: PixelImage): Promise<Uint8Array> {
 
 /**
  * Creates a data URL showing the pixel image, for previews.
- * @param image - The pixel image.
- * @returns The data URL.
+ * @param image - Pixel image.
+ * @returns Data URL.
  */
 export function createPixelImageURL(image: PixelImage): string {
   const canvas = drawPixelImage(image);

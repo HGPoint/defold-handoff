@@ -1,3 +1,14 @@
+<!--
+  @component
+  Number property with a main component override.
+  - `label` - Property label.
+  - `tip` - Tooltip key.
+  - `value` - Number.
+  - `originalValue` - Main component value, if any.
+  - `disabled` - Whether the property is disabled.
+  - `min` - Minimum value.
+-->
+
 <script lang="ts">
   import NumberInput from "components/NumberInput";
   import Override from "components/Override";

@@ -1,5 +1,5 @@
 /**
- * Handles file archiving using JSZip
+ * Zips exported bundles with JSZip.
  * @packageDocumentation
  */
 
@@ -9,9 +9,10 @@ import { createBlob } from "utilities/blob";
 import { ensureRelativePath, generateAtlasFileName, generateGameCollectionFileName, generateGameCollectionPath, generateGUIFileName, generateGUIPath, generateSpineFileName, generateSpriteFileName, generateTemplatePath, resolveSpriteExtension, toResourcePath } from "utilities/path";
 
 /**
- * Archives the bundled into a zip archive.
- * @param bundle - The bundle data to be archived.
- * @returns The blob containing the zip archive.
+ * Zips a bundle with its GUI, game collections and atlases.
+ * @param bundle - Bundle to zip.
+ * @param projectConfig - Project configuration.
+ * @returns Zip archive.
  */
 export function archiveBundle({ gui, gameObjects, atlases }: BundleData, projectConfig: Partial<ProjectData>) {
   const zip = new JSZip();
@@ -33,9 +34,9 @@ export function archiveBundle({ gui, gameObjects, atlases }: BundleData, project
 }
 
 /**
- * Archives the sprite into the images folder.
- * @param spriteData - The sprite to be archived.
- * @param imagesFolder - The folder in archive.
+ * Adds a sprite image to the images folder.
+ * @param spriteData - Sprite to add.
+ * @param imagesFolder - Images folder.
  */
 function archiveAtlasImage({ name, format, directory, data }: SerializedSpriteData, imagesFolder: JSZip) {
   if (data) {
@@ -48,18 +49,18 @@ function archiveAtlasImage({ name, format, directory, data }: SerializedSpriteDa
 }
 
 /**
- * Archives game objects into the assets folder.
- * @param gameObjects - The game objects to be archived.
- * @param assetsFolder - The folder in archive.
+ * Adds game collection files to the assets folder.
+ * @param gameObjects - Game collections to add.
+ * @param assetsFolder - Assets folder.
  */
 function archiveGameObjects(gameObjects: SerializedGameCollectionData[], assetsFolder: JSZip) {
   gameObjects.forEach((gameObject) => archiveGameObject(gameObject, assetsFolder));
 }
 
 /**
- * Archives a game object into assets folder.
- * @param gameObjectData - The game object to be archived.
- * @param assetsFolder - The folder in archive.
+ * Adds a game collection file to the assets folder.
+ * @param gameObjectData - Game collection to add.
+ * @param assetsFolder - Assets folder.
  */
 function archiveGameObject({ name, data, filePath }: SerializedGameCollectionData, assetsFolder: JSZip) {
   name = ensureUniqueGameObjectName(name, assetsFolder);
@@ -69,18 +70,18 @@ function archiveGameObject({ name, data, filePath }: SerializedGameCollectionDat
 }
 
 /**
- * Archives GUI into the assets folder.
- * @param guiNodes - The GUI to be archived.
- * @param assetsFolder - The folder in archive.
+ * Adds GUI files to the assets folder.
+ * @param guiNodes - GUI files to add.
+ * @param assetsFolder - Assets folder.
  */
 function archiveGUI(guiNodes: SerializedGUIData[], assetsFolder: JSZip) {
   guiNodes.forEach((guiNode) => archiveGUINode(guiNode, assetsFolder));
 }
 
 /**
- * Archives a GUI node into the provided assets folder within the zip archive.
- * @param guiNodeData - The serialized GUI node to be archived.
- * @param assetsFolder - The folder in archive.
+ * Adds a GUI file to the assets folder, under its template path if it is a template.
+ * @param guiNodeData - GUI file to add.
+ * @param assetsFolder - Assets folder.
  */
 function archiveGUINode({ name, data, template, templateName, templatePath, filePath }: SerializedGUIData, assetsFolder: JSZip) {
   name = ensureUniqueGUIName(name, assetsFolder);
@@ -92,10 +93,10 @@ function archiveGUINode({ name, data, template, templateName, templatePath, file
 }
 
 /**
- * Archives atlases into the assets folder.
- * @param atlases - The atlases to be archived.
- * @param assetsFolder - The folder in archive.
- * @param paths - The project paths.
+ * Adds atlas files and their images to the assets folder.
+ * @param atlases - Atlases to add.
+ * @param assetsFolder - Assets folder.
+ * @param paths - Project paths.
  */
 function archiveAtlases(atlases: SerializedAtlasData[], assetsFolder: JSZip, paths: ProjectPathData) {
   const imagesFolder = assetsFolder.folder(paths.imageAssetsPath) || assetsFolder;
@@ -104,10 +105,10 @@ function archiveAtlases(atlases: SerializedAtlasData[], assetsFolder: JSZip, pat
 }
 
 /**
- * Archives the atlas into the atlases folder.
- * @param atlasData - The atlas to be archived.
- * @param atlasesFolder - The folder in archive for atlases.
- * @param imagesFolder - The folder in archive for images.
+ * Adds an atlas file and its images.
+ * @param atlasData - Atlas to add.
+ * @param atlasesFolder - Atlases folder.
+ * @param imagesFolder - Images folder.
  */
 function archiveAtlas({ data, name, images }: SerializedAtlasData, atlasesFolder: JSZip, imagesFolder: JSZip) {
   const atlasFileName = generateAtlasFileName(name);
@@ -116,9 +117,9 @@ function archiveAtlas({ data, name, images }: SerializedAtlasData, atlasesFolder
 }
 
 /**
- * Archives sprites into a zip archive.
- * @param bundle - The bundle data containing sprites to be archived.
- * @returns The blob containing the zip archive.
+ * Zips sprite images, one folder per atlas.
+ * @param bundle - Bundle with atlases.
+ * @returns Zip archive.
  */
 export function archiveSprites({ atlases }: BundleData) {
   const zip = new JSZip();
@@ -129,9 +130,9 @@ export function archiveSprites({ atlases }: BundleData) {
 }
 
 /**
- * Archives the sprite into the atlas folder.
- * @param atlas - The atlas data containing the sprites to be archived.
- * @param zip - The zip archive.
+ * Adds an atlas's sprite images to its own folder.
+ * @param atlas - Atlas to add.
+ * @param zip - Zip archive.
  */
 function archiveSpriteAtlas(atlas: SerializedAtlasData, zip: JSZip) {
   const folder = zip.folder(atlas.name) || zip;
@@ -139,9 +140,9 @@ function archiveSpriteAtlas(atlas: SerializedAtlasData, zip: JSZip) {
 }
 
 /**
- * Archives the sprite into the atlas folder.
- * @param spriteData - The sprite to be archived.
- * @param folder - The folder in archive.
+ * Adds a sprite image to a folder.
+ * @param spriteData - Sprite to add.
+ * @param folder - Target folder.
  */
 function archiveSpriteImage({ name, format, data }: SerializedSpriteData, folder: JSZip) {
   if (data) {
@@ -152,6 +153,11 @@ function archiveSpriteImage({ name, format, data }: SerializedSpriteData, folder
   }
 }
 
+/**
+ * Zips Spine files with their images.
+ * @param bundle - Bundle with spines and atlases.
+ * @returns Zip archive.
+ */
 export function archiveSpineBundle({ spines, atlases }: BundleData) {
   const zip = new JSZip();
   if (spines) {
@@ -166,29 +172,60 @@ export function archiveSpineBundle({ spines, atlases }: BundleData) {
   return zip.generateAsync({ type: "blob" });
 }
 
+/**
+ * Adds an atlas's images to a folder.
+ * @param atlas - Atlas with images.
+ * @param folder - Target folder.
+ */
 function archiveSpineImages(atlas: SerializedAtlasData, folder: JSZip) {
   atlas.images.forEach((image) => { archiveSpriteImage(image, folder); });
 }
 
+/**
+ * Adds Spine files to a folder.
+ * @param spines - Spine files.
+ * @param assetsFolder - Target folder.
+ */
 function archiveSpines(spines: SerializedSpineData[], assetsFolder: JSZip) {
   spines.forEach((spine) => { archiveSpine(spine, assetsFolder); });
 }
 
+/**
+ * Adds a Spine file to a folder.
+ * @param spine - Spine file.
+ * @param assetsFolder - Target folder.
+ */
 function archiveSpine(spine: SerializedSpineData, assetsFolder: JSZip) {
   const spineFileName = generateSpineFileName(spine.name);
   assetsFolder.file(spineFileName, spine.data);
 }
 
+/**
+ * Zips PSD files.
+ * @param files - PSD files.
+ * @returns Zip archive.
+ */
 export async function archivePSD(files: { fileName: string, buffer: ArrayBuffer }[]) {
   const zip = new JSZip();
   files.forEach((file) => { archivePSDFile(file, zip); });
   return zip.generateAsync({ type: "blob" });
 }
 
+/**
+ * Adds a PSD file to the archive.
+ * @param file - PSD file.
+ * @param zip - Zip archive.
+ */
 function archivePSDFile({ fileName, buffer }: { fileName: string, buffer: ArrayBuffer }, zip: JSZip) {
   zip.file(fileName, buffer);
 }
 
+/**
+ * Makes a GUI file name unique within a folder.
+ * @param name - Base name.
+ * @param folder - Target folder.
+ * @returns Unique file name.
+ */
 function ensureUniqueGUIName(name: string, folder: JSZip): string {
   let fileName = generateGUIFileName(name);
   let index = 1;
@@ -200,6 +237,12 @@ function ensureUniqueGUIName(name: string, folder: JSZip): string {
   return name;
 }
 
+/**
+ * Makes a game collection file name unique within a folder.
+ * @param name - Base name.
+ * @param folder - Target folder.
+ * @returns Unique file name.
+ */
 function ensureUniqueGameObjectName(name: string, folder: JSZip): string {
   let fileName = generateGameCollectionFileName(name);
   let index = 1;

@@ -1,3 +1,11 @@
+/**
+ * Plugin configuration types.
+ * @packageDocumentation
+ */
+
+/**
+ * Default GUI node values omitted from exports.
+ */
 type GUINodeDefoldDefaultValues = Required<Pick<GUINodeDefoldData,
   "scale" |
   "enabled" |
@@ -21,6 +29,9 @@ type GUINodeDefoldDefaultValues = Required<Pick<GUINodeDefoldData,
   "template_node_child"
 >>
 
+/**
+ * Default game object values omitted from exports.
+ */
 type GameObjectDefoldDefaultValues = Required<Pick<GameObjectDefoldBaseData,
   "position" |
   "slice9" |

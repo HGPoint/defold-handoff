@@ -1,5 +1,5 @@
 /**
- * Handles editing of game objects in Figma.
+ * Update pipeline stages for game object layers.
  * @packageDocumentation
  */
 
@@ -10,8 +10,8 @@ import { ensureOriginalLayer, tryRefreshSlice9Placeholder } from "utilities/slic
 
 /**
  * Ensures that the layer is a game object layer.
- * @param layer - The layer to ensure is a game object layer.
- * @returns The game object layer, or null if the layer is not a game object layer.
+ * @param layer - Layer to ensure is a game object layer.
+ * @returns Game object layer, or null if the layer is not a game object layer.
  */
 export function ensureGameObjectLayer(layer: DataLayer) {
   const originalLayer = ensureOriginalLayer(layer);
@@ -22,9 +22,9 @@ export function ensureGameObjectLayer(layer: DataLayer) {
 }
 
 /**
- * Extracts the game object data before updating it.
- * @param layer - The Figma layer to extract the game object data from.
- * @returns The original game object data, or null if the layer is not a game object layer.
+ * Reads the current game object data.
+ * @param layer - Layer to extract the game object data from.
+ * @returns Game object data, or null.
  */
 export async function extractGameObjectOriginalData(layer: DataLayer) {
   if (isLayerNode(layer)) {
@@ -35,9 +35,11 @@ export async function extractGameObjectOriginalData(layer: DataLayer) {
 }
 
 /**
- * Preprocesses the game object data before updating it.
- * @param layer - The Figma layer to preprocess the game object data for.
- * @returns The preprocessed game object data.
+ * Completes and sanitizes a game object update.
+ * @param layer - Game object layer.
+ * @param update - Edited data.
+ * @param originalData - Current data.
+ * @returns Prepared data.
  */
 export async function preprocessGameObjectData(layer: DataLayer, update: PluginGameObjectData, originalData: WithNull<PluginGameObjectData>) {
   const completeData = completeGameObjectData(layer, update, originalData);
@@ -47,10 +49,10 @@ export async function preprocessGameObjectData(layer: DataLayer, update: PluginG
 
 /**
  * Completes the game object data with the original data.
- * @param layer - The Figma layer to complete the game object data for.
- * @param update - The updated game object data.
- * @param originalData - The original game object data.
- * @returns The complete game object data.
+ * @param layer - Layer to complete the game object data for.
+ * @param update - Updated game object data.
+ * @param originalData - Original game object data.
+ * @returns Complete game object data.
  */
 function completeGameObjectData(layer: DataLayer, update: PluginGameObjectData, originalData: WithNull<PluginGameObjectData>) {
   const completeData: PluginGameObjectData = { ...originalData, ...update };
@@ -59,7 +61,7 @@ function completeGameObjectData(layer: DataLayer, update: PluginGameObjectData, 
 
 /**
  * Sanitizes the game object data before updating it.
- * @param update - The game object data to sanitize.
+ * @param update - Game object data to sanitize.
  */
 function sanitizeGameObjectData(update: PluginGameObjectData) {
   if (update.position) {
@@ -70,10 +72,10 @@ function sanitizeGameObjectData(update: PluginGameObjectData) {
 
 /**
  * Updates the game object data.
- * @param layer - The Figma layer to update the game object data for.
- * @param updateData - The updated game object data.
- * @param originalData - The original game object data.
- * @returns True if the game object data was updated, false otherwise.
+ * @param layer - Layer to update the game object data for.
+ * @param updateData - Updated game object data.
+ * @param originalData - Original game object data.
+ * @returns Whether the game object data was updated.
  */
 export async function updateGameObjectData(layer: DataLayer, updateData: PluginGameObjectData, originalData: WithNull<PluginGameObjectData>) {
   if (await shouldUpdatePluginData(layer, updateData, originalData)) {
@@ -86,9 +88,9 @@ export async function updateGameObjectData(layer: DataLayer, updateData: PluginG
 
 /**
  * Updates the game object layer.
- * @param layer - The Figma layer to update.
- * @param updateData - The updated game object data.
- * @param originalData - The original game object data.
+ * @param layer - Layer to update.
+ * @param updateData - Updated game object data.
+ * @param originalData - Original game object data.
  */
 export async function updateGameObjectLayer(layer: DataLayer, updateData: PluginGameObjectData, originalData: WithNull<PluginGameObjectData>) {
   if (isLayerNode(layer)) {

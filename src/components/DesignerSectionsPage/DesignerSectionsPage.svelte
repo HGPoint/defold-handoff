@@ -1,3 +1,8 @@
+<!--
+  @component
+  Designer page for several selected sections.
+-->
+
 <script lang="ts">
   import ActionButton from "components/ActionButton";
   import Actions from "components/Actions";
