@@ -39,7 +39,7 @@
     {id}
     bind:value
     {disabled}>
-      {#each Object.keys(options) as key}
+      {#each Object.keys(options) as key (key)}
       <option value={options[key]}>{key}</option>
       {/each}
   </select>

@@ -175,6 +175,27 @@ export function resolveGUIInheritedScaleFactor(layer: SceneNode): number {
 }
 
 /**
+ * Finds the nearest ancestor that becomes the layer's parent GUI node on export.
+ * @param layer - Layer to find the export parent for.
+ * @returns Export parent, or null if the layer would be at the GUI root.
+ */
+export function findGUIExportParent(layer: SceneNode): WithNull<BoxLayer> {
+  const ancestors = collectGUIBoxAncestors(layer);
+  const exportParent = ancestors.find(isGUIExportParent);
+  return exportParent ?? null;
+}
+
+/**
+ * Checks whether an ancestor is exported as a GUI node rather than skipped.
+ * @param layer - Ancestor layer.
+ * @returns Whether the ancestor is exported.
+ */
+function isGUIExportParent(layer: BoxLayer): boolean {
+  const data = getPluginData(layer, "defoldGUINode");
+  return !isLayerSkipped(layer, data);
+}
+
+/**
  * Infers the scale the text layer gets as a GUI text node in Defold.
  * @param layer - Text layer to infer the scale for.
  * @returns Defold text node scale.

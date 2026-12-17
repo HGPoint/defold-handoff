@@ -47,6 +47,7 @@
 
   function updateData(_selection: SelectionUIData) {
     ({ gameObjects: [ gameObject ] } = $selectionState);
+    lastSentUpdate = JSON.stringify(gameObject);
     textScale = $selectionState.meta?.textScale;
     materials = $selectionState.context ? $selectionState.context.materials.reduce((materialOptions, material) => ({ ...materialOptions, [material.name]: material.id }), {}) : {};
   }

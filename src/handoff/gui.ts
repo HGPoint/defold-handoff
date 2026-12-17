@@ -6,6 +6,7 @@
 import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
 import { getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData } from "utilities/gui";
 import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, hasOwnGUINodeSettings, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
+import { annotateGUICopyOriginalOffset, resolveGUICopyOriginalOffset } from "utilities/guiCopyPlacement";
 import { DEFAULT_PACK_OPTIONS, packGUI, packGUINode } from "utilities/guiExport";
 import { inferGUI, inferGUIText } from "utilities/inference";
 import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
@@ -46,7 +47,7 @@ export async function exportGUI(layers: ExportableLayer[], packOptions: GUIPackO
 }
 
 /**
- * Exports a GUI layer as a GUI file.
+ * Exports a GUI layer as a GUI file, noting where it sat in its parent.
  * @param layer - GUI node to export.
  * @returns Serialized GUI file.
  */
@@ -54,7 +55,10 @@ export async function copyGUI(layer: ExportableLayer): Promise<SerializedGUIData
   const data = packGUINode(layer, DEFAULT_PACK_OPTIONS);
   const exportGUIData = await runTransformPipeline(GUI_EXPORT_PIPELINE, data);
   const serializedGUIData = await runTransformPipeline(GUI_SERIALIZATION_PIPELINE, exportGUIData);
-  return serializedGUIData;
+  const { asTemplate } = data.parameters;
+  const originalOffset = resolveGUICopyOriginalOffset(layer, asTemplate, exportGUIData.targetScaleRatio);
+  const annotatedGUIData = annotateGUICopyOriginalOffset(serializedGUIData, originalOffset);
+  return annotatedGUIData;
 }
 
 /**

@@ -138,6 +138,7 @@ function initializeUI(): void {
  */
 function subscribeToMessages(): void {
   figma.on("selectionchange", onSelectionChange);
+  // eslint-disable-next-line @figma/figma-plugins/dynamic-page-documentchange-event-advice
   figma.on("documentchange", onDocumentChange);
   figma.on("currentpagechange", onCurrentPageChange);
   figma.ui.on("message", onUIMessage);

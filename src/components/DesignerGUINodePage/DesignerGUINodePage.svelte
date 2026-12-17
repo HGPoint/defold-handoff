@@ -50,6 +50,7 @@
 
   function updateData(_selection: SelectionUIData) {
     ({ gui: [ guiNode ] } = $selectionState);
+    lastSentUpdate = JSON.stringify(guiNode);
     textScale = $selectionState.meta?.textScale;
     originalValues = $selectionState.meta?.originalValues;
   }

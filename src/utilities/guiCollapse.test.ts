@@ -83,6 +83,19 @@ describe("text collapse", () => {
     expect(canCollapseWithParent(createContainer({ alpha: 0.5 }), text, 0)).toBe(false);
   });
 
+  it("should not merge a faded text, whose alpha would pass to its siblings", () => {
+    const container = createContainer();
+    expect(canCollapseWithParent(container, createText({ alpha: 0.7 }), 0)).toBe(false);
+    expect(canCollapseWithParent(container, createText({ inherit_alpha: false }), 0)).toBe(false);
+  });
+
+  it("should keep the container's inherit alpha when merging a text", () => {
+    const container = createContainer({ inherit_alpha: false, children: [ createText() ] });
+    const [ merged ] = collapseGUINodes([ container ]);
+    expect(merged.type).toBe("TYPE_TEXT");
+    expect(merged.inherit_alpha).toBe(false);
+  });
+
   it("should respect Don't Collapse and size or alignment differences", () => {
     const container = createContainer();
     expect(canCollapseWithParent(container, createText({ fixed: true }), 0)).toBe(false);
@@ -160,15 +173,33 @@ describe("sprite collapse", () => {
     expect(merged.visible).toBe(true);
   });
 
+  it("should not merge a sprite whose alpha would be lost", () => {
+    const container = createContainer();
+    const faded = createNode({ id: "sprite", texture: "ui/button", alpha: 0.5 });
+    expect(canCollapseWithParent(container, faded, 0)).toBe(false);
+    const fadedLikeParent = createNode({ id: "sprite", texture: "ui/button", alpha: 0.5 });
+    expect(canCollapseWithParent(createContainer({ alpha: 0.5 }), fadedLikeParent, 0)).toBe(false);
+    const notInheriting = createNode({ id: "sprite", texture: "ui/button", inherit_alpha: false });
+    expect(canCollapseWithParent(container, notInheriting, 0)).toBe(false);
+  });
+
+  it("should merge an opaque sprite into a faded box, keeping the box's alpha", () => {
+    const sprite = createNode({ id: "sprite", texture: "ui/button" });
+    const container = createContainer({ alpha: 0.5, children: [ sprite ] });
+    const [ merged ] = collapseGUINodes([ container ]);
+    expect(merged.texture).toBe("ui/button");
+    expect(merged.alpha).toBe(0.5);
+  });
+
   it("should merge a covering colored box into an invisible container", () => {
-    const colored = createNode({ id: "background", color: vector4(0.2, 0.4, 0.6, 1), alpha: 0.5 });
+    const colored = createNode({ id: "background", color: vector4(0.2, 0.4, 0.6, 1) });
     const container = createContainer({ children: [ colored ] });
     const [ merged ] = collapseGUINodes([ container ]);
     expect(merged.id).toBe("title");
     expect(merged.texture).toBeFalsy();
     expect(merged.visible).toBe(true);
     expect(merged.color).toEqual(vector4(0.2, 0.4, 0.6, 1));
-    expect(merged.alpha).toBe(0.5);
+    expect(merged.alpha).toBe(1);
     expect(merged.children ?? []).toHaveLength(0);
   });
 
@@ -196,6 +227,14 @@ describe("sprite collapse", () => {
     expect(canCollapseWithParent(container, smaller, 0)).toBe(false);
     const rotated = createNode({ id: "background", rotation: vector4(0, 0, 15, 0) });
     expect(canCollapseWithParent(container, rotated, 0)).toBe(false);
+  });
+
+  it("should not merge a faded colored box, whose alpha would pass to its siblings", () => {
+    const container = createContainer();
+    const faded = createNode({ id: "background", alpha: 0.7 });
+    expect(canCollapseWithParent(container, faded, 0)).toBe(false);
+    const notInheriting = createNode({ id: "background", inherit_alpha: false });
+    expect(canCollapseWithParent(container, notInheriting, 0)).toBe(false);
   });
 
   it("should not merge a colored box marked to stay separate", () => {

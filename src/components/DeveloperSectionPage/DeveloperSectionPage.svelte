@@ -35,6 +35,7 @@
 
   function updateData(_selection: SelectionUIData) {
     ({ sections: [ section ] } = $selectionState);
+    lastSentUpdate = JSON.stringify(section);
   }
 
   $: updateData($selectionState);

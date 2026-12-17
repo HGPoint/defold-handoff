@@ -38,9 +38,7 @@ const TEXT_COLLAPSE_PROPERTIES = [
   "text_tracking",
   "text_case",
   "color",
-  "alpha",
   "visible",
-  "inherit_alpha",
   "pivot",
   "size_mode",
   "layer",
@@ -88,6 +86,17 @@ function hasIdentityLocalTransformation(node: GUINodeData): boolean {
  */
 function canTakePartInCollapse(parent: GUINodeData, child: GUINodeData): boolean {
   return !child.fixed && !isGUINodeReplaced(parent) && !isGUINodeReplaced(child);
+}
+
+/**
+ * Checks whether a node passes its parent's alpha on unchanged, so dropping it keeps the look.
+ * @param node - GUI node to check.
+ * @returns Whether the node is fully opaque and inherits alpha.
+ */
+function keepsParentAlpha(node: GUINodeData): boolean {
+  const alpha = node.alpha ?? 1;
+  const inheritAlpha = node.inherit_alpha ?? true;
+  return alpha === 1 && inheritAlpha;
 }
 
 /**
@@ -163,6 +172,7 @@ function canCollapseBoxWithParent(parent: GUINodeData, child: GUINodeData): bool
   return (
     canTakePartInCollapse(parent, child) &&
     hasIdentityLocalTransformation(child) &&
+    keepsParentAlpha(child) &&
     coversParent(parent, child, tolerance) &&
     parent.type === child.type &&
     !parent.texture &&
@@ -211,6 +221,7 @@ function canCollapseColoredBoxWithParent(parent: GUINodeData, child: GUINodeData
     isTransparentContainer(parent) &&
     canTakePartInCollapse(parent, child) &&
     hasIdentityLocalTransformation(child) &&
+    keepsParentAlpha(child) &&
     coversParent(parent, child, tolerance)
   );
 }
@@ -241,6 +252,7 @@ function canCollapseTextWithParent(parent: GUINodeData, child: GUINodeData, chil
     isMergeableText &&
     isMergeableContainer &&
     canTakePartInCollapse(parent, child) &&
+    keepsParentAlpha(child) &&
     canTakeOverTextScale(parent, child) &&
     coversParent(parent, child, tolerance)
   );
@@ -315,19 +327,6 @@ function collapseBoxWithParent(parent: GUINodeData, child: GUINodeData, childInd
     grandchild.position = calculateCollapsedGrandchildPosition(child, grandchild);
   }
   adoptCollapsedChildren(parent, grandchildren, childIndex);
-}
-
-/**
- * Merges a colored box into its invisible container.
- * @param parent - Parent GUI node.
- * @param child - Colored box child GUI node.
- * @param childIndex - Index of the child node.
- */
-function collapseColoredBoxWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
-  const inheritAlpha = parent.inherit_alpha && child.inherit_alpha;
-  collapseBoxWithParent(parent, child, childIndex);
-  parent.alpha = child.alpha;
-  parent.inherit_alpha = inheritAlpha;
 }
 
 /**
@@ -409,8 +408,6 @@ function collapseTextWithParent(parent: GUINodeData, child: GUINodeData, childIn
 function collapseWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
   if (isGUITextType(child.type)) {
     collapseTextWithParent(parent, child, childIndex);
-  } else if (isColoredBox(child)) {
-    collapseColoredBoxWithParent(parent, child, childIndex);
   } else {
     collapseBoxWithParent(parent, child, childIndex);
   }

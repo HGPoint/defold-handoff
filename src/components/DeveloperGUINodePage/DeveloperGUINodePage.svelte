@@ -14,6 +14,7 @@
   import Page from "components/Page";
   import Properties from "components/Properties";
   import ScaleProperty from "components/ScaleProperty";
+  import SidesProperty from "components/SidesProperty";
   import Slice9Property from "components/Slice9Property";
   import TextProperty from "components/TextProperty";
   import ToggleProperty from "components/ToggleProperty";
@@ -54,6 +55,7 @@
 
   function updateData(_selection: SelectionUIData) {
     ({ gui: [ guiNode ] } = $selectionState);
+    lastSentUpdate = JSON.stringify(guiNode);
     originalValues = $selectionState.meta?.originalValues;
     textScale = $selectionState.meta?.textScale;
     templateLastExportedAt = $selectionState.meta?.templateLastExportedAt;

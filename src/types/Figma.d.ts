@@ -122,6 +122,14 @@ type Slice9CutRange = {
 }
 
 /**
+ * Run of identical image lines, from its first to its last line.
+ */
+type UniformLineRun = {
+  start: number,
+  end: number,
+}
+
+/**
  * Column and row ranges removed by a slice 9 trim.
  */
 type Slice9CutZones = {

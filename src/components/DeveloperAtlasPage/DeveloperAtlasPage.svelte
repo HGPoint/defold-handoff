@@ -37,6 +37,7 @@
 
   function updateData(_selection: SelectionUIData) {
     ({ atlases: [ atlas ] } = $selectionState);
+    lastSentUpdate = JSON.stringify(atlas);
     spriteCount = $selectionState.meta?.atlasSpriteCount;
   }
 
