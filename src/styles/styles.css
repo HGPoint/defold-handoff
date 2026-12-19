@@ -157,20 +157,26 @@ select:hover:disabled {
 }
 
 .widgetLabelRow {
-  display: flex;
-  gap: 4px;
+  position: relative;
+  display: block;
   min-width: 0;
   padding: 0.625rem 0 0
 }
 
 .widgetLabel {
+  display: block;
   width: 100%;
   font-size: 0.9rem;
   line-height: 1.5;
+  cursor: pointer;
 }
 
 .widgetLabel-is-overridden {
   color: #5eb9ff;
+}
+
+.propertyTipToggle+.widgetLabel {
+  padding: 0 0 0 1.5rem;
 }
 
 .widgetContainer,
@@ -193,16 +199,17 @@ select:hover:disabled {
 .widgetCheckbox-is-overridden,
 .widgetContainer-is-overridden,
 .widgetTransformation-is-overridden,
+.widgetLayerPosition-is-overridden,
 .widgetScale-is-overridden {
   border-color: #5eb9ff;
 }
 
-.widgetTextSetItem > input {
+.widgetTextSetItem>input {
   flex-grow: 1;
   width: auto;
 }
 
-.widgetTextSetItem > button {
+.widgetTextSetItem>button {
   flex-grow: 0;
   min-width: 0;
 }
@@ -251,7 +258,7 @@ select:hover:disabled {
   align-items: stretch;
   width: 100%;
   padding: 0 10px 10px;
-  gap: 7px;
+  gap: 10px;
 }
 
 .actions {
@@ -263,8 +270,8 @@ select:hover:disabled {
   gap: 7px;
 }
 
-.properties + .actions,
-.properties + .properties {
+.properties+.actions,
+.properties+.properties {
   margin: 20px 0 0;
 }
 
@@ -545,7 +552,7 @@ select:hover:disabled {
   min-width: 100px;
 }
 
-.clipboardHelperOverlay button + button {
+.clipboardHelperOverlay button+button {
   right: 140px;
 }
 
@@ -568,7 +575,7 @@ select:hover:disabled {
   gap: 7px;
 }
 
-.properties > .slice9Empty {
+.properties>.slice9Empty {
   grid-column: 1 / -1;
 }
 
@@ -671,71 +678,26 @@ select:hover:disabled {
 }
 
 .propertyTipToggle {
-  flex-shrink: 0;
-  width: 1.5em;
+  position: absolute;
+  top: 0.75rem;
+  left: 0;
+  width: 1rem;
   min-width: 0;
-  height: 1.5em;
+  height: 1rem;
   padding: 0;
   border-radius: 50%;
-  font-size: 0.75rem;
-  line-height: 1.5em;
+  font-size: .85rem;
+  line-height: 1.35em;
   text-align: center;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px #373c41;
+  color: #fff;
+  background: #0c8ce9;
 }
 
-.propertyTipToggle:hover,
-.propertyTipToggle-is-active {
-  color: #b3b9c0;
-  background: #373c41;
+.propertyTipToggle:hover {
+  color: #fff;
+  background: #0c8ce9;
 }
 
-.viewSwitch {
-  display: flex;
-  flex-shrink: 0;
-  align-self: center;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px #373c41;
-}
-
-.viewSwitchButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  min-width: 0;
-  height: 18px;
-  padding: 0;
-  color: #8f9296;
-  background: transparent;
-}
-
-.viewSwitchButton:first-child {
-  border-radius: 4px 0 0 4px;
-}
-
-.viewSwitchButton:last-child {
-  border-radius: 0 4px 4px 0;
-}
-
-.viewSwitchButton:hover {
-  color: #b3b9c0;
-  background: #212428;
-}
-
-.viewSwitchButton-is-selected,
-.viewSwitchButton-is-selected:hover {
-  color: #b3b9c0;
-  background: #373c41;
-}
-
-.viewSwitchIcon {
-  width: 11px;
-  height: 11px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1;
-}
 
 .tooltip {
   position: fixed;
@@ -744,9 +706,9 @@ select:hover:disabled {
   left: 0;
   box-sizing: border-box;
   max-width: min(260px, calc(100vw - 20px));
-  padding: 0.5em 0.6em;
+  padding: 1em;
   border: 1px solid #373c41;
-  font-size: 0.9rem;
+  font-size: 1rem;
   line-height: 1.4;
   color: #b3b9c0;
   background: #212428;
@@ -760,5 +722,41 @@ select:hover:disabled {
 }
 
 .tooltip-is-measuring {
+  visibility: hidden;
+}
+
+.viewSwitch {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  width: 30px;
+  height: 0;
+  padding: 16px 0 0;
+  border-radius: 16px;
+  margin: 10px 0 0;
+  background: #0c8ce9;
+  cursor: pointer;
+  user-select: none;
+}
+
+.viewSwitch:before {
+  display: block;
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: #212428;
+}
+
+.viewSwitchInput:checked+.viewSwitch:before {
+  transform: translate(14px, 0);
+}
+
+.viewSwitchInput {
+  position: absolute;
+  left: -1000px;
   visibility: hidden;
 }

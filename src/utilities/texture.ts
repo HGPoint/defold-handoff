@@ -3,10 +3,11 @@
  * @packageDocumentation
  */
 
+import { TEXT_SPRITES_ATLAS_NAME } from "config/constants";
 import { findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, isLayerExportable, isVisible, resolveExportChildren, resolveFigmaNodeId } from "utilities/figma";
 import { keepTextureAtlases } from "utilities/atlasExtractionPlan";
 import { generateAtlasPath } from "utilities/path";
-import { isTextExportedAsSprite, TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
+import { isTextExportedAsSprite } from "utilities/textSprite";
 import { runVariantPipeline } from "utilities/variantPipeline";
 
 /**
@@ -25,29 +26,7 @@ const TEXTURE_VARIANT_PIPELINE: VariantPipeline<TextureVariantPipelineData, Text
 export async function extractTextureData(data: TextureVariantPipelineData, textureData: TextureResourceData = {}): Promise<TextureResourceData> {
   const { layer, skipVariants, textAsSprites, textSpriteDataKey, atlasIds } = data;
   if (isLayerExportable(layer)) {
-    if (isFigmaComponentInstance(layer)) {
-      const allStaticData = await processStaticTextureData(layer, textAsSprites);
-      const staticData = keepTextureAtlases(allStaticData, atlasIds);
-      textureData = { ...textureData, ...staticData };
-    } else if (isFigmaSlice(layer) && shouldProcessSlice(layer)) {
-      const { name: atlasName } = layer.parent ? layer.parent : layer;
-      const layerId = resolveFigmaNodeId(layer);
-      if (shouldAppendDynamicTextureData(textureData[atlasName], layerId)) {
-        textureData[atlasName].sprites.ids.push(layerId);
-      } else {
-        const dynamicData = processDynamicTextureData(layer, atlasName);
-        textureData = { ...textureData, ...dynamicData };
-      }
-    } else if (isFigmaText(layer) && shouldProcessText(layer, textAsSprites, textSpriteDataKey)) {
-      const atlasName = TEXT_SPRITES_ATLAS_NAME;
-      const layerId = resolveFigmaNodeId(layer);
-      if (shouldAppendDynamicTextureData(textureData[atlasName], layerId)) {
-        textureData[atlasName].sprites.ids.push(layerId);
-      } else {
-        const dynamicData = processDynamicTextureData(layer, atlasName);
-        textureData = { ...textureData, ...dynamicData };
-      }
-    }
+    textureData = await collectLayerTextureData(data, textureData);
     if (isFigmaBox(layer)) {
       if (hasChildren(layer)) {
         for (const child of resolveExportChildren(layer)) {
@@ -64,6 +43,47 @@ export async function extractTextureData(data: TextureVariantPipelineData, textu
     }
   }
   return textureData;
+}
+
+/**
+ * Collects the texture of one layer, without its children or variants.
+ * @param data - Layer and atlas options.
+ * @param textureData - Textures so far.
+ * @returns Textures.
+ */
+export async function collectLayerTextureData(data: TextureVariantPipelineData, textureData: TextureResourceData): Promise<TextureResourceData> {
+  const { layer, textAsSprites, textSpriteDataKey, atlasIds } = data;
+  let collectedData = textureData;
+  if (isFigmaComponentInstance(layer)) {
+    const allStaticData = await processStaticTextureData(layer, textAsSprites);
+    const staticData = keepTextureAtlases(allStaticData, atlasIds);
+    collectedData = { ...collectedData, ...staticData };
+  } else if (isFigmaSlice(layer) && shouldProcessSlice(layer)) {
+    const { name: atlasName } = layer.parent ? layer.parent : layer;
+    collectedData = collectDynamicTextureData(layer, atlasName, collectedData);
+  } else if (isFigmaText(layer) && shouldProcessText(layer, textAsSprites, textSpriteDataKey)) {
+    collectedData = collectDynamicTextureData(layer, TEXT_SPRITES_ATLAS_NAME, collectedData);
+  }
+  return collectedData;
+}
+
+/**
+ * Adds a slice or text sprite to its dynamic atlas.
+ * @param layer - Slice or text.
+ * @param atlasName - Dynamic atlas name.
+ * @param textureData - Textures so far.
+ * @returns Textures.
+ */
+function collectDynamicTextureData(layer: SliceNode | TextNode, atlasName: string, textureData: TextureResourceData): TextureResourceData {
+  const layerId = resolveFigmaNodeId(layer);
+  let collectedData = textureData;
+  if (shouldAppendDynamicTextureData(textureData[atlasName], layerId)) {
+    textureData[atlasName].sprites.ids.push(layerId);
+  } else {
+    const dynamicData = processDynamicTextureData(layer, atlasName);
+    collectedData = { ...textureData, ...dynamicData };
+  }
+  return collectedData;
 }
 
 /**

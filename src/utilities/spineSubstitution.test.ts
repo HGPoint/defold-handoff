@@ -1,5 +1,5 @@
 import config from "config/config.json";
-import { SPINE_GUI_NODE_CUSTOM_TYPE } from "utilities/gui";
+import { SPINE_GUI_NODE_CUSTOM_TYPE } from "config/constants";
 import { serializeGUIData } from "utilities/guiSerialization";
 import { vector4 } from "utilities/math";
 import { calculateGUITextNodeScale } from "utilities/text";

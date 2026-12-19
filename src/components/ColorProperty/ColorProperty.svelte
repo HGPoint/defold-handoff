@@ -10,7 +10,6 @@
 <script lang="ts">
   import PropertyLabel from "components/PropertyLabel";
   import { convertHexToRGBA, convertRGBAToHex } from "utilities/color";
-  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId } from "utilities/ui";
 
   export let label: string;

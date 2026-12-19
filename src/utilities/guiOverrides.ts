@@ -4,13 +4,9 @@
  */
 
 import config from "config/config.json";
+import { GUI_NODE_OVERRIDES_DATA_KEY_PREFIX } from "config/constants";
 import { omitNullProperties } from "utilities/objectProperties";
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaRemoved, isFigmaSceneNode, isLayerSprite, removePluginData, setPluginData, toFigmaNodeId } from "utilities/figma";
-
-/**
- * Document key prefix of mirrored overrides.
- */
-const GUI_NODE_OVERRIDES_DATA_KEY_PREFIX = "defoldGUINodeOverride-";
 
 /**
  * Properties that identify a layer and never count as overrides.
@@ -40,14 +36,6 @@ export const GUI_NODE_COMPONENT_PROPERTY_KEYS: (keyof PluginGUINodeData)[] = [
  * Properties that never count as overrides.
  */
 const GUI_NODE_NON_OVERRIDABLE_PROPERTY_KEYS: (keyof PluginGUINodeData)[] = [ ...GUI_NODE_IDENTITY_PROPERTY_KEYS, ...GUI_NODE_COMPONENT_PROPERTY_KEYS ];
-
-/**
- * Raw GUI node plugin data of an instance, captured to be restored exactly.
- */
-type GUINodeDataSnapshot = {
-  instanceData: string,
-  overridesData: string,
-};
 
 /* Pure core */
 
@@ -141,6 +129,18 @@ export function applyComponentGUINodeSettings(data: PluginGUINodeData, originalD
   return { ...data, ...componentSettings };
 }
 
+/**
+ * Checks whether an instance's GUI data was copied from another instance's own settings, as a paste or duplicate does: the data names a different layer, and that layer has mirrored overrides. Data copied from a main component (following instances, switched variants) names the component, which never has them.
+ * @param data - Instance's GUI data.
+ * @param instanceId - Instance's id.
+ * @param sourceHasOverrides - Whether the layer the data names has mirrored overrides.
+ * @returns Whether the data is another instance's own settings.
+ */
+export function isCopiedGUINodeOverrideData(data: WithNull<PluginGUINodeData>, instanceId: string, sourceHasOverrides: boolean): boolean {
+  const sourceId = data?.figma_node_id;
+  return !!sourceId && sourceId !== instanceId && sourceHasOverrides;
+}
+
 /* Imperative shell */
 
 /**
@@ -197,13 +197,34 @@ export async function clearGUINodeOverrides(instance: SceneNode) {
 }
 
 /**
+ * Takes over GUI settings copied from another instance (pasted or duplicated), so the copy keeps them instead of being reset to its main component. Mirrored overrides are keyed by layer id, and a copy gets a new id.
+ * @param instance - Instance without mirrored overrides.
+ * @returns Whether the instance now has its own settings.
+ */
+async function tryAdoptCopiedGUINodeOverrides(instance: InstanceNode): Promise<boolean> {
+  const data = getPluginData(instance, "defoldGUINode");
+  const sourceId = data?.figma_node_id;
+  const sourceOverridesKey = sourceId ? resolveGUINodeOverridesDataKey(sourceId) : null;
+  const sourceHasOverrides = !!sourceOverridesKey && !!figma.root.getPluginData(sourceOverridesKey);
+  const isCopied = isCopiedGUINodeOverrideData(data, instance.id, sourceHasOverrides);
+  if (isCopied && data) {
+    const instanceId = toFigmaNodeId(instance.id);
+    const adoptedData: PluginGUINodeData = { ...data, figma_node_id: instanceId };
+    instance.setPluginData("defoldGUINode", JSON.stringify(adoptedData));
+    await trySyncGUINodeOverrides(instance);
+  }
+  return isCopied;
+}
+
+/**
  * Refreshes a following instance with its main component's data.
  * @param instance - Component instance.
  * @param mainComponent - Instance's main component.
  */
 async function trySyncInstanceGUINodeDataWithComponent(instance: InstanceNode, mainComponent: WithNull<ComponentNode>) {
   if (await canChangeGUINodeOverridesPluginData(instance)) {
-    if (hasOwnGUINodeSettings(instance)) {
+    const hasOwnSettings = hasOwnGUINodeSettings(instance) || await tryAdoptCopiedGUINodeOverrides(instance);
+    if (hasOwnSettings) {
       await trySyncGUINodeOverrides(instance);
     } else {
       copyMainComponentGUINodeData(instance, mainComponent);

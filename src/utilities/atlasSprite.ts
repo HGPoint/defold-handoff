@@ -184,8 +184,14 @@ export function updateSpriteSharedSettings(sprite: ComponentNode, data: PluginSp
 /**
  * Fixes sprites and fits their atlases.
  * @param sprites - Sprite components.
+ * @returns Number of sprites whose own flip or rotation was removed.
  */
-export function fixAtlasSprites(sprites: ComponentNode[]) {
-  sprites.forEach(fixSprite);
+export function fixAtlasSprites(sprites: ComponentNode[]): number {
+  let straightenedCount = 0;
+  for (const sprite of sprites) {
+    const straightened = fixSprite(sprite);
+    straightenedCount += straightened ? 1 : 0;
+  }
   sprites.forEach(tryFitSpriteAtlas);
+  return straightenedCount;
 }

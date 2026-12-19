@@ -79,3 +79,12 @@ type LayerData = string[]
  * Spine scene paths by name.
  */
 type SpineResourceData = Record<string, string>
+
+/**
+ * Textures, fonts and Spine scenes a GUI uses, collected in one walk.
+ */
+type GUIResourceData = {
+  textures: TextureResourceData,
+  fonts: FontData,
+  spines: SpineResourceData,
+}

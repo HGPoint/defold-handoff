@@ -163,17 +163,16 @@
       {/if}
     </Properties>
     {#if !guiNode.exclude}
-      <Slice9Trim />
-      <Actions title="Tools" collapseKey="guiNodeToolsCollapsed">
+      <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
+        <ActionButton label="Export GUI" action="exportGUI" />
+        <ActionButton label="Export Used Atlases" action="exportGUIAtlases" />
+        <ActionButton label="Copy GUI" action="copyGUI" />
+        <ActionButton label="Copy Node Ids (Scheme)" action="copyGUIScheme" />
+        <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+      </Actions>
+      <GUIBundleExport />
+      <Actions title="Components" collapseKey="guiNodeComponentsCollapsed">
         <ActionButton label="Infer Properties from Figma" action="fixGUI" />
-        <ActionButton label="Force Children on Screen" action="forceGUIChildrenOnScreen" />
-        {#if $selectionState.meta?.canTryMatch}
-          <ActionButton label="Fit Parent to This" action="matchGUINodeToGUIChild" />
-          <ActionButton label="Fit to Parent" action="matchGUINodeToGUIParent" />
-        {/if}
-        {#if isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
-          <ActionButton label="Resize to Screen" action="resizeGUIToScreen" />
-        {/if}
         {#if isGUITextType(guiNode.type)}
           <ActionButton label="Re-read Text Style" action="fixGUIText" />
         {/if}
@@ -183,31 +182,36 @@
         {#if (isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)}
           <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
         {/if}
+        {#if guiNode.template && !guiNode.replace_template}
+          <ActionButton label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
+        {/if}
         {#if isFigmaComponentInstanceType(guiNode.figma_node_type)}
           <ActionButton label="Reset to Main Component" action="removeGUIOverrides" />
         {/if}
         {#if isFigmaComponentInstanceType(guiNode.figma_node_type) || isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
           <ActionButton label="Reset Tree to Main Components" action="removeGUITreeOverrides" />
         {/if}
-        {#if guiNode.template && !guiNode.replace_template}
-          <ActionButton label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
+      </Actions>
+      <Actions title="Layout" collapseKey="guiNodeLayoutCollapsed">
+        {#if isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
+          <ActionButton label="Resize to Screen" action="resizeGUIToScreen" />
+        {/if}
+        {#if $selectionState.meta?.canTryMatch}
+          <ActionButton label="Fit to Parent" action="matchGUINodeToGUIParent" />
+          <ActionButton label="Fit Parent to This" action="matchGUINodeToGUIChild" />
+        {/if}
+        <ActionButton label="Force Children on Screen" action="forceGUIChildrenOnScreen" />
+      </Actions>
+      <Actions title="Atlas" collapseKey="guiNodeAtlasCollapsed">
+        {#if $selectionState.layers.length}
+          <ActionButton label="Create Atlas" action="createAtlas" />
         {/if}
         <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
-        <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+      </Actions>
+      <Slice9Trim />
+      <Actions title="Remove" collapseKey="guiNodeRemoveCollapsed">
         <ActionButton label="Clear GUI Settings" action="removeGUI" />
       </Actions>
-      <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
-        <ActionButton label="Export GUI" action="exportGUI" />
-        <ActionButton label="Copy GUI" action="copyGUI" />
-        <ActionButton label="Copy Node Ids (Scheme)" action="copyGUIScheme" />
-        <ActionButton label="Export Used Atlases" action="exportGUIAtlases" />
-      </Actions>
-      <GUIBundleExport />
-      {#if $selectionState.layers.length}
-        <Actions title="Atlas" collapseKey="layersActionsCollapsed">
-          <ActionButton label="Create Atlas" action="createAtlas" />
-        </Actions>
-      {/if}
     {/if}
   </Page>
 {/if}

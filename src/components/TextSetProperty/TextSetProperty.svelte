@@ -11,7 +11,6 @@
 <script lang="ts">
   import Button from "components/Button";
   import PropertyLabel from "components/PropertyLabel";
-  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId } from "utilities/ui";
 
   export let label: string;
@@ -56,8 +55,14 @@
         id={`${id}-${index}`}
         bind:value={setValue.name}
         {disabled} />
-      <Button label="Remove" {disabled} onClick={() => { onRemoveClick(index); }} />
+      <Button
+        label="Remove"
+        {disabled}
+        onClick={() => { onRemoveClick(index); }} />
     </div>
   {/each}
-  <Button label={action} {disabled} onClick={onAddClick} />
+  <Button
+    label={action}
+    {disabled}
+    onClick={onAddClick} />
 </div>

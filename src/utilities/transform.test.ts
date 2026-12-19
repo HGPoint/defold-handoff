@@ -1,5 +1,5 @@
 import { convertRotationToQuaternion, wrapDegrees } from "utilities/math";
-import { applyRotationAndScale, calculateFigmaPivotPoint, calculatePivotOffset, calculatePivotPreservingShift, calculateRelativeTransform, calculateTransformedCenter, convertFigmaPointToCenteredPosition, decomposeTransform, invertTransform, multiplyTransforms, normalizeDegrees, rotateVector, transformPoint } from "utilities/transform";
+import { applyRotationAndScale, calculateFigmaPivotPoint, calculatePivotOffset, calculatePivotPreservingShift, calculateRelativeTransform, calculateTransformedCenter, convertFigmaPointToCenteredPosition, calculateTransformedRectangleBounds, decomposeTransform, invertTransform, isIdentityLinearTransform, isLocalWidthVertical, mapCanvasSpacesToLocalSides, multiplyTransforms, removeLinearTransform, translateTransform, normalizeDegrees, rotateVector, transformPoint } from "utilities/transform";
 import { describe, expect, it } from "vitest";
 import { vector4 } from "utilities/math";
 
@@ -165,3 +165,151 @@ describe("rotation conversion", () => {
     expect(wrapDegrees(45)).toBe(45);
   });
 });
+
+/**
+ * Builds the Figma (y-down) matrix of a Defold rotation and flip-scale (y-up).
+ * @param degrees - Defold rotation, counterclockwise.
+ * @param scale - Defold flip-scale.
+ * @returns Figma transform without translation.
+ */
+function buildFigmaTransformFromDefold(degrees: number, scale: Vector4): TransformMatrix {
+  const radians = degrees * Math.PI / 180;
+  const cosine = Math.cos(radians);
+  const sine = Math.sin(radians);
+  const defoldA = cosine * scale.x;
+  const defoldB = sine * scale.x;
+  const defoldC = -sine * scale.y;
+  const defoldD = cosine * scale.y;
+  return [
+    [ defoldA, -defoldC, 0 ],
+    [ -defoldB, defoldD, 0 ],
+  ];
+}
+
+/**
+ * Checks that two transforms are equal within rounding.
+ * @param actual - Actual transform.
+ * @param expected - Expected transform.
+ */
+function expectTransformsClose(actual: TransformMatrix, expected: TransformMatrix) {
+  actual.forEach((row, rowIndex) => {
+    row.forEach((value, columnIndex) => {
+      expect(value).toBeCloseTo(expected[rowIndex][columnIndex], 6);
+    });
+  });
+}
+
+describe("flip and rotation decomposition", () => {
+  const angles = [ 0, 30, 45, 89.5, 90, 90.5, 135, 179, 180, -30, -90, -135 ];
+  const flips = [ vector4(1, 1, 1, 1), vector4(-1, 1, 1, 1), vector4(1, -1, 1, 1), vector4(-1, -1, 1, 1) ];
+
+  it("should rebuild the same matrix for every rotation and flip", () => {
+    angles.forEach(angle => {
+      flips.forEach(flip => {
+        const figmaTransform = buildFigmaTransformFromDefold(angle, flip);
+        const { rotation, scale } = decomposeTransform(figmaTransform);
+        const rebuiltTransform = buildFigmaTransformFromDefold(rotation, scale);
+        expectTransformsClose(rebuiltTransform, figmaTransform);
+      });
+    });
+  });
+
+  it("should never flip both axes", () => {
+    angles.forEach(angle => {
+      flips.forEach(flip => {
+        const figmaTransform = buildFigmaTransformFromDefold(angle, flip);
+        const { scale } = decomposeTransform(figmaTransform);
+        expect(scale.x * scale.y).toBe(flip.x * flip.y);
+      });
+    });
+  });
+});
+
+describe("linear identity", () => {
+  it("should ignore translation", () => {
+    expect(isIdentityLinearTransform([ [ 1, 0, 25 ], [ 0, 1, -40 ] ])).toBe(true);
+  });
+
+  it("should detect flips and rotations", () => {
+    expect(isIdentityLinearTransform([ [ -1, 0, 0 ], [ 0, 1, 0 ] ])).toBe(false);
+    expect(isIdentityLinearTransform([ [ 0, -1, 0 ], [ 1, 0, 0 ] ])).toBe(false);
+  });
+
+  it("should give the placeholder the instance's original transform when it takes over the instance's flip and rotation", () => {
+    const flippedRotated = buildFigmaTransformFromDefold(30, vector4(-1, 1, 1, 1));
+    const [ [ a, c ], [ b, d ] ] = flippedRotated;
+    const originalTransform: TransformMatrix = [ [ a, c, 120 ], [ b, d, 80 ] ];
+    const placeholderTransform: TransformMatrix = [ [ 1, 0, 120 ], [ 0, 1, 80 ] ];
+    const instanceTransform: TransformMatrix = [ [ a, c, 0 ], [ b, d, 0 ] ];
+    const combinedTransform = multiplyTransforms(placeholderTransform, instanceTransform);
+    expectTransformsClose(combinedTransform, originalTransform);
+  });
+});
+
+describe("sprite source wrapping", () => {
+  it("should bound a flipped rectangle and place it at the wrapper's origin", () => {
+    const flipped: TransformMatrix = [ [ -1, 0, 100 ], [ 0, 1, 20 ] ];
+    const size = vector4(40, 10, 0, 0);
+    const bounds = calculateTransformedRectangleBounds(flipped, size);
+    expect(bounds).toEqual({ x: 60, y: 20, width: 40, height: 10 });
+    const wrapped = translateTransform(flipped, -bounds.x, -bounds.y);
+    const wrappedBounds = calculateTransformedRectangleBounds(wrapped, size);
+    expect(wrappedBounds).toEqual({ x: 0, y: 0, width: 40, height: 10 });
+  });
+
+  it("should bound a quarter-turned rectangle", () => {
+    const turned: TransformMatrix = [ [ 0, -1, 50 ], [ 1, 0, 0 ] ];
+    const bounds = calculateTransformedRectangleBounds(turned, vector4(40, 10, 0, 0));
+    expect(bounds.x).toBeCloseTo(40, 6);
+    expect(bounds.y).toBeCloseTo(0, 6);
+    expect(bounds.width).toBeCloseTo(10, 6);
+    expect(bounds.height).toBeCloseTo(40, 6);
+  });
+});
+
+describe("text sprite sides", () => {
+  const canvasSpaces = { left: 1, right: 2, top: 3, bottom: 4 };
+
+  it("should keep the sides of an untransformed text", () => {
+    const sides = mapCanvasSpacesToLocalSides(canvasSpaces, [ [ 1, 0, 30 ], [ 0, 1, 40 ] ]);
+    expect(sides).toEqual(canvasSpaces);
+  });
+
+  it("should mirror left and right for a horizontal flip", () => {
+    const sides = mapCanvasSpacesToLocalSides(canvasSpaces, [ [ -1, 0, 0 ], [ 0, 1, 0 ] ]);
+    expect(sides).toEqual({ left: 2, right: 1, top: 3, bottom: 4 });
+  });
+
+  it("should mirror top and bottom for a vertical flip", () => {
+    const sides = mapCanvasSpacesToLocalSides(canvasSpaces, [ [ 1, 0, 0 ], [ 0, -1, 0 ] ]);
+    expect(sides).toEqual({ left: 1, right: 2, top: 4, bottom: 3 });
+  });
+
+  it("should turn the sides with a quarter turn", () => {
+    const quarterTurn: TransformMatrix = [ [ 0, -1, 0 ], [ 1, 0, 0 ] ];
+    const sides = mapCanvasSpacesToLocalSides(canvasSpaces, quarterTurn);
+    expect(sides).toEqual({ left: 3, right: 4, top: 2, bottom: 1 });
+    expect(isLocalWidthVertical(quarterTurn)).toBe(true);
+  });
+
+  it("should not swap the size of a flipped text", () => {
+    expect(isLocalWidthVertical([ [ -1, 0, 0 ], [ 0, 1, 0 ] ])).toBe(false);
+  });
+});
+
+describe("sprite straightening", () => {
+  it("should keep a flipped sprite's bounds and drop the flip", () => {
+    const flipped: TransformMatrix = [ [ -1, 0, 140 ], [ 0, 1, 20 ] ];
+    const straightened = removeLinearTransform(flipped, vector4(40, 10, 0, 0));
+    expect(straightened).toEqual([ [ 1, 0, 100 ], [ 0, 1, 20 ] ]);
+  });
+
+  it("should keep a quarter-turned sprite's top-left corner", () => {
+    const turned: TransformMatrix = [ [ 0, -1, 50 ], [ 1, 0, 0 ] ];
+    const straightened = removeLinearTransform(turned, vector4(40, 10, 0, 0));
+    expect(straightened[0][2]).toBeCloseTo(40, 6);
+    expect(straightened[1][2]).toBeCloseTo(0, 6);
+    expect(isIdentityLinearTransform(straightened)).toBe(true);
+  });
+});
+

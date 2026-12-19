@@ -66,7 +66,7 @@
     <ToggleProperty label="Keep Proportions" bind:value={keepProportions} />
     <InfoProperty label="Atlas" value={sprite.atlas} />
   </Properties>
-  <Properties title="Export Properties" collapseKey="spriteExportPropertiesCollapsed">
+  <Properties title="Export Settings" collapseKey="spriteExportPropertiesCollapsed">
     <TextProperty label="Alias" bind:value={sprite.alias} />
     <InfoProperty label="Exported As" value={exportName} />
     <ToggleProperty label="Don't Export" bind:value={sprite.exclude} />

@@ -9,16 +9,6 @@ import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { formattedNumber } from "utilities/text";
 
 /**
- * Key of a vector component.
- */
-type VectorComponent = "x" | "y" | "z" | "w"
-
-/**
- * Rounds a vector for output.
- */
-type VectorRounding = (vector: Vector4) => Vector4
-
-/**
  * Vector components in serialization order.
  */
 const VECTOR_COMPONENTS: readonly VectorComponent[] = [ "x", "y", "z", "w" ];

@@ -143,3 +143,64 @@ type Slice9CutZones = {
 type Slice9TrimData = {
   borders: Vector4,
 }
+
+/**
+ * Position of a cell along one axis: the start border, the stretched middle or the end border.
+ */
+type Slice9AxisPart = "start" | "center" | "end"
+
+/**
+ * One of the nine slice 9 cells.
+ */
+type Slice9Cell = {
+  name: string,
+  horizontal: Slice9AxisPart,
+  vertical: Slice9AxisPart,
+}
+
+/**
+ * Placement of a service frame along one axis.
+ */
+type Slice9AxisPlacement = {
+  enabled: boolean,
+  size: number,
+  offset: number,
+  cloneOffset: number,
+  constraint: "MIN" | "STRETCH" | "MAX",
+  finalSize: number,
+  finalOffset: number,
+}
+
+/**
+ * Width and height of a layer.
+ */
+type Slice9Size = {
+  width: number,
+  height: number,
+}
+
+/**
+ * Everything needed to create one service frame.
+ */
+type Slice9CellPlan = {
+  name: string,
+  horizontal: Slice9AxisPlacement,
+  vertical: Slice9AxisPlacement,
+  scaleMode: "TILE" | "CROP",
+}
+
+/**
+ * Slice 9 borders and the scale a placeholder is shown at.
+ */
+type ReconciledSlice9 = {
+  slice9: Vector4,
+  scale: number,
+}
+
+/**
+ * Child order being built.
+ */
+type ChildOrderAccumulator = {
+  order: string[],
+  remainingIds: string[],
+}

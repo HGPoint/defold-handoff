@@ -11,11 +11,6 @@ import { multiplyVectorByValue, readableVector, snapPositionToIntegers, subVecto
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 
 /**
- * Parent data used to position the copied node.
- */
-type GUICopyPlacementOptions = Omit<ExportParentData, "parentId"> & { asTemplate: boolean };
-
-/**
  * Key of the clipboard comment that the Defold paste extension reads.
  */
 export const GUI_COPY_ORIGINAL_OFFSET_KEY = "defold_handoff_original_offset";

@@ -32,17 +32,6 @@ const DEFAULT_ATLAS_NAME = "atlas";
 const WHITESPACE = /\s+/g;
 
 /**
- * Layer fills, strokes, effects and corners.
- */
-type LayerVisualsData = {
-  fills: readonly Paint[] | symbol,
-  strokes: readonly Paint[],
-  strokeWeight: number | symbol,
-  effects: readonly Effect[],
-  cornerRadius?: number | symbol,
-}
-
-/**
  * Hashes bytes with 32-bit FNV-1a.
  * @param bytes - Bytes to hash.
  * @returns 8-character hex hash.

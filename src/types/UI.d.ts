@@ -9,20 +9,6 @@
 type UIMode = "developer" | "designer" | "game-designer" | "maintenance";
 
 /**
- * Option of a view switch: a view, its name and its icon.
- */
-type ViewSwitchOption = {
-  value: string,
-  label: string,
-  iconPath: string,
-}
-
-/**
- * Slice 9 property view: regular border inputs or the visual editor.
- */
-type Slice9View = "regular" | "editor";
-
-/**
  * UI state.
  */
 type UIData = {
@@ -36,18 +22,31 @@ type UIData = {
 
   guiNodePropertiesCollapsed?: boolean,
   guiNodeSpecialPropertiesCollapsed?: boolean,
-  guiNodeToolsCollapsed?: boolean,
+  guiNodeLayoutCollapsed?: boolean,
+  guiNodeAtlasCollapsed?: boolean,
+  guiNodeComponentsCollapsed?: boolean,
+  guiNodeRemoveCollapsed?: boolean,
   guiNodeActionsCollapsed?: boolean,
 
   gameObjectPropertiesCollapsed?: boolean,
   gameObjectSpecialPropertiesCollapsed?: boolean,
-  gameObjectToolsCollapsed?: boolean,
+  gameObjectComponentsCollapsed?: boolean,
+  gameObjectAtlasCollapsed?: boolean,
+  gameObjectRemoveCollapsed?: boolean,
   gameObjectActionsCollapsed?: boolean,
 
-  gameObjectsToolsCollapsed?: boolean,
+  gameObjectsComponentsCollapsed?: boolean,
+
+  gameObjectsAtlasCollapsed?: boolean,
+
+  gameObjectsRemoveCollapsed?: boolean,
   gameObjectsActionsCollapsed?: boolean,
 
-  guiNodesToolsCollapsed?: boolean,
+  guiNodesComponentsCollapsed?: boolean,
+
+  guiNodesAtlasCollapsed?: boolean,
+
+  guiNodesRemoveCollapsed?: boolean,
   guiNodesActionsCollapsed?: boolean,
 
   atlasPropertiesCollapsed?: boolean,
@@ -60,9 +59,12 @@ type UIData = {
   sectionGUIPropertiesCollapsed?: boolean,
   sectionAtlasPropertiesCollapsed?: boolean,
   sectionToolsCollapsed?: boolean,
+  sectionRemoveCollapsed?: boolean,
   sectionActionsCollapsed?: boolean,
 
   sectionsToolsCollapsed?: boolean,
+
+  sectionsRemoveCollapsed?: boolean,
   sectionsActionsCollapsed?: boolean,
 
   layerActionsCollapsed?: boolean,

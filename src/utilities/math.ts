@@ -278,7 +278,6 @@ export function snapNumberToInteger(value: number, tolerance: number): number {
   const nearestInteger = Math.round(value);
   const distance = Math.abs(value - nearestInteger);
   const snapped = distance <= tolerance;
-  // Adding 0 turns -0 into 0, so a snapped coordinate never serializes as negative zero.
   return snapped ? nearestInteger + 0 : value;
 }
 

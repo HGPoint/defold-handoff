@@ -4,9 +4,10 @@
 -->
 
 <script lang="ts">
+  import { TOOLTIP_ELEMENT_ID, TOOLTIP_OWNER_ATTRIBUTE } from "config/constants";
   import tooltipState from "state/tooltip";
   import { tick } from "svelte";
-  import { TOOLTIP_ELEMENT_ID, TOOLTIP_OWNER_ATTRIBUTE, calculateTooltipPosition } from "utilities/tooltip";
+  import { calculateTooltipPosition } from "utilities/tooltip";
 
   const tooltipAreaSelector = `#${TOOLTIP_ELEMENT_ID}, [${TOOLTIP_OWNER_ATTRIBUTE}]`;
 

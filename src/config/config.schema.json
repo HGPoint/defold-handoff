@@ -20,13 +20,28 @@
         "guiNodeSpecialPropertiesCollapsed": {
           "type": "boolean"
         },
-        "guiNodeToolsCollapsed": {
+        "guiNodeLayoutCollapsed": {
+          "type": "boolean"
+        },
+        "guiNodeAtlasCollapsed": {
+          "type": "boolean"
+        },
+        "guiNodeComponentsCollapsed": {
+          "type": "boolean"
+        },
+        "guiNodeRemoveCollapsed": {
           "type": "boolean"
         },
         "guiNodeActionsCollapsed": {
           "type": "boolean"
         },
-        "guiNodesToolsCollapsed": {
+        "guiNodesComponentsCollapsed": {
+          "type": "boolean"
+        },
+        "guiNodesAtlasCollapsed": {
+          "type": "boolean"
+        },
+        "guiNodesRemoveCollapsed": {
           "type": "boolean"
         },
         "guiNodesActionsCollapsed": {
@@ -56,10 +71,16 @@
         "sectionToolsCollapsed": {
           "type": "boolean"
         },
+        "sectionRemoveCollapsed": {
+          "type": "boolean"
+        },
         "sectionActionsCollapsed": {
           "type": "boolean"
         },
         "sectionsToolsCollapsed": {
+          "type": "boolean"
+        },
+        "sectionsRemoveCollapsed": {
           "type": "boolean"
         },
         "sectionsActionsCollapsed": {
@@ -71,10 +92,34 @@
         "layersActionsCollapsed": {
           "type": "boolean"
         },
-        "gameObjectsToolsCollapsed": {
+        "gameObjectsComponentsCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectsAtlasCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectsRemoveCollapsed": {
           "type": "boolean"
         },
         "gameObjectsActionsCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectPropertiesCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectSpecialPropertiesCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectComponentsCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectAtlasCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectRemoveCollapsed": {
+          "type": "boolean"
+        },
+        "gameObjectActionsCollapsed": {
           "type": "boolean"
         }
       },
@@ -83,9 +128,14 @@
         "collapsed",
         "guiNodePropertiesCollapsed",
         "guiNodeSpecialPropertiesCollapsed",
-        "guiNodeToolsCollapsed",
+        "guiNodeLayoutCollapsed",
+        "guiNodeAtlasCollapsed",
+        "guiNodeComponentsCollapsed",
+        "guiNodeRemoveCollapsed",
         "guiNodeActionsCollapsed",
-        "guiNodesToolsCollapsed",
+        "guiNodesComponentsCollapsed",
+        "guiNodesAtlasCollapsed",
+        "guiNodesRemoveCollapsed",
         "guiNodesActionsCollapsed",
         "atlasPropertiesCollapsed",
         "atlasToolsCollapsed",
@@ -95,16 +145,22 @@
         "sectionGUIPropertiesCollapsed",
         "sectionAtlasPropertiesCollapsed",
         "sectionToolsCollapsed",
+        "sectionRemoveCollapsed",
         "sectionActionsCollapsed",
         "sectionsToolsCollapsed",
+        "sectionsRemoveCollapsed",
         "sectionsActionsCollapsed",
         "layerActionsCollapsed",
         "layersActionsCollapsed",
         "gameObjectPropertiesCollapsed",
         "gameObjectSpecialPropertiesCollapsed",
-        "gameObjectToolsCollapsed",
+        "gameObjectComponentsCollapsed",
+        "gameObjectAtlasCollapsed",
+        "gameObjectRemoveCollapsed",
         "gameObjectActionsCollapsed",
-        "gameObjectsToolsCollapsed",
+        "gameObjectsComponentsCollapsed",
+        "gameObjectsAtlasCollapsed",
+        "gameObjectsRemoveCollapsed",
         "gameObjectsActionsCollapsed"
       ]
     },

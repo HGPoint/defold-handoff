@@ -3,26 +3,6 @@
  * @packageDocumentation
  */
 
-
-/**
- * Scores a spot for an item; lower is better.
- */
-type PlacementScorer = (free: PackingRectangle, width: number, height: number, placed: PackingRectangle[]) => number[];
-
-/**
- * Orders items for packing.
- */
-type ItemComparer = (first: PackingItem, second: PackingItem) => number;
-
-/**
- * State of a fixed-size bin packing.
- */
-type BinPacking = {
-  freeRectangles: PackingRectangle[],
-  placed: PackingRectangle[],
-  placements: PackingPlacement[],
-}
-
 /**
  * Widths to try, relative to the ideal square side.
  */

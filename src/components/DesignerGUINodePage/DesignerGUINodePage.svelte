@@ -62,6 +62,7 @@
     }
   }
 
+  $: hasComponentActions = !!guiNode && (isGUITextType(guiNode.type) || !!$selectionState.meta?.canPullSpriteNames || ((isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)));
   $: updateData($selectionState);
   $: updatePlugin(guiNode);
   $: requestImage(guiNode);
@@ -85,22 +86,28 @@
       <PropertyLabel id={slice9EditorId} label="Slice 9" />
       <Slice9Editor id={slice9EditorId} label={guiNode.id} bind:value={guiNode.slice9} />
     </Properties>
-    <Slice9Trim />
-    <Actions title="Tools" collapseKey="guiNodeToolsCollapsed">
-      {#if isGUITextType(guiNode.type)}
-        <ActionButton label="Re-read Text Style" action="fixGUIText" />
-      {/if}
-      {#if $selectionState.meta?.canPullSpriteNames}
-        <ActionButton label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
-      {/if}
-      {#if (isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)}
-        <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
-      {/if}
-      <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
-      <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+    <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
       <ActionButton label="Export GUI as Spine" action="exportGUISpine" />
       <ActionButton label="Export GUI as Spine Attachments" action="exportGUISpineAttachments" />
       <ActionButton label="Export GUI as PSD" action="exportGUIPSD" />
+      <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
     </Actions>
+    {#if hasComponentActions}
+      <Actions title="Components" collapseKey="guiNodeComponentsCollapsed">
+        {#if isGUITextType(guiNode.type)}
+          <ActionButton label="Re-read Text Style" action="fixGUIText" />
+        {/if}
+        {#if $selectionState.meta?.canPullSpriteNames}
+          <ActionButton label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
+        {/if}
+        {#if (isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)}
+          <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
+        {/if}
+      </Actions>
+    {/if}
+    <Actions title="Atlas" collapseKey="guiNodeAtlasCollapsed">
+      <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
+    </Actions>
+    <Slice9Trim />
   </Page>
 {/if}

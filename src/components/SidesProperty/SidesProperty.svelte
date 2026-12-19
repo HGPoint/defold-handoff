@@ -12,7 +12,6 @@
   import PropertyLabel from "components/PropertyLabel";
   import SidesInput from "components/SidesInput";
   import { vector4 } from "utilities/math";
-  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId, isValueOverridden } from "utilities/ui";
 
   export let label: string;

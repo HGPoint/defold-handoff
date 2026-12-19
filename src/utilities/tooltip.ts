@@ -4,16 +4,6 @@
  */
 
 /**
- * Tooltip element id.
- */
-export const TOOLTIP_ELEMENT_ID = "tooltip";
-
-/**
- * Attribute marking a tooltip's owner element.
- */
-export const TOOLTIP_OWNER_ATTRIBUTE = "data-tooltip-owner";
-
-/**
  * Gap between a tooltip and its anchor.
  */
 export const TOOLTIP_GAP = 4;

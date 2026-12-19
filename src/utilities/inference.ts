@@ -4,10 +4,10 @@
  */
 
 import config from "config/config.json";
+import { TEXT_SPRITES_ATLAS_NAME } from "config/constants";
 import { resolveAtlasName } from "utilities/atlas";
 import { convertSpriteName } from "utilities/atlasConversion";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
-import { TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 import { resolveBaseBackgroundColor, resolveBaseColor, resolveBaseTextOutline, resolveBaseTextShadowColor } from "utilities/color";
 import { generateContextData } from "utilities/context";
 import { isLayerInferred } from "utilities/data";
@@ -20,7 +20,8 @@ import { isZeroVector, readableNumber, readableVector, vector4 } from "utilities
 import { calculateCenteredPosition, calculateChildPosition } from "utilities/pivot";
 import { ensureActionableLayer, findSlice9PlaceholderLayer, inferPlaceholderSlice9, isSlice9Layer } from "utilities/slice9";
 import { calculateTextScale, calculateTextStrokeWeight, resolveText } from "utilities/text";
-import { calculateRelativeTransform, createIdentityTransform, decomposeTransform } from "utilities/transform";
+import { renderSpriteImage } from "utilities/spriteRender";
+import { calculateRelativeTransform, createIdentityTransform, decomposeTransform, isLocalWidthVertical } from "utilities/transform";
 
 /**
  * Infers GUI data for layers.
@@ -62,9 +63,11 @@ export async function inferGUINode(layer: SceneNode, inferChildren = true, force
  */
 export async function resolveGUIInferenceTarget(layer: SceneNode): Promise<SceneNode> {
   let target: SceneNode = layer;
-  if (isFigmaComponentInstance(layer) && !hasOwnGUINodeSettings(layer) && !await isLayerSprite(layer)) {
+  if (isFigmaComponentInstance(layer) && !hasOwnGUINodeSettings(layer)) {
     const mainComponent = await findMainFigmaComponent(layer);
-    target = mainComponent && !mainComponent.remote ? mainComponent : layer;
+    const isSprite = !!mainComponent?.parent && isLayerAtlas(mainComponent.parent);
+    const writesToMainComponent = !!mainComponent && !mainComponent.remote && !isSprite;
+    target = writesToMainComponent ? mainComponent : layer;
   }
   return target;
 }
@@ -610,13 +613,14 @@ async function resolveGUITextSpriteNodeImpliedTextureSize(layer: TextNode) {
 }
 
 /**
- * Gets a text sprite's texture size from its render bounds.
+ * Gets a text sprite's texture size from its render bounds, in the text's own orientation (the texture is rendered without the text's rotation and flips).
  * @param layer - Text layer.
  * @returns Texture size.
  */
 function resolveGUITextSpriteNodeImpliedTextureSizeFromBounds(layer: TextNode & { absoluteRenderBounds: Rect }) {
-  const { width, height } = layer.absoluteRenderBounds;
-  const textureSize = vector4(width, height, 0, 0);
+  const { absoluteRenderBounds: { width, height }, absoluteTransform } = layer;
+  const isSwapped = isLocalWidthVertical(absoluteTransform);
+  const textureSize = isSwapped ? vector4(height, width, 0, 0) : vector4(width, height, 0, 0);
   return textureSize;
 }
 
@@ -626,7 +630,7 @@ function resolveGUITextSpriteNodeImpliedTextureSizeFromBounds(layer: TextNode & 
  * @returns Texture size.
  */
 async function resolveGUITextSpriteNodeImpliedTextureSizeFromExport(layer: TextNode) {
-  const bytes = await layer.exportAsync({ format: "PNG" });
+  const bytes = await renderSpriteImage(layer, { format: "PNG" });
   const image = figma.createImage(bytes);
   const { width, height } = await image.getSizeAsync();
   const textureSize = vector4(width, height, 0, 0);

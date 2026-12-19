@@ -70,7 +70,6 @@ function processPropertyChange(change: DocumentChange) {
   if (isDocumentPropertyChange(change)) {
     const { node } = change;
     if (node && !isFigmaRemoved(node)) {
-      // A scale also changes the size; the scale handler refreshes the size mode itself, after a slice 9 placeholder is redrawn.
       const scaled = hasScalePropertyChanged(change);
       if (hasNamePropertyChanged(change)) {
         onNamePropertyChange(node);

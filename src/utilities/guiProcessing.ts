@@ -4,11 +4,13 @@
  */
 
 import config from "config/config.json";
-import { isGUIBoxType, isGUIReplacedBySpine, isGUIReplacedByTemplate, SPINE_GUI_NODE_CUSTOM_TYPE } from "utilities/gui";
+import { SPINE_GUI_NODE_CUSTOM_TYPE } from "config/constants";
+import { isGUIBoxType, isGUIReplacedBySpine, isGUIReplacedByTemplate } from "utilities/gui";
 import { collapseGUINodes } from "utilities/guiCollapse";
 import { inferGUINode } from "utilities/inference";
 import { addVectors, flipVector, vector4 } from "utilities/math";
-import { applyRotationAndScale, calculatePivotOffset } from "utilities/transform";
+import { applyRotationAndScale, calculatePivotOffset, createIdentityTransform } from "utilities/transform";
+import { calculateSpineBoneToRootTransforms, transformSpineImageAttachment, transformSpineMeshVertices } from "utilities/spineTransform";
 import { tryRestoreSlice9LayerData } from "utilities/slice9";
 import { scaleGUINodes } from "utilities/targetScale";
 import { resolveDefaultRootSpineBone } from "utilities/spine";
@@ -254,8 +256,9 @@ function removeEmptyBones(spine: SpineData) {
 export async function postProcessGUISpineAttachmentsData(spine: SpineData): Promise<SpineData> {
   const { bones, slots, skins } = spine;
   const rootBone = findRootSpineBone(bones);
-  const rootedBoneCoordinates = collapseBoneCoordinates(bones);
-  moveAttachmentsToRoot(skins, slots, rootBone, rootedBoneCoordinates);
+  const [ root ] = rootBone;
+  const boneToRootTransforms = calculateSpineBoneToRootTransforms(bones, root);
+  moveAttachmentsToRoot(skins, slots, rootBone, boneToRootTransforms);
   return { ...spine, bones: rootBone };
 }
 
@@ -283,76 +286,37 @@ function rootBoneFilter(bone: SpineBoneData) {
 }
 
 /**
- * Resolves each bone's coordinates relative to the root.
- * @param originalBones - Bones.
- * @returns Coordinates by bone name.
- */
-function collapseBoneCoordinates(originalBones: SpineBoneData[]) {
-  const boneDepths = originalBones.reduce((depth, bone) => {
-    const { name } = bone;
-    let { parent } = bone;
-    let boneDepth = 0;
-    while (parent) {
-      boneDepth += 1;
-      parent = originalBones.find((bone) => bone.name === parent)?.parent;
-    }
-    depth[name] = boneDepth;
-    return depth;
-  }, {} as Record<string, number>);
-  const sortedBones = originalBones.slice().sort((bone1, bone2) => {
-    const depthBone1 = boneDepths[bone1.name];
-    const depthBone2 = boneDepths[bone2.name];
-    return depthBone1 - depthBone2; 
-  });
-  const originalBoneCoordinates = originalBones.reduce((coordinates, bone) => {
-    const { name, x, y } = bone;
-    const boneX = x ?? 0;
-    const boneY = y ?? 0;
-    coordinates[name] = vector4(boneX, boneY, 0, 0);
-    return coordinates;
-  }, {} as Record<string, Vector4>);
-  const collapsedBoneCoordinates = sortedBones.reduce((coordinates, bone) => {
-    const { name } = bone;
-    const { parent } = bone;
-    const boneCoordinates = originalBoneCoordinates[name];
-    if (parent) {
-      const parentCoordinates = originalBoneCoordinates[parent];
-      boneCoordinates.x += parentCoordinates.x;
-      boneCoordinates.y += parentCoordinates.y;
-    }
-    coordinates[name] = boneCoordinates;
-    return coordinates;
-  }, {} as Record<string, Vector4>);
-  return collapsedBoneCoordinates;
-}
-
-/**
- * Re-attaches every slot to the root bone, keeping positions.
+ * Re-attaches every slot to the root bone, keeping where each attachment is drawn: bone rotations, scales and flips are applied, not only positions.
  * @param skins - Skins.
  * @param slots - Slots.
  * @param collapsedBones - Root bone.
- * @param rootedBoneCoordinates - Bone coordinates relative to the root.
+ * @param boneToRootTransforms - Transforms from each bone's space into the root bone's space.
  */
-function moveAttachmentsToRoot(skins: SpineSkinData[], slots: SpineSlotData[], collapsedBones: SpineBoneData[], rootedBoneCoordinates: Record<string, Vector4>) {
+function moveAttachmentsToRoot(skins: SpineSkinData[], slots: SpineSlotData[], collapsedBones: SpineBoneData[], boneToRootTransforms: Record<string, TransformMatrix>) {
   const [ rootBone ] = collapsedBones;
   const [ { attachments } ] = skins;
-  return slots.forEach((slot) => {
+  slots.forEach((slot) => {
     const { bone, name, attachment: attachmentName } = slot;
-    const boneCoordinates = rootedBoneCoordinates[bone];
+    const boneTransform = boneToRootTransforms[bone] ?? createIdentityTransform();
     const attachment = attachments[name][attachmentName];
     slot.bone = rootBone.name;
-    if (attachment.type === "mesh") {
-      if (attachment.vertices) {
-        for (let index = 0; index < attachment.vertices.length; index += 2) {
-          attachment.vertices[index] += boneCoordinates.x;
-          attachment.vertices[index + 1] += boneCoordinates.y;
-        }
-      }
-    } else {
-      attachment.x = attachment.x ? attachment.x + boneCoordinates.x : boneCoordinates.x;
-      attachment.y = attachment.y ? attachment.y + boneCoordinates.y : boneCoordinates.y;
-    }
+    attachments[name][attachmentName] = moveAttachmentToRoot(attachment, boneTransform);
   });
+}
+
+/**
+ * Re-expresses one attachment in the root bone's space.
+ * @param attachment - Attachment in its bone's space.
+ * @param boneTransform - Transform from its bone's space into the root bone's space.
+ * @returns Attachment in the root bone's space.
+ */
+function moveAttachmentToRoot(attachment: SpineAttachmentData, boneTransform: TransformMatrix): SpineAttachmentData {
+  if (attachment.type === "mesh") {
+    const vertices = attachment.vertices ?? [];
+    const rootedVertices = transformSpineMeshVertices(vertices, boneTransform);
+    return { ...attachment, vertices: rootedVertices };
+  }
+  return transformSpineImageAttachment(attachment, boneTransform);
 }
 
 /**

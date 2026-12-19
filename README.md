@@ -1,115 +1,57 @@
 # [Defold Handoff](https://www.figma.com/community/plugin/1359029081454325668/defold-handoff)
 
-This plugin streamlines the resource handoff process for the Defold game engine, enabling you to manage GUI and game-related designs, as well as sprite atlases, directly from Figma. It includes a powerful editor and additional tools, such as a Slice9 generator/editor.
+Defold Handoff is a Figma plugin that turns your designs into files the [Defold](https://defold.com) game engine can open: GUI scenes, game collections and sprite atlases. Keep designing in Figma as usual; the plugin reads your frames and layers and exports them with Defold's properties already set.
 
-The plugin offers three modes, each tailored to specific needs:
+## Modes
 
-1. GUI Developer Mode – for handing off GUI resources.
-2. GUI Designer Mode – for managing and refining GUI designs.
-3. Game Designer Mode – for handing off game-related resources.
+The plugin has four modes, each showing only what that person needs:
 
-**Atlases:**
+| Mode | For | Main jobs |
+| --- | --- | --- |
+| **GUI Developer Mode** | Developers and technical artists | Set every Defold GUI property, configure the project, export GUI files, atlases and bundles, copy GUI into Defold |
+| **GUI Designer Mode** | UI designers | Scale elements, edit Slice 9 visually, build atlases, export GUI to Spine or Photoshop |
+| **Game Designer Mode** | Level and game designers | Turn layouts into game objects and collections, control depth, export collections and atlases |
+| **Maintenance Mode** | Whoever looks after the file | Inspect the plugin's hidden data, review instance overrides, clean up leftovers |
 
-- Create and manage sprite atlases directly within your Figma project.
-- Bundle or combine atlases for streamlined export.
-- Export atlases and other image resources for your Defold project with a single click.
+## Features
 
-**GUI and Game Objects:**
+**Atlases**
 
-- Design and manage Defold's GUI components, game objects and collections as frames in Figma.
-- Fully leverage Figma's design tools without limitations.
-- Edit native Defold properties using a custom editor inside Figma.
-- Export components as-is or bundled with atlases and other resources.
-- Use a variety of additional tools to speed up or fully automate handoff process.
+- Build sprite atlases right in Figma and use their sprites as component instances.
+- Pull a whole GUI or game object's graphics into a new atlas, or clone it with its own atlas.
+- Trim images down to their smallest Slice 9 version before adding them to an atlas.
+- Sort, pack and tidy atlases, group them in sections, and export them with one click.
 
-## Code Structure
+**GUI and game objects**
 
-### Plugin Entry Points
+- Design GUI scenes, game objects and collections as ordinary Figma frames.
+- Edit native Defold properties in the plugin panel; most are read from the design automatically.
+- Edit Slice 9 borders visually. Turning Slice 9 on switches the node to manual size mode.
+- Rotation, flips and scale come out the same in Defold, Spine and Photoshop exports.
+- Design at one scale and export at another (for example, design at @1x and ship at @2x).
+- Export single files or ready-to-drop bundles, reusable GUI templates, and Spine or PSD versions of a screen.
+- Paste GUI straight into an open Defold GUI file with the companion editor extension.
 
-- `src/app.ts` – The entry point for the UI application. It handles the editor UI and interactions with browser APIs. [Svelte 5](https://github.com/sveltejs/svelte) is used as the framework for UI and state management.
-- `src/plugin.ts`– The entry point for the Figma plugin application. It manages business logic, including atlases, GUI nodes, game objects, and the overall project.
+**File health**
 
-### Pseudo-API
+- Maintenance Mode shows the plugin data on any layer and cleans up leftovers.
+- Tidy Up Atlas fixes sprite names and removes stray flips or rotations from sprites, and exports warn you when a sprite needs it.
 
-- `src/handoff/atlas.ts` – Provides endpoints for managing atlas-related features, including creating, updating, and exporting atlases.
-- `src/handoff/bundle.ts` – Provides endpoints for managing resource bundles, primarily focusing on export features.
-- `src/handoff/gameCollection.ts` – Provides endpoints for managing game object-related features, including editing, updating, and exporting game objects.
-- `src/handoff/gui.ts` – Provides endpoints for managing GUI-related features, including editing, updating, and exporting GUI nodes.
-- `src/handoff/project.ts` – Provides endpoints for managing project-related features, primarily focusing on configuration (e.g., screen size, paths, fonts).
-- `src/handoff/section.ts` – Provides endpoints for managing contextual resource organization features using Figma sections, primarily focusing on configuration (e.g., bundling and combining atlases, managing layers and materials).
+## Documentation
 
-### Utilities
+- [User Guide](docs/USER_GUIDE.md): how to use every mode.
+- [Technical Documentation](docs/TECHNICAL.md): architecture, source layout, conventions and how to build the plugin.
 
-- `src/utilities/archive.ts` – Handles file archiving using [JSZip](https://github.com/Stuk/jszip).
-- `src/utilities/array.ts` – Handles array operations.
-- `src/utilities/atlas.ts` – Handles operations with atlases.
-- `src/utilities/atlasConversion.ts` – Handles atlas data conversion from Figma into Defold-like properties.
-- `src/utilities/atlasExport.ts` – Handles atlas data export.
-- `src/utilities/atlasProcessing.ts` – Handles atlas data processing and transformation.
-- `src/utilities/atlasSerialization.ts` – Handles atlas data serialization.
-- `src/utilities/atlasUpdate.ts` – Handles atlas data serialization.
-- `src/utilities/blob.ts`
-- `src/utilities/clipboard.ts` – Handles clipboard interactions.
-- `src/utilities/color.ts` – Handles color operations.
-- `src/utilities/context.ts` – Handles contextual resource organization (e.g., bundling and combining atlases, managing layers and materials).
-- `src/utilities/data.ts` – Handles basic data processing.
-- `src/utilities/dataSerialization.ts` – Handles Defold property serialization.
-- `src/utilities/defaults.ts` – Handles operations with default values for the Defold and special properties.
-- `src/utilities/defold.ts` – Handles operations with Defold's component text format.
-- `src/utilities/delay.ts` – Handles time delay operations.
-- `src/utilities/document.ts` – Handles changes to the Figma document.
-- `src/utilities/download.ts` – Handles downloads.
-- `src/utilities/error.ts` – Handles error management.
-- `src/utilities/evaluation.ts` – Handles evaluating math expressions using [math-expression-evaluator](https://github.com/bugwheels94/math-expression-evaluator).
-- `src/utilities/figma.ts` – Handles operations with Figma layers, properties and plugin data storage.
-- `src/utilities/font.ts` – Handles fonts, including extraction and processing of font data.
-- `src/utilities/gameCollection.ts` – Handles operations with game objects and collections.
-- `src/utilities/gameCollectionConversion.ts` – Handles game-related data conversion from Figma into Defold-like properties.
-- `src/utilities/gameCollectionExport.ts` – Handles game-related data export.
-- `src/utilities/gameCollectionProcessing.ts` – Handles game-related data processing and transformation.
-- `src/utilities/gameCollectionSerialization.ts` – Handles game-related data serialization.
-- `src/utilities/gameCollectionUpdate.ts` – Handles editing of game objects in Figma.
-- `src/utilities/gui.ts` – Handles operations with GUI nodes.
-- `src/utilities/guiConversion.ts` – Handles GUI-related data conversion from Figma into Defold-like properties.
-- `src/utilities/guiExport.ts` – Handles GUI-related data export.
-- `src/utilities/guiProcessing.ts` – Handles GUI-related data processing and transformation.
-- `src/utilities/guiSerialization.ts` – Handles GUI-related data serialization.
-- `src/utilities/guiUpdate.ts` – Handles editing of GUI nodes in Figma.
-- `src/utilities/inference.ts` – Handles Defold-like property inference from Figma layer properties.
-- `src/utilities/layer.ts` – Handles GUI layer data, including extraction and processing of it.
-- `src/utilities/math.ts` – Handles math.
-- `src/utilities/path.ts` – Handles operations with paths based on the project configuration.
-- `src/utilities/pivot.ts` – Handles calculating positions relative to different pivots and environments.
-- `src/utilities/psd.ts`
-- `src/utilities/psdConversion.ts`
-- `src/utilities/psdExport.ts`
-- `src/utilities/psdSerialization.ts`
-- `src/utilities/resources.ts` – Handles resource handoff.
-- `src/utilities/scheme.ts` – Handles GUI scheme boilerplate code.
-- `src/utilities/selection.ts` – Handles operations with selection in Figma.
-- `src/utilities/slice9.ts` – Handles Slice9 placeholders in Figma.
-- `src/utilities/spine.ts`
-- `src/utilities/spineConversion.ts`
-- `src/utilities/spineExport.ts`
-- `src/utilities/spineResource.ts`
-- `src/utilities/spineSerialization.ts`
-- `src/utilities/sprite.ts`
-- `src/utilities/text.ts` – Handles operations with text.
-- `src/utilities/texture.ts` – Handles texture data, including extraction and processing of it.
-- `src/utilities/transformPipeline.ts` – Provides pipeline for data transformation.
-- `src/utilities/ui.ts` – Handles operations within UI application.
-- `src/utilities/updatePipeline.ts` – Provides pipeline for data editing.
-- `src/utilities/validation.ts` – Handles data and resource validation.
-- `src/utilities/variantPipeline.ts` – Handles data and resource validation.
+## Development
 
-### Types
+```sh
+npm install
+npm run watch   # rebuild dist/ on every change
+npm run check   # typecheck, lint and tests
+```
 
-`src/types/*.d.ts` – Type definitions.
-
-### UI
-
-`src/components/**/*.*` – Svelte components for the UI application.
+In the Figma desktop app, choose **Plugins → Development → Import plugin from manifest…** and pick `manifest.json`. See [Technical Documentation](docs/TECHNICAL.md) for details.
 
 ## License
 
-This project is licensed under the MIT License — see the LICENSE file for details.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.

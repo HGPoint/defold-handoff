@@ -1,6 +1,5 @@
 import tips from "config/tips.json";
 import { resolvePropertyTip } from "utilities/tips";
-import type { PropertyTipKey } from "utilities/tips";
 import { describe, expect, it } from "vitest";
 
 describe("tips", () => {

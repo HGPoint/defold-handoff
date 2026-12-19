@@ -75,23 +75,25 @@
     {/if}
   </Properties>
   {#if !massProperties.exclude}
-    <Actions title="Tools" collapseKey="guiNodesToolsCollapsed">
+    <Actions title="Export" collapseKey="guiNodesActionsCollapsed">
+      <ActionButton label="Export GUI" action="exportGUI" />
+      <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+    </Actions>
+    <GUIBundleExport />
+    <Actions title="Components" collapseKey="guiNodesComponentsCollapsed">
       <ActionButton label="Infer Properties from Figma" action="fixGUI" />
       {#if $selectionState.meta?.canPullSpriteNames}
         <ActionButton label="Pull Sprite Names from Atlases" action="pullSpriteNames" />
       {/if}
+    </Actions>
+    <Actions title="Atlas" collapseKey="guiNodesAtlasCollapsed">
+      {#if $selectionState.layers.length > 1}
+        <ActionButton label="Create Atlas" action="createAtlas" />
+      {/if}
       <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
-      <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+    </Actions>
+    <Actions title="Remove" collapseKey="guiNodesRemoveCollapsed">
       <ActionButton label="Clear GUI Settings" action="removeGUI" />
     </Actions>
-    <Actions title="Export" collapseKey="guiNodesActionsCollapsed">
-      <ActionButton label="Export GUI" action="exportGUI" />
-    </Actions>
-    <GUIBundleExport />
-    {#if $selectionState.layers.length > 1}
-      <Actions title="Atlas" collapseKey="layersActionsCollapsed">
-        <ActionButton label="Create Atlas" action="createAtlas" />
-      </Actions>
-    {/if}
   {/if}
 </Page>

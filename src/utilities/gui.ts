@@ -120,11 +120,6 @@ export function isGUIReplacedByTemplate(data: GUINodeData) {
 }
 
 /**
- * Custom node type of Spine GUI nodes (hash of "Spine").
- */
-export const SPINE_GUI_NODE_CUSTOM_TYPE = 405028931;
-
-/**
  * Checks whether the GUI node is replaced by a Spine scene.
  * @param data - GUI node settings to check.
  * @returns Whether the GUI node is replaced by a Spine scene.

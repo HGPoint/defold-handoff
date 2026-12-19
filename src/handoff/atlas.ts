@@ -165,9 +165,14 @@ export function removeAtlases(layers: DataLayer[]): void {
 /**
  * Fixes common issues in atlases.
  * @param layers - Atlases to fix.
+ * @returns Number of sprites whose own flip or rotation was removed.
  */
-export function fixAtlases(layers: ComponentSetNode[]): void {
-  layers.forEach(fixAtlas);
+export function fixAtlases(layers: ComponentSetNode[]): number {
+  let straightenedCount = 0;
+  for (const layer of layers) {
+    straightenedCount += fixAtlas(layer);
+  }
+  return straightenedCount;
 }
 
 /**
@@ -247,9 +252,11 @@ export function updateAtlasSprites(sprites: ComponentNode[], data: PluginSprites
 /**
  * Fixes common issues in individual sprites.
  * @param sprites - Sprite components to fix.
+ * @returns Number of sprites whose own flip or rotation was removed.
  */
-export function fixSprites(sprites: ComponentNode[]): void {
-  fixAtlasSprites(sprites);
+export function fixSprites(sprites: ComponentNode[]): number {
+  const straightenedCount = fixAtlasSprites(sprites);
+  return straightenedCount;
 }
 
 /**

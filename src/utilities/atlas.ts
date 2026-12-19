@@ -11,6 +11,13 @@ import { completeAtlasData, ensureAtlasLayer, extractAtlasOriginalData, updateAt
 import { findSectionWithContextData } from "utilities/context";
 import { findMainFigmaComponent, getPluginData, isFigmaComponent, isFigmaComponentSet, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, layerSorterByName, lockFigmaLayer, removePluginData, setPluginData } from "utilities/figma";
 import { reorderChildrenInLayersPanel } from "utilities/layerOrder";
+import { vector4 } from "utilities/math";
+import { calculateTransformedRectangleBounds, isIdentityLinearTransform, removeLinearTransform, translateTransform } from "utilities/transform";
+
+/**
+ * Smallest side of a frame wrapping a rotated or flipped sprite source.
+ */
+const MIN_SPRITE_WRAPPER_SIZE = 0.01;
 
 /**
  * Pipeline that turns atlas layers into export data.
@@ -263,11 +270,13 @@ async function createAtlasBackground(atlas: ComponentSetNode) {
 /**
  * Fixes an atlas and its sprites.
  * @param layer - Atlas to fix.
+ * @returns Number of sprites whose own flip or rotation was removed.
  */
-export function fixAtlas(layer: ComponentSetNode) {
+export function fixAtlas(layer: ComponentSetNode): number {
   styleAtlas(layer);
   fitAtlas(layer);
-  fixSprites(layer);
+  const straightenedCount = fixSprites(layer);
+  return straightenedCount;
 }
 
 /**
@@ -347,13 +356,56 @@ export function createSpriteLayers(layers: SceneNode[]) {
 }
 
 /**
+ * Wraps a rotated or flipped layer in an axis-aligned frame, so the sprite made from it has no rotation or flip of its own. Instances never show their main component's own transform, while its export does, so a transformed sprite would look different in Figma and in Defold.
+ * @param layer - Layer to make a sprite from.
+ * @returns The layer, or the frame wrapping it.
+ */
+function ensureUntransformedSpriteSource(layer: SceneNode): SceneNode {
+  const { relativeTransform } = layer;
+  const isTransformed = !isIdentityLinearTransform(relativeTransform);
+  return isTransformed ? wrapTransformedSpriteSource(layer) : layer;
+}
+
+/**
+ * Puts a rotated or flipped layer into a frame around its bounds, keeping where it is drawn.
+ * @param layer - Rotated or flipped layer.
+ * @returns Wrapping frame.
+ */
+function wrapTransformedSpriteSource(layer: SceneNode): FrameNode {
+  const { parent, relativeTransform, width, height, name } = layer;
+  const size = vector4(width, height, 0, 0);
+  const bounds = calculateTransformedRectangleBounds(relativeTransform, size);
+  const wrapper = figma.createFrame();
+  wrapper.name = name;
+  wrapper.fills = [];
+  wrapper.clipsContent = false;
+  if (parent) {
+    const index = parent.children.indexOf(layer);
+    parent.insertChild(index, wrapper);
+  }
+  if ("layoutPositioning" in layer && layer.layoutPositioning === "ABSOLUTE") {
+    wrapper.layoutPositioning = "ABSOLUTE";
+  }
+  const wrapperWidth = Math.max(bounds.width, MIN_SPRITE_WRAPPER_SIZE);
+  const wrapperHeight = Math.max(bounds.height, MIN_SPRITE_WRAPPER_SIZE);
+  wrapper.resizeWithoutConstraints(wrapperWidth, wrapperHeight);
+  wrapper.x = bounds.x;
+  wrapper.y = bounds.y;
+  wrapper.appendChild(layer);
+  const wrappedTransform = translateTransform(relativeTransform, -bounds.x, -bounds.y);
+  layer.relativeTransform = wrappedTransform;
+  return wrapper;
+}
+
+/**
  * Creates a sprite component from a layer.
  * @param layer - Layer to create the sprite from.
  * @returns Sprite.
  */
 export function createSpriteLayer(layer: SceneNode) {
   const trimData = layer.getPluginData("defoldSlice9Trim");
-  const sprite = figma.createComponentFromNode(layer);
+  const spriteSource = ensureUntransformedSpriteSource(layer);
+  const sprite = figma.createComponentFromNode(spriteSource);
   if (trimData) {
     sprite.setPluginData("defoldSlice9Trim", trimData);
   }
@@ -482,32 +534,57 @@ function applyPackingLayout(atlas: ComponentSetNode, layout: PackingLayout) {
 /**
  * Fixes the sprites of an atlas.
  * @param layer - Atlas.
+ * @returns Number of sprites whose own flip or rotation was removed.
  */
-function fixSprites(layer: ComponentSetNode) {
-  layer.children.forEach(tryFixSprite);
+function fixSprites(layer: ComponentSetNode): number {
+  let straightenedCount = 0;
+  for (const child of layer.children) {
+    const straightened = tryFixSprite(child);
+    straightenedCount += straightened ? 1 : 0;
+  }
+  return straightenedCount;
 }
 
 /**
  * Fixes a layer if it is a sprite.
  * @param layer - Layer to fix.
+ * @returns Whether its own flip or rotation was removed.
  */
-function tryFixSprite(layer: SceneNode) {
-  if (isFigmaComponent(layer)) {
-    fixSprite(layer);
-  }
+function tryFixSprite(layer: SceneNode): boolean {
+  const straightened = isFigmaComponent(layer) && fixSprite(layer);
+  return straightened;
 }
 
 /**
- * Fixes a sprite's name, lock and size.
+ * Fixes a sprite's name, lock, flip or rotation, and size.
  * @param sprite - Sprite to fix.
+ * @returns Whether its own flip or rotation was removed.
  */
-export function fixSprite(sprite: ComponentNode) {
+export function fixSprite(sprite: ComponentNode): boolean {
   fixSpriteName(sprite);
   lockSprite(sprite);
+  const straightened = tryStraightenSprite(sprite);
   fitSprite(sprite);
   removePluginData(sprite, "defoldGUINode");
   removePluginData(sprite, "defoldGameObject");
   removePluginData(sprite, "defoldSlice9");
+  return straightened;
+}
+
+/**
+ * Removes a sprite's own flip and rotation, which only the atlas page and the export show, never its instances. Instances keep their look; the atlas page and the export then match them.
+ * @param sprite - Sprite to straighten.
+ * @returns Whether it was flipped or rotated.
+ */
+function tryStraightenSprite(sprite: ComponentNode): boolean {
+  const { relativeTransform, width, height } = sprite;
+  const isTransformed = !isIdentityLinearTransform(relativeTransform);
+  if (isTransformed) {
+    const size = vector4(width, height, 0, 0);
+    const straightenedTransform = removeLinearTransform(relativeTransform, size);
+    sprite.relativeTransform = straightenedTransform;
+  }
+  return isTransformed;
 }
 
 /**

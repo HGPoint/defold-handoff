@@ -1,51 +1,35 @@
 <!--
   @component
-  Compact segmented switch between views, shown as icon buttons (fits a property label row).
-  - `label` - Accessible name of the switch.
-  - `options` - Views to switch between.
-  - `value` - Current view.
-  - `onChange` - Called with the chosen view.
-  - `disabled` - Whether the switch is disabled.
+  Compact on/off toggle between two views, shown as a checkbox with a text label (fits a property label row).
+  - `label` - Toggle text, naming the view shown when checked.
+  - `checked` - Whether the view named by the label is shown.
+  - `onChange` - Called with the new checked state.
+  - `disabled` - Whether the toggle is disabled.
 -->
 
 <script lang="ts">
+  import { generateRandomId } from "utilities/ui";
+
   export let label: string;
-  export let options: ViewSwitchOption[];
-  export let value: string;
-  export let onChange: (value: string) => void;
+  export let checked: boolean;
+  export let onChange: (checked: boolean) => void;
   export let disabled = false;
 
-  function isOptionSelected(option: ViewSwitchOption, selectedValue: string): boolean {
-    return option.value === selectedValue;
-  }
+  const id = generateRandomId();
 
-  function onOptionClick(option: ViewSwitchOption) {
-    if (!isOptionSelected(option, value)) {
-      onChange(option.value);
-    }
+  function onInputChange(event: Event & { currentTarget: HTMLInputElement }) {
+    const isChecked = event.currentTarget.checked;
+    onChange(isChecked);
   }
 </script>
 
-<div
-  class="viewSwitch"
-  role="group"
-  aria-label={label}>
-    {#each options as option (option.value)}
-      <button
-        class="viewSwitchButton"
-        class:viewSwitchButton-is-selected={isOptionSelected(option, value)}
-        type="button"
-        title={option.label}
-        aria-label={option.label}
-        aria-pressed={isOptionSelected(option, value)}
-        {disabled}
-        on:click={() => onOptionClick(option)}>
-          <svg
-            class="viewSwitchIcon"
-            viewBox="0 0 12 12"
-            aria-hidden="true">
-              <path d={option.iconPath} />
-          </svg>
-      </button>
-    {/each}
-</div>
+<input
+  {id}
+  class="viewSwitchInput"
+  type="checkbox"
+  {checked}
+  {disabled}
+  on:change={onInputChange} />
+<label for={id} class="viewSwitch">
+  {label}
+</label>

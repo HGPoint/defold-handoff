@@ -3,6 +3,8 @@
  * @packageDocumentation
  */
 
+import { GUI_NODE_OVERRIDES_DATA_KEY_PREFIX } from "config/constants";
+
 /**
  * Readable labels by plugin data key.
  */
@@ -19,17 +21,12 @@ const PLUGIN_DATA_LABELS: Record<string, string> = {
 };
 
 /**
- * Document key prefix of mirrored overrides.
- */
-const OVERRIDE_KEY_PREFIX = "defoldGUINodeOverride-";
-
-/**
  * Resolves a readable name for a plugin data key.
  * @param key - Plugin data key.
  * @returns Readable name, or the key itself for unknown data.
  */
 export function resolvePluginDataLabel(key: string): string {
-  const isOverrideCopy = key.startsWith(OVERRIDE_KEY_PREFIX);
+  const isOverrideCopy = key.startsWith(GUI_NODE_OVERRIDES_DATA_KEY_PREFIX);
   return isOverrideCopy ? "Instance override copy" : PLUGIN_DATA_LABELS[key] ?? key;
 }
 
@@ -39,7 +36,7 @@ export function resolvePluginDataLabel(key: string): string {
  * @returns Whether the key is known.
  */
 export function isKnownPluginDataKey(key: string): boolean {
-  return key in PLUGIN_DATA_LABELS || key.startsWith(OVERRIDE_KEY_PREFIX);
+  return key in PLUGIN_DATA_LABELS || key.startsWith(GUI_NODE_OVERRIDES_DATA_KEY_PREFIX);
 }
 
 /**

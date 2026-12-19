@@ -3,61 +3,8 @@
  * @packageDocumentation
  */
 
+import { SLICE9_SERVICE_FRAME_PREFIX } from "config/constants";
 import { vector4 } from "utilities/math";
-
-/**
- * Position of a cell along one axis: the start border, the stretched middle or the end border.
- */
-export type Slice9AxisPart = "start" | "center" | "end"
-
-/**
- * One of the nine slice 9 cells.
- */
-export type Slice9Cell = {
-  name: string,
-  horizontal: Slice9AxisPart,
-  vertical: Slice9AxisPart,
-}
-
-/**
- * Placement of a service frame along one axis.
- */
-export type Slice9AxisPlacement = {
-  /** Whether the frame exists (a border cell needs a non-zero border). */
-  enabled: boolean,
-  /** Frame length while the image is rendered at the layer's size. */
-  size: number,
-  offset: number,
-  /** Offset of the layer clone inside the frame. */
-  cloneOffset: number,
-  constraint: "MIN" | "STRETCH" | "MAX",
-  /** Frame length and offset once fitted to the placeholder. */
-  finalSize: number,
-  finalOffset: number,
-}
-
-/**
- * Width and height of a layer.
- */
-export type Slice9Size = {
-  width: number,
-  height: number,
-}
-
-/**
- * Everything needed to create one service frame.
- */
-export type Slice9CellPlan = {
-  name: string,
-  horizontal: Slice9AxisPlacement,
-  vertical: Slice9AxisPlacement,
-  scaleMode: "TILE" | "CROP",
-}
-
-/**
- * Prefix of every service frame name.
- */
-export const SLICE9_SERVICE_FRAME_PREFIX = "slice9Frame-";
 
 /**
  * The nine cells, in creation order.

@@ -7,10 +7,10 @@ import config from "config/config.json";
 import { findAtlases, reduceAtlasIdsFromResources } from "utilities/atlas";
 import { canProcessChildLayer, isLayerSkipped } from "utilities/data";
 import { areEqualComponentPropertySets, equalExposedComponentProperties, findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaRectangle, isFigmaSlice, isFigmaText, isLayerData, isLayerSprite, isVisible, resolveExportChildren } from "utilities/figma";
-import { extractFontData } from "utilities/font";
 import { isGUITemplate, resolveGUIFilePath, resolveGUINodeForcedName, resolveGUINodeNamePrefix, resolveGUINodePluginData } from "utilities/gui";
 import { convertBoxGUINodeData, convertGUIData, convertImpliedBoxGUINodeData, convertTextGUINodeData, convertTextSpriteGUINodeData } from "utilities/guiConversion";
 import { captureGUINodeDataSnapshot, restoreGUINodeDataSnapshot, trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
+import { extractGUIResourceData } from "utilities/guiResources";
 import { inferGUIBox, inferGUIText, resolveGUIInferenceTarget, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { extractLayerData } from "utilities/layer";
 import { vector4 } from "utilities/math";
@@ -20,19 +20,9 @@ import { generatePSDLayerData } from "utilities/psdExport";
 import { isSlice9ServiceLayer, isUsedSlice9Layer } from "utilities/slice9";
 import { resolveSpineFilePath, resolveSpineSkeletonData } from "utilities/spine";
 import { generateSpineBoneData, generateSpineSkinData, generateSpineSlotData } from "utilities/spineExport";
-import { extractSpineData } from "utilities/spineResource";
-import { extractTextureData, generateAtlasesTextureData } from "utilities/texture";
+import { generateAtlasesTextureData } from "utilities/texture";
 import { isTextExportedAsSprite } from "utilities/textSprite";
 import { extractExportVariants, reduceVariantValues } from "utilities/variantPipeline";
-
-/**
- * Default GUI pack options.
- */
-export const DEFAULT_PACK_OPTIONS: GUIPackOptions = {
-  textAsSprites: false,
-  collapseTemplates: false,
-  collapseEmpty: false,
-};
 
 /**
  * Exports a GUI with its nodes.
@@ -549,11 +539,10 @@ export async function exportGUIPSDData(guiData: GUIData): Promise<PSDData> {
 export async function exportGUIResources({ layer, parameters: { textAsSprites, collapseTemplates, textureAtlasIds } }: GUIExportPipelineData): Promise<PipelineResources> {
   textAsSprites = textAsSprites || false;
   const skipVariants = collapseTemplates || false;
-  const foundTextures = await extractTextureData({ layer, skipVariants, textAsSprites, textSpriteDataKey: "defoldGUINode", atlasIds: textureAtlasIds });
+  const foundResources = await extractGUIResourceData({ layer, skipVariants, textAsSprites, textSpriteDataKey: "defoldGUINode", atlasIds: textureAtlasIds });
   const requiredTextures = textureAtlasIds ? await generateAtlasesTextureData(textureAtlasIds, textAsSprites) : {};
-  const textures = { ...foundTextures, ...requiredTextures };
-  const fonts = await extractFontData({ layer, skipVariants });
-  const spines = await extractSpineData({ layer, skipVariants });
+  const textures = { ...foundResources.textures, ...requiredTextures };
+  const { fonts, spines } = foundResources;
   const layers = extractLayerData(layer);
   return {
     textures,

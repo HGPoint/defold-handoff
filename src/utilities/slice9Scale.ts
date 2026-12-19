@@ -3,20 +3,9 @@
  * @packageDocumentation
  */
 
+import { SLICE9_SCALE_TOLERANCE } from "config/constants";
 import { multiplyVectorByValue, readableNumber, readableVector } from "utilities/math";
 
-/**
- * Relative tolerance for treating border ratios as one uniform scale.
- */
-const SLICE9_SCALE_TOLERANCE = 0.01;
-
-/**
- * Slice 9 borders and the scale a placeholder is shown at.
- */
-type ReconciledSlice9 = {
-  slice9: Vector4,
-  scale: number,
-}
 
 /**
  * Multiplies borders by the scale they are shown at.

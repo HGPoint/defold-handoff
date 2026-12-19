@@ -3,20 +3,7 @@
  * @packageDocumentation
  */
 
-/**
- * Variant property holding the sprite name.
- */
-const SPRITE_VARIANT_PROPERTY = "Sprite";
-
-/**
- * Separator between variant properties.
- */
-const VARIANT_PAIR_SEPARATOR = ",";
-
-/**
- * Separator between a variant property and its value.
- */
-const VARIANT_VALUE_SEPARATOR = "=";
+import { SPRITE_VARIANT_PROPERTY, VARIANT_PAIR_SEPARATOR, VARIANT_VALUE_SEPARATOR } from "config/constants";
 
 /**
  * Splits a variant property pair (`Key=Value`) into its trimmed key and value.

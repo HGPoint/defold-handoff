@@ -10,7 +10,6 @@
 <script lang="ts">
   import NumberInput from "components/NumberInput";
   import PropertyLabel from "components/PropertyLabel";
-  import type { PropertyTipKey } from "utilities/tips";
   import { generateRandomId } from "utilities/ui";
 
   export let label: string;

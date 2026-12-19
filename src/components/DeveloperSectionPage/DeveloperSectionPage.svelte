@@ -59,12 +59,14 @@
       <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
       <ActionButton label="Sort Atlases by Name" action="sortSectionAtlasesName" />
       <ActionButton label="Pack Atlases Tightly" action="packSectionAtlases" />
-      <ActionButton label="Clear Section Settings" action="removeSections" />
-      <ActionButton label="Unmark Atlases" action="removeAtlases" />
     </Actions>
     <Actions title="Export" collapseKey="sectionActionsCollapsed">
       <ActionButton label="Export Atlases" action="exportAtlases" />
       <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
+    </Actions>
+    <Actions title="Remove" collapseKey="sectionRemoveCollapsed">
+      <ActionButton label="Clear Section Settings" action="removeSections" />
+      <ActionButton label="Unmark Atlases" action="removeAtlases" />
     </Actions>
   </Page>
 {/if}

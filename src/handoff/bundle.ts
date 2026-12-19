@@ -14,14 +14,6 @@ import { resolveFigmaNodeId } from "utilities/figma";
 import { resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 
 /**
- * Bundle layers split by kind.
- */
-type BundleLayers = {
-  gui: Exclude<ExportableLayer, SliceLayer>[],
-  gameObjects: Exclude<ExportableLayer, SliceLayer>[],
-}
-
-/**
  * Exports the bundle's atlases, if the options include them.
  * @param layers - Bundle layers.
  * @param options - Bundle export options.

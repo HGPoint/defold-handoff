@@ -12,16 +12,6 @@ import { applyRotationAndScale, calculatePivotOffset, calculateTransformedCenter
 export { isPivotEast, isPivotHorizontalCenter, isPivotNorth, isPivotSouth, isPivotVerticalCenter, isPivotWest } from "utilities/pivotDirection";
 
 /**
- * Parent data needed to position a layer.
- */
-type PositionExportOptions = Omit<ExportParentData, "parentId"> & { asTemplate?: boolean };
-
-/**
- * Plugin data needed to position a layer.
- */
-type PositionPluginData = WithNull<PluginGUINodeData | PluginGameObjectData>;
-
-/**
  * Checks whether a layer exports as a template reference, always centered.
  * @param options - Export options.
  * @param data - Plugin data of the layer.

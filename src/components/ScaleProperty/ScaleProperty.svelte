@@ -11,10 +11,7 @@
 
 <script lang="ts">
   import NumberInput from "components/NumberInput";
-  import Override from "components/Override";
-  import PropertyLabel from "components/PropertyLabel";
-  import type { PropertyTipKey } from "utilities/tips";
-  import { generateRandomId, isValueOverridden } from "utilities/ui";
+  import Property from "components/Property";
 
   export let label: string;
   export let tip: WithNull<PropertyTipKey> = null;
@@ -22,8 +19,6 @@
   export let disabled = false;
   export let originalValue: WithNull<number> = null;
   export let min: number = 0;
-
-  const id = generateRandomId();
 
   let editedValue: number = value;
 
@@ -38,24 +33,22 @@
   $: refreshEditedValue(value);
 </script>
 
-<PropertyLabel
-  {id}
+<Property
   {label}
   {tip}
-  isOverridden={isValueOverridden(value, originalValue)} />
-<div
-  class="widgetScale"
-  class:widgetScale-is-overridden={isValueOverridden(value, originalValue)}>
+  bind:value
+  {originalValue}
+  containerClass="widgetScale" highlightsContainer
+  let:id>
     <NumberInput
       {id}
       {min}
       {disabled}
-      bind:value={value} />
+      bind:value={editedValue} />
     <button
       class="widgetApply"
       {disabled}
       on:click={onApplyClick}>
         Apply
     </button>
-    <Override bind:value={value} {originalValue} />
-</div>
+</Property>

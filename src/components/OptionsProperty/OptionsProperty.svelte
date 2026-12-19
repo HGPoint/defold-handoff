@@ -10,10 +10,7 @@
 -->
 
 <script lang="ts" generics="T extends PluginGUINodeData[keyof PluginGUINodeData]">
-  import Override from "components/Override";
-  import PropertyLabel from "components/PropertyLabel";
-  import type { PropertyTipKey } from "utilities/tips";
-  import { generateRandomId, isValueOverridden } from "utilities/ui";
+  import Property from "components/Property";
 
   export let label: string;
   export let tip: WithNull<PropertyTipKey> = null;
@@ -22,26 +19,24 @@
   export let originalValue: WithNull<T> = null;
   export let disabled = false;
 
-  const id = generateRandomId();
-
   $: originalLabel = Object.keys(options).find(key => options[key] === originalValue);
 </script>
 
-<PropertyLabel
-  {id}
+<Property
   {label}
   {tip}
-  isOverridden={isValueOverridden(value, originalValue)} />
-<div class="widgetContainer">
-  <select
-    class="widgetSelect"
-    class:widgetSelect-is-overridden={isValueOverridden(value, originalValue)}
-    {id}
-    bind:value
-    {disabled}>
-      {#each Object.keys(options) as key (key)}
-      <option value={options[key]}>{key}</option>
-      {/each}
-  </select>
-  <Override bind:value={value} {originalValue} displayValue={originalLabel} />
-</div>
+  bind:value
+  {originalValue}
+  displayValue={originalLabel}
+  let:id let:isOverridden>
+    <select
+      class="widgetSelect"
+      class:widgetSelect-is-overridden={isOverridden}
+      {id}
+      bind:value
+      {disabled}>
+        {#each Object.keys(options) as key (key)}
+        <option value={options[key]}>{key}</option>
+        {/each}
+    </select>
+</Property>

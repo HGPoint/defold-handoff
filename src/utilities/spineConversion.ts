@@ -4,9 +4,9 @@
  */
 
 import { calculateTextSpriteAdjustment, isFigmaText } from "utilities/figma";
-import { addVectors, flipVector, flipVectorY, isZeroVector, subVectors, vector4 } from "utilities/math";
-import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivot";
+import { addVectors, flipVector, flipVectorY, isZeroVector, readableNumber, subVectors, vector4 } from "utilities/math";
 import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
+import { calculatePivotOffset } from "utilities/transform";
 
 /**
  * Gets a bone name from a GUI node.
@@ -18,18 +18,42 @@ export function convertSpineBoneName(node: GUINodeData) {
 }
 
 /**
- * Gets a bone's position and transform from a GUI node.
+ * Gets a bone's position, rotation and scale from a GUI node. The bone carries the node's whole transform, flips included, so child bones and attachments are placed in the node's space as in Defold.
  * @param node - GUI node.
  * @returns Bone transform.
  */
-export function convertSpineBoneTransformations(node: GUINodeData) {
+export function convertSpineBoneTransformations(node: GUINodeData): Pick<SpineBoneData, "x" | "y" | "rotation" | "scaleX" | "scaleY"> {
   const { position: startPosition } = node;
   const onScreenShift = calculateSpineBonePositionOnScreenShift(node);
   const { x, y } = addVectors(startPosition, onScreenShift);
-  const data = {
+  const rotationAndScale = convertSpineBoneRotationAndScale(node);
+  return {
     x,
     y,
+    ...rotationAndScale,
   };
+}
+
+/**
+ * Gets a bone's rotation and scale, leaving out Spine's defaults.
+ * @param node - GUI node.
+ * @returns Rotation and scale that differ from the defaults.
+ */
+function convertSpineBoneRotationAndScale(node: GUINodeData): Pick<SpineBoneData, "rotation" | "scaleX" | "scaleY"> {
+  const { rotation: { z: degrees }, scale } = node;
+  const rotation = readableNumber(degrees);
+  const scaleX = readableNumber(scale.x);
+  const scaleY = readableNumber(scale.y);
+  const data: Pick<SpineBoneData, "rotation" | "scaleX" | "scaleY"> = {};
+  if (rotation !== 0) {
+    data.rotation = rotation;
+  }
+  if (scaleX !== 1) {
+    data.scaleX = scaleX;
+  }
+  if (scaleY !== 1) {
+    data.scaleY = scaleY;
+  }
   return data;
 }
 
@@ -94,24 +118,24 @@ export function convertSpineSkinImageAttachmentPosition(node: GUINodeData & { te
 }
 
 /**
+ * Calculates the offset from a node's pivot (its bone) to the center of a box of the given size.
+ * @param pivot - Node pivot.
+ * @param size - Box size.
+ * @returns Offset of the box center, in the bone's space.
+ */
+function calculateSpinePivotToCenterShift(pivot: Pivot, size: Vector4) {
+  const pivotOffset = calculatePivotOffset(pivot, size);
+  return flipVector(pivotOffset);
+}
+
+/**
  * Calculates the attachment offset caused by the node pivot.
  * @param node - GUI node.
  * @returns Offset.
  */
 function calculateSpineSkinImageAttachmentPivotShift(node: GUINodeData & { texture: string, texture_size: Vector4 }) {
-  const { pivot, texture_size: { x: width, y: height } } = node;
-  const position = vector4(0);
-  if (isPivotNorth(pivot)) {
-    position.y = height / 2;
-  } else if (isPivotSouth(pivot)) {
-    position.y = height / -2;
-  }
-  if (isPivotEast(pivot)) {
-    position.x = width / -2;
-  } else if (isPivotWest(pivot)) {
-    position.x = width / 2;
-  }
-  return position;
+  const { pivot, texture_size: textureSize } = node;
+  return calculateSpinePivotToCenterShift(pivot, textureSize);
 }
 
 /**
@@ -171,7 +195,7 @@ function calculateSpineSkinImageAttachmentScale(node: GUINodeData & { texture: s
  * @returns Mesh geometry.
  */
 export function convertSpineSkinMeshAttachmentGeometry(node: GUINodeData & { texture_size: Vector4 }) {
-  const { size: { x: width, y: height }, texture_size: { x: textureWidth, y: textureHeight }, slice9 } = node;
+  const { size, size: { x: width, y: height }, texture_size: { x: textureWidth, y: textureHeight }, slice9, pivot } = node;
   const halfWidth = width / 2;
   const halfHeight = height / 2;
   const baseVertices = resolveBaseVertices(halfWidth, halfHeight);
@@ -187,7 +211,9 @@ export function convertSpineSkinMeshAttachmentGeometry(node: GUINodeData & { tex
   const polygons = findPolygons(width, height, slice9);
   const triangles = convertTriangles(polygons, groupedVertices);
   const edges = convertEdges(polygons, groupedVertices);
-  const vertices = groupedVertices.flat();
+  const pivotShift = calculateSpinePivotToCenterShift(pivot, size);
+  const shiftedVertices = shiftSpineMeshVertices(groupedVertices, pivotShift);
+  const vertices = shiftedVertices.flat();
   const uvs = groupedUVs.flat();
   return {
     vertices,
@@ -195,6 +221,16 @@ export function convertSpineSkinMeshAttachmentGeometry(node: GUINodeData & { tex
     triangles,
     edges,
   };
+}
+
+/**
+ * Moves mesh vertices, built around the node center, so they sit around the bone at the node pivot.
+ * @param vertices - Vertices as [x, y] pairs.
+ * @param shift - Offset from the bone to the node center.
+ * @returns Moved vertices.
+ */
+function shiftSpineMeshVertices(vertices: number[][], shift: Vector4) {
+  return vertices.map(([ x, y ]) => [ x + shift.x, y + shift.y ]);
 }
 
 /**

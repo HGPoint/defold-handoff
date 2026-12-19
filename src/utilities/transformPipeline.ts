@@ -3,6 +3,8 @@
  * @packageDocumentation
  */
 
+import { withMainComponentCache } from "utilities/figma";
+
 /**
  * Runs pipelines for transforming data.
  * @param pipeline - The transform pipeline to execute.
@@ -25,6 +27,18 @@ export async function runTransformPipelines<TData, TTransformedData>(pipeline: T
  * @returns Result of the transform pipeline.
  */
 export async function runTransformPipeline<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TData) {
+  const runSteps = () => runTransformPipelineStages(pipeline, data);
+  const result = await withMainComponentCache(runSteps);
+  return result;
+}
+
+/**
+ * Runs the stages of a transform pipeline.
+ * @param pipeline - Transform pipeline to execute.
+ * @param data - Data to transform.
+ * @returns Result of the transform pipeline.
+ */
+async function runTransformPipelineStages<TData, TTransformedData>(pipeline: TransformPipeline<TData, TTransformedData>, data: TData) {
   const [ pipelineLayer, resources ] = await runPreparationPipelineSteps(pipeline, data);
   const transformedData = await runTransformPipelineSteps(pipeline, pipelineLayer, resources);
   const postProcessedData = await runPostProcessingPipelineSteps(pipeline, transformedData); 

@@ -27,7 +27,7 @@
 <Properties title="Bundle Export" collapseKey="bundleExportCollapsed">
   <ToggleProperty label="Include Atlases" bind:value={options.includeAtlases} />
   <ToggleProperty label="Used Sprites Only" bind:value={options.usedSpritesOnly} disabled={!options.includeAtlases} tip="bundleExport.usedSpritesOnly" />
-  <ToggleProperty label="Vectors as Sprites" bind:value={options.vectorsAsSprites} tip="bundleExport.vectorsAsSprites" />
+  <ToggleProperty label="Dynamic Atlas" bind:value={options.vectorsAsSprites} tip="bundleExport.vectorsAsSprites" />
   <div class="propertiesButtonRow">
     <Button label="Export Bundle" onClick={onExportBundleClick} />
   </div>

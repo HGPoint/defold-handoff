@@ -7,11 +7,13 @@ import { resolvePluginDataKey } from "utilities/data";
 import { findClosestFigmaComponentInstance, findFigmaLayerReflection, findMainFigmaComponent, getPluginData, hasChildren, isFigmaBox, isFigmaComponentInstance, isFigmaFrame, isLayerExportable, isLayerGameObject, isLayerGUINode, isLayerSprite, isVisible, removePluginData, setPluginData } from "utilities/figma";
 import { GAME_OBJECT_UPDATE_PIPELINE, getGameObjectPluginData } from "utilities/gameCollection";
 import config from "config/config.json";
+import { SLICE9_SIZE_MODE, SLICE9_SERVICE_FRAME_PREFIX } from "config/constants";
 import { getGUINodePluginData, GUI_UPDATE_PIPELINE, resolveGUIInheritedScaleFactor } from "utilities/gui";
 import { inferSizeMode } from "utilities/inference";
 import { areVectorsEqual, isZeroVector, vector4 } from "utilities/math";
-import { parseSlice9CellBorders, resolveSlice9CellPlans, SLICE9_SERVICE_FRAME_PREFIX, type Slice9CellPlan } from "utilities/slice9Cells";
+import { parseSlice9CellBorders, resolveSlice9CellPlans } from "utilities/slice9Cells";
 import { areScalesEqual, measureSlice9Scale, reconcileSlice9, scaleSlice9 } from "utilities/slice9Scale";
+import { createIdentityTransform, isIdentityLinearTransform, multiplyTransforms } from "utilities/transform";
 import { runUpdatePipeline } from "utilities/updatePipeline";
 
 /**
@@ -149,7 +151,7 @@ export async function findOriginalSlice9Layer(layer: SceneNode): Promise<WithNul
     return originalSlice9Layer;
   }
   return null;
-} 
+}
 
 /**
  * Creates a slice9 placeholder for a layer with specified slice9 values.
@@ -159,11 +161,12 @@ export async function findOriginalSlice9Layer(layer: SceneNode): Promise<WithNul
  */
 export async function createSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
   const placeholder = createSlice9PlaceholderFrame(layer);
+  layer.x = 0;
+  layer.y = 0;
+  tryMoveSlice9InstanceTransformToPlaceholder(layer, placeholder);
   const displayedScale = resolveSlice9DisplayedScale(layer);
   const displayedSlice9 = scaleSlice9(slice9, displayedScale);
   await createSlice9ServiceFrames(placeholder, layer, displayedSlice9);
-  layer.x = 0;
-  layer.y = 0;
   layer.visible = false;
   layer.locked = true;
   setPluginData(layer, { defoldSlice9: true });
@@ -192,6 +195,21 @@ function createSlice9PlaceholderFrame(layer: InstanceNode) {
   placeholder.appendChild(layer);
   layer.constraints = { horizontal: "MIN", vertical: "MIN" };
   return placeholder;
+}
+
+/**
+ * Moves the instance's rotation and flips onto its placeholder, so the placeholder, which export reads, carries them and the corner frames are drawn from the unrotated image.
+ * @param layer - Slice 9 layer inside the placeholder.
+ * @param placeholder - Slice 9 placeholder frame.
+ */
+function tryMoveSlice9InstanceTransformToPlaceholder(layer: InstanceNode, placeholder: FrameNode) {
+  const { relativeTransform: instanceTransform } = layer;
+  if (!isIdentityLinearTransform(instanceTransform)) {
+    const { relativeTransform: placeholderTransform } = placeholder;
+    const combinedTransform = multiplyTransforms(placeholderTransform, instanceTransform);
+    placeholder.relativeTransform = combinedTransform;
+    layer.relativeTransform = createIdentityTransform();
+  }
 }
 
 /**
@@ -344,6 +362,7 @@ function unwrapSlice9Layer(layer: SceneNode, placeholder: FrameNode, parent: Bas
 async function updateSlice9Placeholder(layer: InstanceNode, slice9: Vector4) {
   const placeholder = findSlice9PlaceholderLayer(layer);
   if (placeholder) {
+    tryMoveSlice9InstanceTransformToPlaceholder(layer, placeholder);
     const overscale = measureSlice9PlaceholderOverscale(layer, slice9);
     if (overscale !== null) {
       resetSlice9InstanceScale(layer, overscale);
@@ -387,7 +406,7 @@ export async function tryRestoreSlice9Placeholder(layer: SceneNode, pluginDataKe
     const pluginData = getPluginData(originalLayer, pluginDataKey);
     const slice9 = inferPlaceholderSlice9(originalLayer, pluginData?.slice9);
     if (slice9) {
-      restoreSlice9LayerData(originalLayer, slice9, pluginDataKey);
+      await restoreSlice9LayerData(originalLayer, slice9, pluginDataKey, SLICE9_SIZE_MODE);
       await tryRefreshSlice9Placeholder(originalLayer, slice9);
     }
   }
@@ -530,16 +549,18 @@ export async function tryNormalizeSlice9Placeholder(layer: SceneNode): Promise<b
  * @param layer - Layer.
  * @param slice9 - Slice 9 borders.
  * @param pluginDataKey - Plugin data key holding slice 9.
+ * @param sizeMode - Size mode to store along with the borders; the stored one is kept when omitted.
  */
-export async function restoreSlice9LayerData(layer: InstanceNode, slice9: Vector4, pluginDataKey: "defoldGUINode" | "defoldGameObject") {
+export async function restoreSlice9LayerData(layer: InstanceNode, slice9: Vector4, pluginDataKey: "defoldGUINode" | "defoldGameObject", sizeMode?: SizeMode) {
   setPluginData(layer, { defoldSlice9: true });
+  const sizeModeData = sizeMode ? { size_mode: sizeMode } : {};
   if (pluginDataKey === "defoldGUINode") {
     const guiNodeData = getGUINodePluginData(layer);
-    const pluginData = { "defoldGUINode": { ...guiNodeData, slice9 } };
+    const pluginData = { "defoldGUINode": { ...guiNodeData, slice9, ...sizeModeData } };
     setPluginData(layer, pluginData);
   } else if (pluginDataKey === "defoldGameObject") {
     const gameObjectData = await getGameObjectPluginData(layer);
-    const pluginData = { "defoldGameObject": { ...gameObjectData, slice9 } };
+    const pluginData = { "defoldGameObject": { ...gameObjectData, slice9, ...sizeModeData } };
     setPluginData(layer, pluginData);
   }
 }
@@ -661,4 +682,15 @@ function moveSlice9PlaceholderFramesToNewRoot(newRoot: FrameNode, layer: Compone
  */
 export function slice9WasCreated(updatedSlice9: Vector4, originalSlice9?: Vector4) {
   return !isZeroVector(updatedSlice9) && (!originalSlice9 || isZeroVector(originalSlice9));
+}
+
+/**
+ * Switches node data to manual size mode when slice 9 was just turned on.
+ * @param data - Complete node data.
+ * @param originalSlice9 - Previous borders.
+ * @returns Node data, in manual size mode if slice 9 was turned on.
+ */
+export function applySlice9CreatedSizeMode<Data extends { slice9?: Vector4, size_mode?: SizeMode }>(data: Data, originalSlice9?: Vector4): Data {
+  const created = !!data.slice9 && slice9WasCreated(data.slice9, originalSlice9);
+  return created ? { ...data, size_mode: SLICE9_SIZE_MODE } : data;
 }

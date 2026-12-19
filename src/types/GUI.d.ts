@@ -155,3 +155,16 @@ type SerializedGUIData = SerializedFileData & {
  * GUI scheme code.
  */
 type SerializedGUISchemeData = SerializedData
+
+/**
+ * Parent data used to position the copied node.
+ */
+type GUICopyPlacementOptions = Omit<ExportParentData, "parentId"> & { asTemplate: boolean };
+
+/**
+ * Raw GUI node plugin data of an instance, captured to be restored exactly.
+ */
+type GUINodeDataSnapshot = {
+  instanceData: string,
+  overridesData: string,
+};

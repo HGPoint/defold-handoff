@@ -5,10 +5,11 @@
 
 import { calculateTextSpriteAdjustment, isFigmaText } from "utilities/figma";
 import { hasExportableLayer, hasGUITexture } from "utilities/gui";
-import { addVectors, flipVectorY, multiplyVectorByValue, vector4 } from "utilities/math";
-import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivot";
+import { addVectors, flipVector, flipVectorY, multiplyVectorByValue, vector4 } from "utilities/math";
+import { calculateTransformedHalfBounds, calculateWorldTransforms, createNodeLocalTransform, transformNodePoint } from "utilities/nodeTransform";
 import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
 import { resolvePSDLayerSize } from "utilities/psd";
+import { calculatePivotOffset } from "utilities/transform";
 
 /**
  * Gets a PSD layer name from a GUI node.
@@ -20,128 +21,99 @@ export function convertPSDLayerName(node: GUINodeData): string {
 }
 
 /**
+ * Calculates where every GUI node sits on the canvas: its pivot space, with the rotation, scale and flips of all its ancestors.
+ * Origin is the canvas center, y-up.
+ * @param nodes - All GUI nodes.
+ * @returns World transforms by node id.
+ */
+export function calculatePSDNodeWorldTransforms(nodes: GUINodeData[]): Record<string, TransformMatrix> {
+  const localNodes = nodes.map(convertPSDLocalTransformNode);
+  return calculateWorldTransforms(localNodes);
+}
+
+/**
+ * Builds a node's transform relative to its parent.
+ * @param node - GUI node.
+ * @returns Node with its local transform.
+ */
+function convertPSDLocalTransformNode(node: GUINodeData): LocalTransformNode {
+  const { id: name, parent, position, rotation: { z: degrees }, scale } = node;
+  const onScreenShift = calculatePSDLayerPositionOnScreenShift(node);
+  const localPosition = addVectors(position, onScreenShift);
+  const local = createNodeLocalTransform(localPosition, degrees, scale);
+  return { name, parent, local };
+}
+
+/**
  * Gets a PSD layer position from a GUI node.
  * @param node - GUI node.
- * @param nodes - All GUI nodes.
+ * @param worldTransforms - World transforms of all GUI nodes.
  * @param canvasSize - Canvas size.
- * @returns Position.
+ * @returns Top-left position.
  */
-export function convertPSDLayerPosition(node: GUINodeData, nodes: GUINodeData[], canvasSize: Vector4): Vector4 {
-  if (hasGUITexture(node) && hasExportableLayer(node)) {
-    return calculatePSDLayerPosition(node, nodes, canvasSize);
+export function convertPSDLayerPosition(node: GUINodeData, worldTransforms: Record<string, TransformMatrix>, canvasSize: Vector4): Vector4 {
+  const worldTransform = worldTransforms[node.id];
+  if (hasGUITexture(node) && hasExportableLayer(node) && worldTransform) {
+    return calculatePSDLayerPosition(node, worldTransform, canvasSize);
   }
   return node.position;
 }
 
 /**
- * Calculates a textured node's top-left position on the PSD canvas.
+ * Calculates a textured node's top-left position on the PSD canvas. The rendered image is the layer as seen in Figma, so its box is the rotated and scaled node box.
  * @param node - GUI node.
- * @param nodes - All GUI nodes.
+ * @param worldTransform - Node's world transform.
  * @param canvasSize - Canvas size.
  * @returns Position.
  */
-function calculatePSDLayerPosition(node: GUINodeData & { texture: string, texture_size: Vector4, exportable_layer: ExportableLayer }, nodes: GUINodeData[], canvasSize: Vector4): Vector4 {
-  const { position } = node;
-  const startPosition = flipVectorY(position);
+function calculatePSDLayerPosition(node: GUINodeData & { texture: string, texture_size: Vector4, exportable_layer: ExportableLayer }, worldTransform: TransformMatrix, canvasSize: Vector4): Vector4 {
   const size = resolvePSDLayerSize(node);
-  const sizeShift = calculatePSDLayerSizeShift(size);
-  const canvasShift = calculatePSDLayerCanvasShift(canvasSize);
-  const parentShift = calculatePSDLayerPositionParentShift(node, nodes);
-  const pivotShift = calculatePSDLayerPositionPivotShift(node, size);
+  const localCenter = calculatePSDLayerLocalCenter(node, size);
+  const worldCenter = transformNodePoint(worldTransform, localCenter);
+  const halfBounds = calculateTransformedHalfBounds(worldTransform, size);
+  const canvasCenter = multiplyVectorByValue(canvasSize, 0.5);
+  const left = canvasCenter.x + worldCenter.x - halfBounds.x;
+  const top = canvasCenter.y - worldCenter.y - halfBounds.y;
+  return vector4(left, top, 0, 0);
+}
+
+/**
+ * Calculates the image center in the node's own space, from its pivot.
+ * @param node - GUI node.
+ * @param size - Image size.
+ * @returns Image center, y-up.
+ */
+function calculatePSDLayerLocalCenter(node: GUINodeData & { exportable_layer: ExportableLayer }, size: Vector4): Vector4 {
+  const pivotOffset = calculatePivotOffset(node.pivot, size);
+  const pivotShift = flipVector(pivotOffset);
   const adjustmentShift = calculatePSDLayerPositionAdjustmentShift(node);
-  const onScreenShift = calculatePSDLayerPositionOnScreenShift(node);
-  const psdLayerPosition = addVectors(startPosition, sizeShift, canvasShift, parentShift, pivotShift, adjustmentShift, onScreenShift);
-  return psdLayerPosition;
-}
-
-/**
- * Calculates the offset from a layer's center to its top-left corner.
- * @param size - Layer size.
- * @returns Offset.
- */
-function calculatePSDLayerSizeShift(size: Vector4) {
-  const shift = multiplyVectorByValue(size, -0.5);
-  return shift;
-}
-
-/**
- * Calculates the offset from the canvas corner to its center.
- * @param canvasSize - Canvas size.
- * @returns Offset.
- */
-function calculatePSDLayerCanvasShift(canvasSize: Vector4) {
-  const shift = multiplyVectorByValue(canvasSize, 0.5);
-  return shift;
-}
-
-/**
- * Sums the positions of a node's ancestors.
- * @param node - GUI node.
- * @param nodes - All GUI nodes.
- * @returns Offset.
- */
-function calculatePSDLayerPositionParentShift(node: GUINodeData, nodes: GUINodeData[]) {
-  let { parent } = node;
-  const parentShift = vector4(0);
-  while (parent) {
-    const parentNode = nodes.find(node => node.id === parent);
-    if (parentNode) {
-      const { position: { x, y } } = parentNode;
-      const { x: screenX, y: screenY } = calculatePSDLayerPositionOnScreenShift(parentNode);
-      parentShift.x += x + screenX;
-      parentShift.y += -y + screenY;
-      ({ parent } = parentNode);
-    }
-  }
-  return parentShift;
-}
-
-/**
- * Calculates the offset of a node's pivot from its center.
- * @param node - GUI node.
- * @param size - Node size.
- * @returns Offset.
- */
-function calculatePSDLayerPositionPivotShift(node: GUINodeData, size: Vector4): Vector4 {
-  const shift = vector4(0);
-  const { pivot } = node;
-  const { x: width, y: height } = size;
-  if (isPivotNorth(pivot)) {
-    shift.y = height / -2;
-  } else if (isPivotSouth(pivot)) {
-    shift.y = height / 2;
-  }
-  if (isPivotEast(pivot)) {
-    shift.x = width / -2;
-  } else if (isPivotWest(pivot)) {
-    shift.x = width / 2;
-  }
-  return shift;
+  return addVectors(pivotShift, adjustmentShift);
 }
 
 /**
  * Calculates the text sprite offset of a text node.
  * @param node - GUI node.
- * @returns Offset.
+ * @returns Offset, y-up.
  */
 function calculatePSDLayerPositionAdjustmentShift(node: GUINodeData & { exportable_layer: ExportableLayer }) {
   const { exportable_layer: layer } = node;
   if (isFigmaText(layer)) {
-    return calculateTextSpriteAdjustment(layer);
+    const adjustment = calculateTextSpriteAdjustment(layer);
+    return flipVectorY(adjustment);
   }
   return vector4(0);
 }
 
 /**
- * Calculates the offset of an on-screen node.
+ * Calculates the offset of an on-screen node, whose position is measured from the screen's bottom-left corner.
  * @param node - GUI node.
- * @returns Offset.
+ * @returns Offset, y-up.
  */
 function calculatePSDLayerPositionOnScreenShift(node: GUINodeData) {
   if (node.screen) {
     const screenSize = resolveProjectDesignScreenSize();
-    const { x, y } = multiplyVectorByValue(screenSize, 0.5);
-    return vector4(-x, y, 0, 0);
+    const halfScreenSize = multiplyVectorByValue(screenSize, 0.5);
+    return flipVector(halfScreenSize);
   }
   return vector4(0);
 }

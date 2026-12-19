@@ -32,6 +32,7 @@
     <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
     <ActionButton label="Fit Atlas" action="fitAtlases" />
     <ActionButton label="Copy Atlas" action="copyAtlases" />
+    <ActionButton label="Unmark as Atlas" action="removeAtlases" />
   </Actions>
   <Actions title="Export" collapseKey="atlasActionsCollapsed">
     <ActionButton label="Export Atlas" action="exportAtlases" />

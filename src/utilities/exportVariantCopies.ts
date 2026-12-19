@@ -5,24 +5,8 @@
 
 import { copyMissingPluginData, markTemporaryLayer } from "utilities/exportCopies";
 import { matchesVariantProperties, resolveExportedVariantProperties } from "utilities/exportVariantPlan";
-import { findMainFigmaComponent, isFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet } from "utilities/figma";
+import { clearMainComponentCache, findMainFigmaComponent, isFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet } from "utilities/figma";
 import { extractExportVariants } from "utilities/variantPipeline";
-
-/**
- * Component set copies and the variants to export.
- */
-type ExportVariantCopies = {
-  componentSets: ComponentSetNode[],
-  variants: ComponentNode[],
-}
-
-/**
- * Component set copies and variants collected so far.
- */
-type ExportVariantCollection = {
-  componentSetCopies: Map<string, ComponentSetNode>,
-  variants: Map<string, ComponentNode>,
-}
 
 /**
  * Finds the instances that export their variants, nested ones included.
@@ -91,6 +75,7 @@ async function copyInstanceVariants(instance: InstanceNode, collection: ExportVa
     const currentVariant = findVariant(componentSetCopy, initialProperties);
     if (currentVariant) {
       instance.swapComponent(currentVariant);
+      clearMainComponentCache();
     }
     exportedVariants.forEach(variant => {
       if (variant) {

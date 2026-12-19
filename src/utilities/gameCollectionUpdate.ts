@@ -6,7 +6,7 @@
 import { shouldUpdatePluginData } from "utilities/data";
 import { isLayerData, isLayerNode, setPluginData, tryUpdateFigmaLayerName } from "utilities/figma";
 import { getGameObjectPluginData } from "utilities/gameCollection";
-import { ensureOriginalLayer, tryRefreshSlice9Placeholder } from "utilities/slice9";
+import { applySlice9CreatedSizeMode, ensureOriginalLayer, tryRefreshSlice9Placeholder } from "utilities/slice9";
 
 /**
  * Ensures that the layer is a game object layer.
@@ -44,7 +44,8 @@ export async function extractGameObjectOriginalData(layer: DataLayer) {
 export async function preprocessGameObjectData(layer: DataLayer, update: PluginGameObjectData, originalData: WithNull<PluginGameObjectData>) {
   const completeData = completeGameObjectData(layer, update, originalData);
   sanitizeGameObjectData(completeData);
-  return completeData;
+  const sizedData = applySlice9CreatedSizeMode(completeData, originalData?.slice9);
+  return sizedData;
 }
 
 /**

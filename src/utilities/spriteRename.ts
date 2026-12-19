@@ -8,15 +8,6 @@ import { ensureOriginalLayer, tryUpdateSlice9PlaceholderLayerName } from "utilit
 import { hasDefaultSpriteInstanceName, parseSpriteName, shouldRenameToSpriteName } from "utilities/spriteName";
 
 /**
- * Sprite component with its atlas and name.
- */
-type SpriteSourceData = {
-  atlas: ComponentSetNode,
-  component: ComponentNode,
-  spriteName: string,
-};
-
-/**
  * Finds the atlas, sprite and name behind a sprite instance.
  * @param layer - Instance to find the source for.
  * @returns Sprite source, or null.

@@ -10,13 +10,11 @@
 -->
 
 <script lang="ts">
+  import { TOOLTIP_ELEMENT_ID, TOOLTIP_OWNER_ATTRIBUTE } from "config/constants";
   import tooltipState from "state/tooltip";
   import { onDestroy } from "svelte";
   import { resolvePropertyTip } from "utilities/tips";
-  import type { PropertyTipKey } from "utilities/tips";
-  import { TOOLTIP_ELEMENT_ID, TOOLTIP_OWNER_ATTRIBUTE, createTooltipAnchor, hideOwnTooltip, hideUnpinnedTooltip, isTooltipShownFor, showTooltip, toggleTooltipPin } from "utilities/tooltip";
-
-  type TooltipTransition = (state: WithNull<TooltipData>, tooltip: TooltipData) => WithNull<TooltipData>;
+  import { createTooltipAnchor, hideOwnTooltip, hideUnpinnedTooltip, isTooltipShownFor, showTooltip, toggleTooltipPin } from "utilities/tooltip";
 
   export let id: string;
   export let label: string;

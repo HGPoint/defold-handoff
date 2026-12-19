@@ -48,3 +48,36 @@ type TransformDecomposition = {
   rotation: number,
   scale: Vector4,
 }
+
+/**
+ * A node with its transform relative to its parent.
+ */
+type LocalTransformNode = {
+  name: string,
+  parent?: string,
+  local: TransformMatrix,
+}
+
+/**
+ * A node transform split into position, rotation and scale.
+ */
+type NodeTransformDecomposition = {
+  position: Vector4,
+  rotation: number,
+  scale: Vector4,
+}
+
+/**
+ * Spaces (or values) on the four sides of a box.
+ */
+type BoxSides = {
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+}
+
+/**
+ * Side of a box.
+ */
+type BoxSide = keyof BoxSides;

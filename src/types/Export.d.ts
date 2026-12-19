@@ -37,3 +37,23 @@ type SerializedData = {
 type SerializedFileData = SerializedData & {
   filePath?: string,
 }
+
+/**
+ * Parent data needed to position a layer.
+ */
+type PositionExportOptions = Omit<ExportParentData, "parentId"> & { asTemplate?: boolean };
+
+/**
+ * Plugin data needed to position a layer.
+ */
+type PositionPluginData = WithNull<PluginGUINodeData | PluginGameObjectData>;
+
+/**
+ * Key of a vector component.
+ */
+type VectorComponent = "x" | "y" | "z" | "w"
+
+/**
+ * Rounds a vector for output.
+ */
+type VectorRounding = (vector: Vector4) => Vector4

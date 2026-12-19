@@ -14,3 +14,11 @@ type BundleData = {
   spines?: SerializedSpineData[],
   psd?: SerializedPSDData[],
 }
+
+/**
+ * Bundle layers split by kind.
+ */
+type BundleLayers = {
+  gui: Exclude<ExportableLayer, SliceLayer>[],
+  gameObjects: Exclude<ExportableLayer, SliceLayer>[],
+}

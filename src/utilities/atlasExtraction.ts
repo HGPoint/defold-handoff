@@ -6,77 +6,10 @@
 import { createAtlasLayer, createSpriteLayer, packSpritesBySize } from "utilities/atlas";
 import { convertLayerNameToSpriteName, createGraphicKey, groupByKey, hashBytes, hasNonPlainVisuals, resolveMovedInstanceName, resolvePulledAtlasName, resolveUniqueNames } from "utilities/atlasExtractionPlan";
 import { copyMissingPluginData, removeTemporaryLayers } from "utilities/exportCopies";
-import { findMainFigmaComponent, isFigmaBox, isFigmaSceneNode, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaRectangle, isFigmaSlice, isFigmaSlot, isFigmaText, isLayerSprite } from "utilities/figma";
+import { clearMainComponentCache, findMainFigmaComponent, isFigmaBox, isFigmaSceneNode, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaRectangle, isFigmaSlice, isFigmaSlot, isFigmaText, isLayerSprite } from "utilities/figma";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { isSlice9PlaceholderLayer, isSlice9ServiceLayer } from "utilities/slice9";
 import { parseSpriteName } from "utilities/spriteName";
-
-/**
- * Graphic layer with its identity key.
- */
-type GraphicData = {
-  layer: SceneNode,
-  key: string,
-}
-
-/**
- * Sprite component with the instances using it.
- */
-type SpriteSource = {
-  component: ComponentNode,
-  instances: InstanceNode[],
-}
-
-/**
- * Counts of replaced and failed layers.
- */
-type ReplacementCounts = {
-  replacedCount: number,
-  failedCount: number,
-}
-
-/**
- * Graphics, sprite instances and skip counts collected for a pull-out.
- */
-type ExtractionCollection = {
-  graphics: SceneNode[],
-  spriteInstances: InstanceNode[],
-  backgrounds: (FrameNode | ComponentNode)[],
-  maskedContainers: (FrameNode | ComponentNode)[],
-  visitedComponentIds: Set<string>,
-  followInstances: boolean,
-  collectsSprites: boolean,
-  skippedInstanceCount: number,
-  skippedMaskedCount: number,
-}
-
-/**
- * Pull-out options.
- */
-type PullAtlasOptions = {
-  atlasName?: string,
-  followInstances?: boolean,
-  switchesLayersToAtlas?: boolean,
-}
-
-/**
- * Layers rendered in place of backgrounds and masked content.
- */
-type GraphicStandIns = {
-  layers: SceneNode[],
-  temporaryLayers: SceneNode[],
-}
-
-/**
- * Sprites made for the new atlas.
- */
-type AtlasSprites = {
-  graphicGroups: GraphicData[][],
-  copies: ComponentNode[],
-  copyNames: string[],
-  graphicSprites: ComponentNode[],
-  graphicSpriteNames: string[],
-}
 
 /**
  * Node types treated as vector shapes.
@@ -745,6 +678,7 @@ async function moveSpriteInstance(instance: InstanceNode, sprite: ComponentNode,
   const currentComponent = await findMainFigmaComponent(instance);
   if (currentComponent?.id !== sprite.id) {
     instance.swapComponent(sprite);
+    clearMainComponentCache();
   }
   const { autoskip } = PROJECT_CONFIG;
   const instanceName = resolveMovedInstanceName(instance.name, previousSpriteName, spriteName, autoskip ?? "");

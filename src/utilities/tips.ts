@@ -6,11 +6,6 @@
 import tips from "config/tips.json";
 
 /**
- * Key of a property tooltip.
- */
-export type PropertyTipKey = keyof typeof tips;
-
-/**
  * Tooltips by property.
  */
 const PROPERTY_TIPS: Record<PropertyTipKey, TooltipContentData> = tips;

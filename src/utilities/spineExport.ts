@@ -115,7 +115,6 @@ function generateSpineSkinImageAttachment(node: GUINodeData & { texture: string,
   const { x: width, y: height } = convertSpineSkinImageAttachmentSize(node);
   const { x, y, } = convertSpineSkinImageAttachmentPosition(node);
   const { x: scaleX, y: scaleY } = convertSpineSkinImageAttachmentScale(node);
-  const { rotation: { z: rotation } } = node;
   const attachment: SpineAttachmentData = {
     path,
     width,
@@ -124,7 +123,6 @@ function generateSpineSkinImageAttachment(node: GUINodeData & { texture: string,
     y,
     scaleX,
     scaleY,
-    rotation
   };
   return { [path]: attachment };
 }

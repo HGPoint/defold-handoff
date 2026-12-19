@@ -4,14 +4,6 @@
  */
 
 /**
- * Child order being built.
- */
-type ChildOrderAccumulator = {
-  order: string[],
-  remainingIds: string[],
-}
-
-/**
  * Gets a new child order where the sorted children read top to bottom.
  * @param childIds - Child ids, in current order.
  * @param sortedIds - Ids to sort, in the order to read.

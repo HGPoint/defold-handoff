@@ -7,8 +7,18 @@ import { convertPaintToRGBA, isNonWhiteRGBColor, resolveBaseFill, resolveBaseTex
 import { syncComponentGUINodeDataToInstances, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { absFloor, vector4 } from "utilities/math";
 import { compareNames } from "utilities/nameComparison";
-import { calculatePivotPreservingShift } from "utilities/transform";
+import { calculatePivotPreservingShift, mapCanvasSpacesToLocalSides } from "utilities/transform";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
+
+/**
+ * Main component lookups of the export in progress, by instance id; null when no export runs. Lookups cross into Figma and can load pages, so each instance is looked up once per export.
+ */
+let mainComponentCache: WithNull<Map<string, Promise<WithNull<ComponentNode>>>> = null;
+
+/**
+ * Number of exports using the main component cache; exports can run inside one another.
+ */
+let mainComponentCacheUserCount = 0;
 
 /**
  * Resolves the Figma node id of the node.
@@ -850,12 +860,52 @@ export function fitLayerToParentLayer(parent: BoxLayer, layer: BoxLayer) {
 }
 
 /**
+ * Runs an export with main component lookups cached; the cache is dropped when the outermost export ends.
+ * @param run - Export to run.
+ * @returns Result of the export.
+ */
+export async function withMainComponentCache<TResult>(run: () => Promise<TResult>): Promise<TResult> {
+  mainComponentCacheUserCount += 1;
+  mainComponentCache = mainComponentCache ?? new Map();
+  try {
+    const result = await run();
+    return result;
+  } finally {
+    mainComponentCacheUserCount -= 1;
+    if (mainComponentCacheUserCount === 0) {
+      mainComponentCache = null;
+    }
+  }
+}
+
+/**
+ * Forgets cached main components; call it after switching a variant or swapping a component.
+ */
+export function clearMainComponentCache() {
+  mainComponentCache?.clear();
+}
+
+/**
+ * Looks up a main component, remembering the lookup while an export runs.
+ * @param layer - Instance.
+ * @returns Main component lookup.
+ */
+function lookUpMainFigmaComponent(layer: InstanceNode): Promise<WithNull<ComponentNode>> {
+  const lookup = layer.getMainComponentAsync();
+  mainComponentCache?.set(layer.id, lookup);
+  return lookup;
+}
+
+/**
  * Finds the main component of a Figma instance node.
  * @param layer - Figma instance node to find the main component for.
  * @returns Main component of the Figma instance node.
  */
 export async function findMainFigmaComponent(layer: InstanceNode) {
-  return await layer.getMainComponentAsync();
+  const cachedLookup = mainComponentCache?.get(layer.id);
+  const lookup = cachedLookup ?? lookUpMainFigmaComponent(layer);
+  const mainComponent = await lookup;
+  return mainComponent;
 }
 
 /**
@@ -972,15 +1022,18 @@ export function lockFigmaLayer(layer: SceneNode) {
  */
 export function calculateTextSpriteAdjustment(layer: TextNode): Vector4 {
   if (hasAbsoluteRenderBounds(layer) && hasAbsoluteBoundingBox(layer)) {
-    const { absoluteBoundingBox, absoluteRenderBounds } = layer;
+    const { absoluteBoundingBox, absoluteRenderBounds, absoluteTransform } = layer;
     const { x: boundingBoxX, y: boundingBoxY, width: boundingBoxWidth, height: boundingBoxHeight } = absoluteBoundingBox;
     const { x: renderBoundsX, y: renderBoundsY, width: renderBoundsWidth, height: renderBoundsHeight } = absoluteRenderBounds;
-    const leftSpace = Math.ceil(renderBoundsX) - boundingBoxX;
-    const rightSpace = (boundingBoxX + boundingBoxWidth) - (Math.ceil(renderBoundsX) + Math.ceil(renderBoundsWidth));
-    const topSpace = Math.ceil(renderBoundsY) - boundingBoxY;
-    const bottomSpace = (boundingBoxY + boundingBoxHeight) - (Math.ceil(renderBoundsY) + Math.ceil(renderBoundsHeight));
-    const x = calculateTextSpriteHorizontalAdjustmentShift(layer, leftSpace, rightSpace);
-    const y = calculateTextSpriteVerticalAdjustmentShift(layer, topSpace, bottomSpace);
+    const canvasSpaces: BoxSides = {
+      left: Math.ceil(renderBoundsX) - boundingBoxX,
+      right: (boundingBoxX + boundingBoxWidth) - (Math.ceil(renderBoundsX) + Math.ceil(renderBoundsWidth)),
+      top: Math.ceil(renderBoundsY) - boundingBoxY,
+      bottom: (boundingBoxY + boundingBoxHeight) - (Math.ceil(renderBoundsY) + Math.ceil(renderBoundsHeight)),
+    };
+    const { left, right, top, bottom } = mapCanvasSpacesToLocalSides(canvasSpaces, absoluteTransform);
+    const x = calculateTextSpriteHorizontalAdjustmentShift(layer, left, right);
+    const y = calculateTextSpriteVerticalAdjustmentShift(layer, top, bottom);
     return vector4(x, y, 0, 0);
   }
   return vector4(0);

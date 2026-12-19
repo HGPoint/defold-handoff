@@ -113,8 +113,14 @@
       {/if}
     </Properties>
     {#if !gameObject.exclude}
-      <Slice9Trim />
-      <Actions title="Tools" collapseKey="gameObjectToolsCollapsed">
+      <Actions title="Export" collapseKey="gameObjectActionsCollapsed">
+        <ActionButton label="Export Collection" action="exportGameCollections" />
+        <ActionButton label="Export Used Atlases" action="exportGameCollectionAtlases" />
+        <ActionButton label="Copy Collection" action="copyGameCollection" />
+        <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+      </Actions>
+      <GameObjectBundleExport />
+      <Actions title="Components" collapseKey="gameObjectComponentsCollapsed">
         <ActionButton label="Infer Properties from Figma" action="fixGameObjects" />
         {#if isGameObjectLabelType(gameObject.type)}
           <ActionButton label="Re-read Text Style" action="fixGUIText" />
@@ -125,21 +131,17 @@
         {#if isGameObjectSpriteType(gameObject.type) && !isZeroVector(gameObject.slice9)}
           <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
         {/if}
+      </Actions>
+      <Actions title="Atlas" collapseKey="gameObjectAtlasCollapsed">
+        {#if $selectionState.layers.length > 1}
+          <ActionButton label="Create Atlas" action="createAtlas" />
+        {/if}
         <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
-        <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+      </Actions>
+      <Slice9Trim />
+      <Actions title="Remove" collapseKey="gameObjectRemoveCollapsed">
         <ActionButton label="Clear Game Object Settings" action="removeGameObjects" />
       </Actions>
-      <Actions title="Export" collapseKey="gameObjectActionsCollapsed">
-        <ActionButton label="Export Collection" action="exportGameCollections" />
-        <ActionButton label="Export Used Atlases" action="exportGameCollectionAtlases" />
-        <ActionButton label="Copy Collection" action="copyGameCollection" />
-      </Actions>
-      <GameObjectBundleExport />
-      {#if $selectionState.layers.length > 1}
-        <Actions title="Atlas" collapseKey="layersActionsCollapsed">
-          <ActionButton label="Create Atlas" action="createAtlas" />
-        </Actions>
-      {/if}
     {/if}
   </Page>
 {/if}

@@ -417,3 +417,11 @@ type PluginMessagesLayerAction =
   "pullSpriteNames" |
   "requestImage" |
   "imageExtracted"
+
+/**
+ * Plugin data of a layer tree.
+ */
+type PluginDataSnapshot = {
+  values: Record<string, string>,
+  children: PluginDataSnapshot[],
+}

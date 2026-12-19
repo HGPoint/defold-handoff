@@ -8,14 +8,6 @@ import { createLayerCopy } from "utilities/exportCopies";
 import { isFigmaComponentInstance, isLayerSprite } from "utilities/figma";
 
 /**
- * Plugin data of a layer tree.
- */
-type PluginDataSnapshot = {
-  values: Record<string, string>,
-  children: PluginDataSnapshot[],
-}
-
-/**
  * Gap between an original and its clone.
  */
 const CLONE_OFFSET = 100;

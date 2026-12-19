@@ -4,7 +4,7 @@
  */
 
 import delay from "utilities/delay";
-import { getPluginData, isFigmaComponentInstance, isLayerData } from "utilities/figma";
+import { clearMainComponentCache, getPluginData, isFigmaComponentInstance, isLayerData } from "utilities/figma";
 
 /**
  * Runs a pipeline over a layer's exported variants.
@@ -124,4 +124,5 @@ function extractedExportVariantReducer(exportVariants: Record<string, string[]>,
 async function switchVariantLayer(layer: InstanceNode, variantName: string, variantValue: string) {
   layer.setProperties({ [variantName]: variantValue });
   await delay(100);
+  clearMainComponentCache();
 }

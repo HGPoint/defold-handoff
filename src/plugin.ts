@@ -4,6 +4,7 @@
  */
 
 import config from "config/config.json";
+import { DEFAULT_PACK_OPTIONS } from "config/constants";
 import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, exportGameCollectionAtlases, exportGUIAtlases, fitAtlases, fixAtlases, fixSprites, pullAtlasOutOfGUILayers, pullSpriteNamesFromAtlases, removeAtlases, sortAtlasesAlphabetically, sortAtlasesBySize, tryExtractSprite, tryRestoreAtlases, updateAtlas, updateAtlases, updateAtlasSprite, updateAtlasSprites } from "handoff/atlas";
 import { exportBundle } from "handoff/bundle";
 import { copyGameCollection, exportGameCollections, fixGameObjects, removeGameObjects, updateGameObject } from "handoff/gameCollection";
@@ -19,10 +20,10 @@ import { cleanUpLeftovers, keepNodeData, keepNodeDataEverywhere, removeLayerPlug
 import { PROJECT_CONFIG, resolveProjectTargetScaleRatio } from "utilities/projectSettings";
 import { filterSwitchableTemplateOwners, findExportedTemplateLayers, recordTemplateExports, resolveTemplateOwners, switchTemplatesToReplacement } from "utilities/templateExport";
 import { formatTemplatesWrittenMessage, resolveBundleGUIPackOptions } from "utilities/templateReplacement";
+import { collectTransformedSpriteNames, formatStraightenedSpritesMessage, formatTransformedSpritesWarning, resolveTransformedSpritesNoticeOptions } from "utilities/spriteTransformNotice";
 import { processError } from "utilities/error";
 import { trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
 import { findLayerPage, isFigmaComponentInstance, isFigmaSceneNode, isLayerAtlas, selectFigmaLayer, selectFigmaLayers } from "utilities/figma";
-import { DEFAULT_PACK_OPTIONS } from "utilities/guiExport";
 import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
 import { tryRestoreSlice9Placeholder } from "utilities/slice9";
 import { createSlice9TrimmedCopy, extractSlice9TrimSource, resolveSlice9TrimTarget } from "utilities/slice9TrimLayer";
@@ -945,7 +946,19 @@ function onAtlasesExported(atlases: SerializedAtlasData[]): void {
   const bundle = { atlases };
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("atlasesExported", data);
-  figma.notify("Atlases exported");
+  notifyAtlasExport("Atlases exported", atlases);
+}
+
+/**
+ * Reports an export that includes atlases, warning about sprites flipped or rotated on their atlas page.
+ * @param message - Export notification.
+ * @param atlases - Exported atlases.
+ */
+function notifyAtlasExport(message: string, atlases: SerializedAtlasData[]): void {
+  const transformedSpriteNames = collectTransformedSpriteNames(atlases);
+  const text = formatTransformedSpritesWarning(message, transformedSpriteNames);
+  const options = resolveTransformedSpritesNoticeOptions(transformedSpriteNames);
+  figma.notify(text, options);
 }
 
 /**
@@ -967,7 +980,7 @@ function onSpritesExported(atlases: SerializedAtlasData[]): void {
   const bundle = { atlases };
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("spritesExported", data);
-  figma.notify("Sprites exported");
+  notifyAtlasExport("Sprites exported", atlases);
 }
 
 /**
@@ -1036,8 +1049,9 @@ function onRemoveAtlases(): void {
  */
 function onFixAtlases(): void {
   const atlases = pickAtlasesFromSelectionData(SELECTION);
-  fixAtlases(atlases);
-  figma.notify("Atlases tidied up");
+  const straightenedCount = fixAtlases(atlases);
+  const message = formatStraightenedSpritesMessage("Atlases tidied up", straightenedCount);
+  figma.notify(message);
 }
 
 /**
@@ -1143,9 +1157,10 @@ function onUpdateSprites(data: PluginSpritesData): void {
  */
 function onFixSprites(): void {
   const sprites = pickSpritesFromSelectionData(SELECTION);
-  fixSprites(sprites);
+  const straightenedCount = fixSprites(sprites);
   updateSelection();
-  figma.notify("Sprites tidied up");
+  const message = formatStraightenedSpritesMessage("Sprites tidied up", straightenedCount);
+  figma.notify(message);
 }
 
 /**
@@ -1175,7 +1190,8 @@ function onExportGUISpineAttachments(): void {
 function onGUISpinesExported(bundle: BundleData): void {
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("spinesExported", data);
-  figma.notify("GUI exported as Spine");
+  const atlases = bundle.atlases ?? [];
+  notifyAtlasExport("GUI exported as Spine", atlases);
 }
 
 /**
@@ -1246,7 +1262,10 @@ function onBundleExported(bundle: BundleData, templateLayers: ExportableLayer[])
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("bundleExported", data);
   updateSelection();
-  notifyExportWithTemplates("Bundle exported", templateLayers);
+  const atlases = bundle.atlases ?? [];
+  const transformedSpriteNames = collectTransformedSpriteNames(atlases);
+  const message = formatTransformedSpritesWarning("Bundle exported", transformedSpriteNames);
+  notifyExportWithTemplates(message, templateLayers);
 }
 
 /**

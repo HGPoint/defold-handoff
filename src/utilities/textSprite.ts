@@ -6,11 +6,6 @@
 import { getPluginData } from "utilities/figma";
 
 /**
- * The name of the generated atlas holding the images of text layers exported as sprites.
- */
-export const TEXT_SPRITES_ATLAS_NAME = "text_layers";
-
-/**
  * Checks whether a text layer exports as a sprite.
  * @param layer - Text layer.
  * @param pluginDataKey - Settings to read: GUI node or game object.

@@ -3,12 +3,8 @@
  * @packageDocumentation
  */
 
+import { SPRITE_VARIANT_PREFIX } from "config/constants";
 import { parseSpriteName } from "utilities/spriteName";
-
-/**
- * Variant prefix of sprite component names.
- */
-const SPRITE_VARIANT_PREFIX = "Sprite=";
 
 /**
  * Characters not allowed in sprite names.

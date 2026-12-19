@@ -19,7 +19,8 @@
     <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
     <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
     <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
-    <ActionButton label="Fit Atlas" action="fitAtlases" />
-    <ActionButton label="Copy Atlas" action="copyAtlases" />
+    <ActionButton label="Fit Atlases" action="fitAtlases" />
+    <ActionButton label="Copy Atlases" action="copyAtlases" />
+    <ActionButton label="Unmark Atlases" action="removeAtlases" />
   </Actions>
 </Page>

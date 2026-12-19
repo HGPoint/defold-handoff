@@ -7,26 +7,22 @@
 -->
 
 <script lang="ts">
-  import PropertyLabel from "components/PropertyLabel";
-  import type { PropertyTipKey } from "utilities/tips";
-  import { generateRandomId } from "utilities/ui";
+  import Property from "components/Property";
 
   export let label: string;
   export let tip: WithNull<PropertyTipKey> = null;
   export let value: string | number;
-
-  const id = generateRandomId();
 </script>
 
-<PropertyLabel
-  {id}
+<Property
   {label}
-  {tip} />
-<div class="widgetContainer">
-  <input
-    class="widgetInput"
-    type="text"
-    {id}
-    {value}
-    readonly />
-</div>
+  {tip}
+  {value}
+  let:id>
+    <input
+      class="widgetInput"
+      type="text"
+      {id}
+      {value}
+      readonly />
+</Property>

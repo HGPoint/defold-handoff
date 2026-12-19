@@ -4,6 +4,7 @@
  */
 
 import config from "config/config.json";
+import { TEXT_SPRITES_ATLAS_NAME } from "config/constants";
 import { convertSpriteName } from "utilities/atlasConversion";
 import { generateContextData } from "utilities/context";
 import { isLayerSkipped } from "utilities/data";
@@ -14,7 +15,6 @@ import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, in
 import { readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
-import { TEXT_SPRITES_ATLAS_NAME } from "utilities/textSprite";
 
 /**
  * Converts the game collection to Defold data.

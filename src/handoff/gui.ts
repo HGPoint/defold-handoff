@@ -3,11 +3,12 @@
  * @packageDocumentation
  */
 
+import { DEFAULT_PACK_OPTIONS } from "config/constants";
 import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
 import { getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData } from "utilities/gui";
 import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, hasOwnGUINodeSettings, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
 import { annotateGUICopyOriginalOffset, resolveGUICopyOriginalOffset } from "utilities/guiCopyPlacement";
-import { DEFAULT_PACK_OPTIONS, packGUI, packGUINode } from "utilities/guiExport";
+import { packGUI, packGUINode } from "utilities/guiExport";
 import { inferGUI, inferGUIText } from "utilities/inference";
 import { resolveProjectDesignScreenSize } from "utilities/projectSettings";
 import { ensureOriginalLayer, findSlice9PlaceholderLayer, isSlice9Layer } from "utilities/slice9";

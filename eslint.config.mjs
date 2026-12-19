@@ -22,7 +22,6 @@ export default defineConfig(
     },
     rules: {
       "no-undef": "off",
-      // Core rule until ESLint 11: unlike @stylistic/semi it skips type aliases and overload signatures, matching the codebase.
       "semi": ["error", "always"],
       "@stylistic/quotes": ["error", "double", { avoidEscape: true, allowTemplateLiterals: "always" }],
       "@typescript-eslint/no-unused-vars": [

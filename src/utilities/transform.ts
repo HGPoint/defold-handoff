@@ -3,13 +3,9 @@
  * @packageDocumentation
  */
 
+import { OPPOSITE_BOX_SIDES, TRANSFORM_EPSILON } from "config/constants";
 import { isPivotEast, isPivotNorth, isPivotSouth, isPivotWest } from "utilities/pivotDirection";
 import { vector4 } from "utilities/math";
-
-/**
- * The tolerance used when comparing transformation values.
- */
-const TRANSFORM_EPSILON = 1e-6;
 
 /**
  * Creates an identity transform matrix.
@@ -53,6 +49,18 @@ export function multiplyTransforms(left: TransformMatrix, right: TransformMatrix
 export function calculateTransformDeterminant(transform: TransformMatrix): number {
   const [ [ a, c ], [ b, d ] ] = transform;
   return a * d - c * b;
+}
+
+/**
+ * Checks whether the transform neither rotates nor flips (translation is ignored).
+ * @param transform - Transform to check.
+ * @returns Whether its linear part is the identity.
+ */
+export function isIdentityLinearTransform(transform: TransformMatrix): boolean {
+  const [ [ a, c ], [ b, d ] ] = transform;
+  const isUnitDiagonal = Math.abs(a - 1) < TRANSFORM_EPSILON && Math.abs(d - 1) < TRANSFORM_EPSILON;
+  const isZeroOffDiagonal = Math.abs(b) < TRANSFORM_EPSILON && Math.abs(c) < TRANSFORM_EPSILON;
+  return isUnitDiagonal && isZeroOffDiagonal;
 }
 
 /**
@@ -237,3 +245,94 @@ export function applyRotationAndScale(vector: Vector4, rotation: number, scale: 
   const scaledVector = vector4(vector.x * scale.x, vector.y * scale.y, 0, 0);
   return rotateVector(scaledVector, rotation);
 }
+
+/**
+ * Moves a transform.
+ * @param transform - Transform to move.
+ * @param x - Horizontal move.
+ * @param y - Vertical move.
+ * @returns Moved transform.
+ */
+export function translateTransform(transform: TransformMatrix, x: number, y: number): TransformMatrix {
+  const [ [ a, c, translationX ], [ b, d, translationY ] ] = transform;
+  return [
+    [ a, c, translationX + x ],
+    [ b, d, translationY + y ],
+  ];
+}
+
+/**
+ * Calculates the axis-aligned bounds of a rectangle placed by the transform.
+ * @param transform - Transform of the rectangle (y-down).
+ * @param size - Size of the rectangle.
+ * @returns Bounds in the space of the transform.
+ */
+export function calculateTransformedRectangleBounds(transform: TransformMatrix, size: Vector4): Rect {
+  const corners = [ vector4(0), vector4(size.x, 0, 0, 0), vector4(0, size.y, 0, 0), vector4(size.x, size.y, 0, 0) ];
+  const transformedCorners = corners.map(corner => transformPoint(transform, corner));
+  const xValues = transformedCorners.map(corner => corner.x);
+  const yValues = transformedCorners.map(corner => corner.y);
+  const x = Math.min(...xValues);
+  const y = Math.min(...yValues);
+  const width = Math.max(...xValues) - x;
+  const height = Math.max(...yValues) - y;
+  return { x, y, width, height };
+}
+
+/**
+ * Finds the canvas side an axis points to.
+ * @param axisX - Horizontal component of the axis on the canvas.
+ * @param axisY - Vertical component of the axis on the canvas (y-down).
+ * @returns Side the axis points to.
+ */
+function resolveAxisCanvasSide(axisX: number, axisY: number): BoxSide {
+  const isHorizontal = Math.abs(axisX) >= Math.abs(axisY);
+  const horizontalSide: BoxSide = axisX >= 0 ? "right" : "left";
+  const verticalSide: BoxSide = axisY >= 0 ? "bottom" : "top";
+  return isHorizontal ? horizontalSide : verticalSide;
+}
+
+/**
+ * Relabels spaces measured around a layer on the canvas as spaces on the layer's own sides, so a flipped or quarter-turned layer gets its left space from the canvas side its left edge faces. Exact for flips and quarter turns.
+ * @param canvasSpaces - Spaces measured on the canvas.
+ * @param transform - Layer's absolute transform (y-down).
+ * @returns Spaces on the layer's own sides.
+ */
+export function mapCanvasSpacesToLocalSides(canvasSpaces: BoxSides, transform: TransformMatrix): BoxSides {
+  const [ [ a, c ], [ b, d ] ] = transform;
+  const rightSide = resolveAxisCanvasSide(a, b);
+  const bottomSide = resolveAxisCanvasSide(c, d);
+  const leftSide = OPPOSITE_BOX_SIDES[rightSide];
+  const topSide = OPPOSITE_BOX_SIDES[bottomSide];
+  return {
+    left: canvasSpaces[leftSide],
+    right: canvasSpaces[rightSide],
+    top: canvasSpaces[topSide],
+    bottom: canvasSpaces[bottomSide],
+  };
+}
+
+/**
+ * Checks whether a layer's own width runs vertically on the canvas (a quarter turn).
+ * @param transform - Layer's absolute transform.
+ * @returns Whether its width and height swap on the canvas.
+ */
+export function isLocalWidthVertical(transform: TransformMatrix): boolean {
+  const [ [ a ], [ b ] ] = transform;
+  return Math.abs(b) > Math.abs(a);
+}
+
+/**
+ * Removes a layer's rotation and flips, keeping its top-left corner where its bounds were.
+ * @param transform - Layer's transform (y-down).
+ * @param size - Layer's size.
+ * @returns Transform without rotation or flips.
+ */
+export function removeLinearTransform(transform: TransformMatrix, size: Vector4): TransformMatrix {
+  const bounds = calculateTransformedRectangleBounds(transform, size);
+  return [
+    [ 1, 0, bounds.x ],
+    [ 0, 1, bounds.y ],
+  ];
+}
+

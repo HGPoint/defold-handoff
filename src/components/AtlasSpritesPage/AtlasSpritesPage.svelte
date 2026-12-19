@@ -60,7 +60,7 @@
 </script>
 
 <Page>
-  <Properties title="Export Properties" collapseKey="spritesExportPropertiesCollapsed">
+  <Properties title="Export Settings" collapseKey="spritesExportPropertiesCollapsed">
     <InfoProperty label="Sprites" value={sprites.length} />
     <ToggleProperty label="Don't Export" bind:value={sharedSettings.exclude} />
     <TextProperty label="Theme" bind:value={sharedSettings.theme} />

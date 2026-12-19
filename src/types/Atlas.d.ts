@@ -38,6 +38,7 @@ type SpriteData = {
   format: SpriteFormat,
   sprite: SpriteDefoldData,
   data: WithNull<Uint8Array>,
+  transformedOnAtlasPage?: boolean,
 }
 
 /**
@@ -60,6 +61,7 @@ type SerializedSpriteData = {
   format: SpriteFormat,
   directory: string,
   data: WithNull<Uint8Array>,
+  transformedOnAtlasPage?: boolean,
 }
 
 /**
@@ -159,4 +161,110 @@ type AtlasExtractionReport = AtlasExtractionCounts & {
 type LayerCloneResult = {
   report: AtlasExtractionReport,
   clones: SceneNode[],
+}
+
+/**
+ * Scores a spot for an item; lower is better.
+ */
+type PlacementScorer = (free: PackingRectangle, width: number, height: number, placed: PackingRectangle[]) => number[];
+
+/**
+ * Orders items for packing.
+ */
+type ItemComparer = (first: PackingItem, second: PackingItem) => number;
+
+/**
+ * State of a fixed-size bin packing.
+ */
+type BinPacking = {
+  freeRectangles: PackingRectangle[],
+  placed: PackingRectangle[],
+  placements: PackingPlacement[],
+}
+
+/**
+ * Sprite component with its atlas and name.
+ */
+type SpriteSourceData = {
+  atlas: ComponentSetNode,
+  component: ComponentNode,
+  spriteName: string,
+};
+
+/**
+ * Graphic layer with its identity key.
+ */
+type GraphicData = {
+  layer: SceneNode,
+  key: string,
+}
+
+/**
+ * Sprite component with the instances using it.
+ */
+type SpriteSource = {
+  component: ComponentNode,
+  instances: InstanceNode[],
+}
+
+/**
+ * Counts of replaced and failed layers.
+ */
+type ReplacementCounts = {
+  replacedCount: number,
+  failedCount: number,
+}
+
+/**
+ * Graphics, sprite instances and skip counts collected for a pull-out.
+ */
+type ExtractionCollection = {
+  graphics: SceneNode[],
+  spriteInstances: InstanceNode[],
+  backgrounds: (FrameNode | ComponentNode)[],
+  maskedContainers: (FrameNode | ComponentNode)[],
+  visitedComponentIds: Set<string>,
+  followInstances: boolean,
+  collectsSprites: boolean,
+  skippedInstanceCount: number,
+  skippedMaskedCount: number,
+}
+
+/**
+ * Pull-out options.
+ */
+type PullAtlasOptions = {
+  atlasName?: string,
+  followInstances?: boolean,
+  switchesLayersToAtlas?: boolean,
+}
+
+/**
+ * Layers rendered in place of backgrounds and masked content.
+ */
+type GraphicStandIns = {
+  layers: SceneNode[],
+  temporaryLayers: SceneNode[],
+}
+
+/**
+ * Sprites made for the new atlas.
+ */
+type AtlasSprites = {
+  graphicGroups: GraphicData[][],
+  copies: ComponentNode[],
+  copyNames: string[],
+  graphicSprites: ComponentNode[],
+  graphicSpriteNames: string[],
+}
+
+/**
+ * Layer fills, strokes, effects and corners.
+ */
+type LayerVisualsData = {
+  fills: readonly Paint[] | symbol,
+  strokes: readonly Paint[],
+  strokeWeight: number | symbol,
+  effects: readonly Effect[],
+  cornerRadius?: number | symbol,
 }

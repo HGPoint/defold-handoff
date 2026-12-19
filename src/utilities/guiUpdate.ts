@@ -7,7 +7,7 @@ import { shouldUpdatePluginData } from "utilities/data";
 import delay from "utilities/delay";
 import { isFigmaSceneNode, isLayerData, isLayerNode, selectFigmaLayer, setPluginData, tryUpdateFigmaLayerName, tryUpdateFigmaLayerScale } from "utilities/figma";
 import { getGUINodePluginData } from "utilities/gui";
-import { ensureActionableLayer, ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
+import { applySlice9CreatedSizeMode, ensureActionableLayer, ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
 import { omitNullProperties } from "utilities/objectProperties";
 import { mirrorTemplateReplacement } from "utilities/templateReplacement";
 
@@ -45,12 +45,12 @@ export async function extractGUIOriginalData(layer: DataLayer) {
  * @returns Complete GUI node data.
  */
 export async function completeGUIData(layer: DataLayer, update: PluginGUINodeData, originalData: WithNull<PluginGUINodeData>) {
-  // Null marks a setting that differs across a multiple selection, never a value to store: it is dropped, and so are nulls stored by earlier versions.
   const storedData = originalData ? omitNullProperties(originalData) : {};
   const updatedData = omitNullProperties(update);
   const completeData = { ...storedData, ...updatedData } as PluginGUINodeData;
   const mirroredData = mirrorTemplateReplacement(completeData);
-  return mirroredData;
+  const sizedData = applySlice9CreatedSizeMode(mirroredData, originalData?.slice9);
+  return sizedData;
 }
 
 /**
@@ -79,7 +79,6 @@ export async function updateGUILayer(layer: DataLayer, updateData: PluginGUINode
   if (isLayerNode(layer)) {
     tryUpdateFigmaLayerName(layer, updateData.id);
     tryRefreshSlice9Placeholder(layer, updateData.slice9, originalData?.slice9);
-    // A slice 9 node is scaled through its placeholder, so its corner frames scale with it.
     const scaledLayer = ensureActionableLayer(layer);
     if (isLayerNode(scaledLayer)) {
       tryUpdateFigmaLayerScale(scaledLayer, updateData.scale_factor, originalData?.scale_factor, updateData.pivot);

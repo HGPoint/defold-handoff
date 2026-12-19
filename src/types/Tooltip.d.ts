@@ -46,3 +46,13 @@ type TooltipData = {
   anchor: TooltipAnchorData,
   isPinned: boolean,
 };
+
+/**
+ * Key of a property tooltip in the tips file.
+ */
+type PropertyTipKey = keyof typeof import("config/tips.json");
+
+/**
+ * Change of the tooltip state when a tooltip is shown, toggled or hidden.
+ */
+type TooltipTransition = (state: WithNull<TooltipData>, tooltip: TooltipData) => WithNull<TooltipData>;

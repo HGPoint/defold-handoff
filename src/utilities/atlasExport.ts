@@ -6,8 +6,10 @@
 import { isAtlasStatic, resolveAtlasName } from "utilities/atlas";
 import { convertAtlasData, convertSpriteData, convertSpriteName } from "utilities/atlasConversion";
 import { isSpriteExcluded } from "utilities/atlasSprite";
-import { resolveExportFormat } from "utilities/figma";
+import { isFigmaComponent, resolveExportFormat } from "utilities/figma";
 import { checkMeaningfulSpriteSize } from "utilities/sprite";
+import { renderSpriteImage } from "utilities/spriteRender";
+import { isIdentityLinearTransform } from "utilities/transform";
 
 /**
  * Exports an atlas with its sprites.
@@ -89,19 +91,30 @@ async function exportSprite(layer: SceneNode, directory: string, scale: number =
   const name = convertSpriteName(layer);
   const parameters = await resolveExportParameters(layer, scale);
   const { format } = parameters;
-  const data = await layer.exportAsync(parameters);
+  const data = await renderSpriteImage(layer, parameters);
   const image = figma.createImage(data);
   const size = await image.getSizeAsync();
   if (checkMeaningfulSpriteSize(size)) {
+    const transformedOnAtlasPage = isSpriteTransformedOnAtlasPage(layer);
     return {
       name,
       format,
       directory,
       sprite,
       data,
+      transformedOnAtlasPage,
     };
   }
   return null;
+}
+
+/**
+ * Checks whether a sprite component is flipped or rotated on the atlas page. It is exported as it appears there, but its instances never show that transform.
+ * @param layer - Sprite layer.
+ * @returns Whether the sprite component has its own flip or rotation.
+ */
+function isSpriteTransformedOnAtlasPage(layer: SceneNode): boolean {
+  return isFigmaComponent(layer) && !isIdentityLinearTransform(layer.relativeTransform);
 }
 
 /**
