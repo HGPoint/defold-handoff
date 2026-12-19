@@ -9,11 +9,28 @@ import { PSD_SERIALIZATION_PIPELINE } from "utilities/psd";
 import { runTransformPipelines } from "utilities/transformPipeline";
 
 /**
+ * Export options that rasterize everything.
+ */
+const RASTERIZED_PSD_OPTIONS: PSDExportOptions = {
+  textAsText: false,
+  effectsAsLayerStyles: false,
+};
+
+/**
+ * Export options that keep text and effects editable.
+ */
+export const EDITABLE_PSD_OPTIONS: PSDExportOptions = {
+  textAsText: true,
+  effectsAsLayerStyles: true,
+};
+
+/**
  * Exports GUI layers as PSD files.
  * @param layers - GUI nodes to export.
+ * @param psdOptions - What to keep editable.
  * @returns Serialized PSD files.
  */
-export async function exportGUIPSD(layers: Exclude<ExportableLayer, SliceLayer>[]): Promise<SerializedPSDData[]> {
+export async function exportGUIPSD(layers: Exclude<ExportableLayer, SliceLayer>[], psdOptions: PSDExportOptions = RASTERIZED_PSD_OPTIONS): Promise<SerializedPSDData[]> {
   const options: GUIPackOptions = {
     textAsSprites: true,
     collapseEmpty: false,
@@ -23,6 +40,7 @@ export async function exportGUIPSD(layers: Exclude<ExportableLayer, SliceLayer>[
   const data = packGUI(layers, options);
   const exportGUIData = await runTransformPipelines(GUI_EXPORT_PIPELINE, data);
   const exportPSDData = await runTransformPipelines(GUI_PSD_EXPORT_PIPELINE, exportGUIData);
-  const serializedGUIPSDData = await runTransformPipelines(PSD_SERIALIZATION_PIPELINE, exportPSDData);
+  const optionedPSDData = exportPSDData.map((psdData) => ({ ...psdData, options: psdOptions }));
+  const serializedGUIPSDData = await runTransformPipelines(PSD_SERIALIZATION_PIPELINE, optionedPSDData);
   return serializedGUIPSDData;
 }

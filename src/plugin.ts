@@ -9,19 +9,23 @@ import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, ex
 import { exportBundle } from "handoff/bundle";
 import { copyGameCollection, exportGameCollections, fixGameObjects, removeGameObjects, updateGameObject } from "handoff/gameCollection";
 import { copyGUI, copyGUIScheme, exportGUI, fixGUI, logGUI, removeGUI, resetGUIOverrides, resetGUITreeOverrides, resizeGUIToScreen, tryFixGUIText, tryForceGUIChildrenOnScreen, tryMatchGUINodeToGUIChild, tryMatchGUINodeToGUIParent, updateGUI, updateGUINode } from "handoff/gui";
-import { initializeProject, updateProject } from "handoff/project";
-import { exportGUIPSD } from "handoff/psd";
+import { importTextLayerFonts, initializeProject, updateProject } from "handoff/project";
+import { EDITABLE_PSD_OPTIONS, exportGUIPSD } from "handoff/psd";
 import { packSectionAtlases, removeSections, sortSectionAtlasesByName, updateSection } from "handoff/section";
 import { exportGUISpineAttachments, exportGUISpines } from "handoff/spine";
 import { processDocumentChanges } from "utilities/document";
 import { formatAtlasExtractionMessage } from "utilities/atlasExtractionPlan";
 import { resolvePluginDataLabel } from "utilities/maintenance";
 import { cleanUpLeftovers, keepNodeData, keepNodeDataEverywhere, removeLayerPluginData, resetGUINodeOverride, scanCurrentPage } from "utilities/maintenanceScan";
+import { formatProjectFontsMessage } from "utilities/projectFonts";
 import { PROJECT_CONFIG, resolveProjectTargetScaleRatio } from "utilities/projectSettings";
+import { formatPSDExportMessage } from "utilities/psd";
 import { filterSwitchableTemplateOwners, findExportedTemplateLayers, recordTemplateExports, resolveTemplateOwners, switchTemplatesToReplacement } from "utilities/templateExport";
 import { formatTemplatesWrittenMessage, resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 import { collectTransformedSpriteNames, formatStraightenedSpritesMessage, formatTransformedSpritesWarning, resolveTransformedSpritesNoticeOptions } from "utilities/spriteTransformNotice";
 import { processError } from "utilities/error";
+import { createJobPresentationTracker } from "utilities/jobPresentation";
+import { createJobRunner } from "utilities/jobRunner";
 import { trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
 import { findLayerPage, isFigmaComponentInstance, isFigmaSceneNode, isLayerAtlas, selectFigmaLayer, selectFigmaLayers } from "utilities/figma";
 import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
@@ -42,6 +46,63 @@ let SELECTION_VERSION = 0;
  * Id of the layer whose image was last sent to the UI.
  */
 let LAST_EXTRACTED_IMAGE_LAYER_ID: string | null = null;
+
+/**
+ * Whether a selection refresh was put off while a blocking job ran.
+ */
+let IS_SELECTION_REFRESH_DEFERRED = false;
+
+/**
+ * Revision of the last job list sent to the UI.
+ */
+let JOBS_REVISION = 0;
+
+/**
+ * Longest wait for the UI to paint a job list before the job's task starts anyway, in milliseconds.
+ */
+const JOB_PRESENTATION_TIMEOUT = 500;
+
+/**
+ * Long-running tasks started from the UI. Blocking jobs switch variants or change many layers, so the UI stays locked until they finish.
+ */
+const PLUGIN_JOBS = {
+  scanFile: { label: "Scanning page", blocking: false },
+  cleanUpLeftovers: { label: "Removing leftovers", blocking: true },
+  removeLayerPluginData: { label: "Removing plugin data", blocking: true },
+  resetGUINodeOverride: { label: "Resetting setting", blocking: true },
+  keepNodeData: { label: "Removing node settings", blocking: true },
+  keepNodeDataEverywhere: { label: "Cleaning up node settings", blocking: true },
+  exportGUI: { label: "Exporting GUI", blocking: true },
+  copyGUI: { label: "Copying GUI node", blocking: true },
+  copyGUIScheme: { label: "Copying node ids", blocking: true },
+  resetGUIOverrides: { label: "Resetting to main component", blocking: true },
+  switchTemplates: { label: "Switching templates", blocking: true },
+  fixGUI: { label: "Inferring properties", blocking: true },
+  fixGUIText: { label: "Re-reading text style", blocking: true },
+  exportGameCollections: { label: "Exporting game collections", blocking: true },
+  copyGameCollection: { label: "Copying game collection", blocking: true },
+  fixGameObjects: { label: "Inferring properties", blocking: true },
+  exportAtlases: { label: "Exporting atlases", blocking: true },
+  exportSprites: { label: "Exporting sprites", blocking: true },
+  pullAtlasOutOfGUI: { label: "Pulling out atlas", blocking: true },
+  cloneWithAtlas: { label: "Cloning with atlas", blocking: true },
+  exportSpines: { label: "Exporting Spine", blocking: true },
+  exportBundle: { label: "Exporting bundle", blocking: true },
+  exportPSD: { label: "Exporting PSD", blocking: true },
+  restoreSlice9: { label: "Refreshing slice 9", blocking: true },
+  pullSpriteNames: { label: "Pulling sprite names", blocking: true },
+  createSlice9TrimmedCopy: { label: "Creating trimmed copy", blocking: true },
+} satisfies Record<string, JobDefinition>;
+
+/**
+ * Waits for the UI to confirm painted job lists.
+ */
+const JOB_PRESENTATION = createJobPresentationTracker(JOB_PRESENTATION_TIMEOUT);
+
+/**
+ * Runner of the plugin's jobs; every change is sent to the UI, and a task starts once the UI painted its job.
+ */
+const JOB_RUNNER = createJobRunner({ idPrefix: "plugin", publish: onJobsChanged });
 
 /**
  * Handler of each message the UI sends; the compiler requires one for every request type.
@@ -70,6 +131,7 @@ const UI_MESSAGE_HANDLERS: Record<PluginRequestAction, UIMessageHandler> = {
   switchTemplatesToReplacement: onSwitchTemplatesToReplacement,
   fixGUI: onFixGUI,
   fixGUIText: onFixGUIText,
+  importTextFonts: onImportTextFonts,
   matchGUINodeToGUIParent: onMatchGUINodeToGUIParent,
   matchGUINodeToGUIChild: onMatchGUINodeToGUIChild,
   resizeGUIToScreen: onResizeGUIToScreen,
@@ -105,12 +167,14 @@ const UI_MESSAGE_HANDLERS: Record<PluginRequestAction, UIMessageHandler> = {
   packSectionAtlases: onPackSectionAtlases,
   exportBundle: ({ bundleExportOptions }) => onExportBundle(bundleExportOptions),
   exportGUIPSD: onExportGUIPSD,
+  exportGUIEditablePSD: onExportGUIEditablePSD,
   restoreSlice9: onRestoreSlice9,
   requestSlice9TrimSource: onRequestSlice9TrimSource,
   createSlice9TrimmedCopy: ({ slice9TrimResult }) => callIfSet(slice9TrimResult, onCreateSlice9TrimmedCopy),
   pullSpriteNames: onPullSpriteNames,
   requestImage: onRequestImage,
   showUIError: ({ errorMessage }) => callIfSet(errorMessage, onShowUIError),
+  jobsPresented: ({ jobsRevision }) => callIfSet(jobsRevision, onJobsPresented),
   collapseUI: onCollapseUI,
   expandUI: onExpandUI,
 };
@@ -210,11 +274,60 @@ function resizeUI({ width, height }: { width: number, height: number }): void {
 }
 
 /**
- * Refreshes the selection in the background; failures are reported, not thrown.
+ * Refreshes the selection in the background; failures are reported, not thrown. While a blocking job runs, the refresh waits for it.
  */
 function updateSelection(): void {
-  refreshSelection()
-    .catch(processError);
+  if (JOB_RUNNER.isBlocked()) {
+    IS_SELECTION_REFRESH_DEFERRED = true;
+  } else {
+    refreshSelection()
+      .catch(processError);
+  }
+}
+
+/**
+ * Sends the running jobs to the UI and, once the UI painted them, runs a deferred selection refresh if nothing blocks anymore.
+ * @param jobs - Running jobs.
+ * @returns Promise resolved once the UI painted the jobs, or after a timeout.
+ */
+async function onJobsChanged(jobs: JobData[]): Promise<void> {
+  JOBS_REVISION += 1;
+  const jobsRevision = JOBS_REVISION;
+  tryPostMessageToUI("jobsChanged", { jobs, jobsRevision });
+  await JOB_PRESENTATION.waitFor(jobsRevision);
+  tryRunDeferredSelectionRefresh();
+}
+
+/**
+ * Handles the UI's confirmation that it painted a job list.
+ * @param jobsRevision - Painted revision.
+ */
+function onJobsPresented(jobsRevision: number): void {
+  JOB_PRESENTATION.onPresented(jobsRevision);
+}
+
+/**
+ * Refreshes the selection if a refresh was put off and no blocking job runs anymore.
+ */
+function tryRunDeferredSelectionRefresh(): void {
+  if (IS_SELECTION_REFRESH_DEFERRED && !JOB_RUNNER.isBlocked()) {
+    IS_SELECTION_REFRESH_DEFERRED = false;
+    updateSelection();
+  }
+}
+
+/**
+ * Runs a job and hands its result on before the job finishes, so the UI can take over with its own job without the progress disappearing in between.
+ * @param definition - Job definition.
+ * @param task - Work to run.
+ * @param onResult - Handler of the result, such as sending it to the UI.
+ * @returns Promise resolved when the job is done.
+ */
+function runJobWithResult<TResult>(definition: JobDefinition, task: JobTask<TResult>, onResult: (result: TResult) => void): Promise<void> {
+  return JOB_RUNNER.run(definition, async reportProgress => {
+    const result = await task(reportProgress);
+    onResult(result);
+  });
 }
 
 /**
@@ -353,7 +466,7 @@ function onUpdateProject(data: Partial<ProjectData>): void {
  * Handles a Maintenance Mode page scan request.
  */
 function onScanFile(): void {
-  scanCurrentPage()
+  JOB_RUNNER.run(PLUGIN_JOBS.scanFile, reportProgress => scanCurrentPage(reportProgress))
     .then(onFileScanned)
     .catch(processError);
 }
@@ -371,7 +484,7 @@ function onFileScanned(report: MaintenanceReportUIData): void {
  * Handles a leftover cleanup request.
  */
 function onCleanUpLeftovers(): void {
-  cleanUpLeftovers()
+  JOB_RUNNER.run(PLUGIN_JOBS.cleanUpLeftovers, reportProgress => cleanUpLeftovers(reportProgress))
     .then(onLeftoversCleanedUp)
     .catch(processError);
 }
@@ -438,7 +551,7 @@ async function showLayer(layer: SceneNode): Promise<void> {
 function onRemoveLayerPluginData(key: string): void {
   const layers = figma.currentPage.selection;
   figma.commitUndo();
-  Promise.all(layers.map(layer => removeLayerPluginData(layer, key)))
+  JOB_RUNNER.run(PLUGIN_JOBS.removeLayerPluginData, () => Promise.all(layers.map(layer => removeLayerPluginData(layer, key))))
     .then(() => { onLayerPluginDataRemoved(key); })
     .catch(processError);
 }
@@ -460,7 +573,7 @@ function onLayerPluginDataRemoved(key: string): void {
 function onResetGUINodeOverride(key: string): void {
   const [ layer ] = figma.currentPage.selection;
   if (layer && isFigmaComponentInstance(layer)) {
-    resetGUINodeOverride(layer, key as keyof PluginGUINodeData)
+    JOB_RUNNER.run(PLUGIN_JOBS.resetGUINodeOverride, () => resetGUINodeOverride(layer, key as keyof PluginGUINodeData))
       .then(onGUINodeOverrideReset)
       .catch(processError);
   }
@@ -492,7 +605,7 @@ function onKeepNodeData(layerId: FigmaNodeId, keep: "gui" | "gameObject"): void 
  */
 function onKeepNodeDataLayerFound(layer: WithNull<SceneNode>, keep: "gui" | "gameObject"): void {
   if (layer) {
-    keepNodeData(layer, keep)
+    JOB_RUNNER.run(PLUGIN_JOBS.keepNodeData, () => keepNodeData(layer, keep))
       .then(() => { onNodeDataKept(keep); })
       .catch(processError);
   }
@@ -513,7 +626,7 @@ function onNodeDataKept(keep: "gui" | "gameObject"): void {
  * @param keep - Data kind to keep.
  */
 function onKeepNodeDataEverywhere(keep: "gui" | "gameObject"): void {
-  keepNodeDataEverywhere(keep)
+  JOB_RUNNER.run(PLUGIN_JOBS.keepNodeDataEverywhere, () => keepNodeDataEverywhere(keep))
     .then(onNodeDataKeptEverywhere)
     .catch(processError);
 }
@@ -564,8 +677,7 @@ function onLogGUI(): void {
 function onExportGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   const templateLayers = findExportedTemplateLayers(gui, DEFAULT_PACK_OPTIONS);
-  exportGUI(gui)
-    .then(exportedGUI => onGUIExported(exportedGUI, templateLayers))
+  runJobWithResult(PLUGIN_JOBS.exportGUI, () => exportGUI(gui), exportedGUI => onGUIExported(exportedGUI, templateLayers))
     .catch(processError);
 }
 
@@ -617,7 +729,7 @@ function onTemplatesWritten(message: string, owners: DataLayer[]): void {
  * @param owners - Template owners.
  */
 function onSwitchTemplatesRequested(owners: DataLayer[]): void {
-  switchTemplatesToReplacement(owners)
+  JOB_RUNNER.run(PLUGIN_JOBS.switchTemplates, () => switchTemplatesToReplacement(owners))
     .then(onTemplatesSwitched)
     .catch(processError);
 }
@@ -647,7 +759,7 @@ function onSwitchTemplatesToReplacement(): void {
  */
 function onCopyGUI(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
-  copyGUI(layer)
+  JOB_RUNNER.run(PLUGIN_JOBS.copyGUI, () => copyGUI(layer))
     .then(onGUICopied)
     .catch(processError);
 }
@@ -669,7 +781,7 @@ function onGUICopied(gui: SerializedGUIData): void {
  */
 function onCopyGUIScheme(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
-  copyGUIScheme(layer)
+  JOB_RUNNER.run(PLUGIN_JOBS.copyGUIScheme, () => copyGUIScheme(layer))
     .then(onGUISchemeCopied)
     .catch(processError);
 }
@@ -720,7 +832,7 @@ function onRemoveGUI(): void {
  */
 function onRemoveGUIOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  resetGUIOverrides(gui)
+  JOB_RUNNER.run(PLUGIN_JOBS.resetGUIOverrides, () => resetGUIOverrides(gui))
     .then(onGUIOverridesRemoved)
     .catch(processError);
 }
@@ -730,7 +842,7 @@ function onRemoveGUIOverrides(): void {
  */
 function onRemoveGUITreeOverrides(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  resetGUITreeOverrides(gui)
+  JOB_RUNNER.run(PLUGIN_JOBS.resetGUIOverrides, () => resetGUITreeOverrides(gui))
     .then(onGUITreeOverridesRemoved)
     .catch(processError);
 }
@@ -758,7 +870,7 @@ function onGUIOverridesRemoved(): void {
  */
 function onFixGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  fixGUI(gui)
+  JOB_RUNNER.run(PLUGIN_JOBS.fixGUI, () => fixGUI(gui))
     .then(onGUIFixed)
     .catch(processError);
 }
@@ -776,9 +888,28 @@ function onGUIFixed(): void {
  */
 function onFixGUIText(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
-  tryFixGUIText(layer)
+  JOB_RUNNER.run(PLUGIN_JOBS.fixGUIText, () => tryFixGUIText(layer))
     .then(onGUITextFixed)
     .catch(processError);
+}
+
+/**
+ * Handles adding the fonts of the selected texts and labels to the project fonts.
+ */
+function onImportTextFonts(): void {
+  const layers = [ ...SELECTION.gui, ...SELECTION.gameObjects ];
+  const update = importTextLayerFonts(layers);
+  onTextFontsImported(update);
+}
+
+/**
+ * Reports added project fonts.
+ * @param update - Fonts update.
+ */
+function onTextFontsImported(update: ProjectFontsUpdateData): void {
+  updateSelection();
+  const message = formatProjectFontsMessage(update);
+  figma.notify(message);
 }
 
 /**
@@ -830,8 +961,7 @@ function onForceGUIChildrenOnScreen(): void {
  */
 function onExportGameCollections(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
-  exportGameCollections(gameObjects)
-    .then(onGameCollectionsExported)
+  runJobWithResult(PLUGIN_JOBS.exportGameCollections, () => exportGameCollections(gameObjects), onGameCollectionsExported)
     .catch(processError);
 }
 
@@ -852,7 +982,7 @@ function onGameCollectionsExported(gameObjects: SerializedGameCollectionData[]):
  */
 function onCopyGameCollection(): void {
   const layer = pickFirstGameObjectFromSelectionData(SELECTION);
-  copyGameCollection(layer)
+  JOB_RUNNER.run(PLUGIN_JOBS.copyGameCollection, () => copyGameCollection(layer))
     .then(onGameCollectionCopied)
     .catch(processError);
 }
@@ -894,7 +1024,7 @@ function onRemoveGameObjects(): void {
  */
 function onFixGameObjects(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
-  fixGameObjects(gameObjects)
+  JOB_RUNNER.run(PLUGIN_JOBS.fixGameObjects, () => fixGameObjects(gameObjects))
     .then(onGameObjectsFixed)
     .catch(processError);
 }
@@ -913,8 +1043,7 @@ function onGameObjectsFixed(): void {
 function onExportAtlases(): void {
   const atlases = reduceAtlasesFromSelectionData(SELECTION);
   const scale = resolveProjectTargetScaleRatio();
-  exportAtlases(atlases, scale)
-    .then(onAtlasesExported)
+  runJobWithResult(PLUGIN_JOBS.exportAtlases, () => exportAtlases(atlases, scale), onAtlasesExported)
     .catch(processError);
 }
 
@@ -923,8 +1052,7 @@ function onExportAtlases(): void {
  */
 function onExportGUIAtlases(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  exportGUIAtlases(gui, false, DEFAULT_PACK_OPTIONS)
-    .then(onAtlasesExported)
+  runJobWithResult(PLUGIN_JOBS.exportAtlases, () => exportGUIAtlases(gui, false, DEFAULT_PACK_OPTIONS), onAtlasesExported)
     .catch(processError);
 }
 
@@ -933,8 +1061,7 @@ function onExportGUIAtlases(): void {
  */
 function onExportGameCollectionAtlases(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
-  exportGameCollectionAtlases(gameObjects)
-    .then(onAtlasesExported)
+  runJobWithResult(PLUGIN_JOBS.exportAtlases, () => exportGameCollectionAtlases(gameObjects), onAtlasesExported)
     .catch(processError);
 }
 
@@ -967,8 +1094,7 @@ function notifyAtlasExport(message: string, atlases: SerializedAtlasData[]): voi
  */
 function onExportSprites(scale: number = 1): void {
   const atlases = reduceAtlasesFromSelectionData(SELECTION);
-  exportAtlases(atlases, scale)
-    .then(onSpritesExported)
+  runJobWithResult(PLUGIN_JOBS.exportSprites, () => exportAtlases(atlases, scale), onSpritesExported)
     .catch(processError);
 }
 
@@ -1097,7 +1223,7 @@ function onCopyAtlases(): void {
  */
 function onPullAtlasOutOfGUI(): void {
   const layers = pickNodesFromSelectionData(SELECTION);
-  pullAtlasOutOfGUILayers(layers)
+  JOB_RUNNER.run(PLUGIN_JOBS.pullAtlasOutOfGUI, () => pullAtlasOutOfGUILayers(layers))
     .then(onAtlasPulledOutOfGUI)
     .catch(processError);
 }
@@ -1117,7 +1243,7 @@ function onAtlasPulledOutOfGUI(report: AtlasExtractionReport): void {
  */
 function onCloneWithAtlas(): void {
   const layers = pickNodesFromSelectionData(SELECTION);
-  cloneWithAtlas(layers)
+  JOB_RUNNER.run(PLUGIN_JOBS.cloneWithAtlas, () => cloneWithAtlas(layers))
     .then(onClonedWithAtlas)
     .catch(processError);
 }
@@ -1168,8 +1294,7 @@ function onFixSprites(): void {
  */
 function onExportGUISpines(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  exportGUISpines(gui)
-    .then(onGUISpinesExported)
+  runJobWithResult(PLUGIN_JOBS.exportSpines, () => exportGUISpines(gui), onGUISpinesExported)
     .catch(processError);
 }
 
@@ -1178,8 +1303,7 @@ function onExportGUISpines(): void {
  */
 function onExportGUISpineAttachments(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  exportGUISpineAttachments(gui)
-    .then(onGUISpinesExported)
+  runJobWithResult(PLUGIN_JOBS.exportSpines, () => exportGUISpineAttachments(gui), onGUISpinesExported)
     .catch(processError);
 }
 
@@ -1248,8 +1372,7 @@ function startBundleExport(options: BundleExportOptions): void {
   const bundle = { gui, gameObjects };
   const packOptions = resolveBundleGUIPackOptions(options);
   const templateLayers = findExportedTemplateLayers(gui, packOptions);
-  exportBundle(bundle, options)
-    .then(exportedBundle => onBundleExported(exportedBundle, templateLayers))
+  runJobWithResult(PLUGIN_JOBS.exportBundle, reportProgress => exportBundle(bundle, options, reportProgress), exportedBundle => onBundleExported(exportedBundle, templateLayers))
     .catch(processError);
 }
 
@@ -1273,8 +1396,16 @@ function onBundleExported(bundle: BundleData, templateLayers: ExportableLayer[])
  */
 function onExportGUIPSD(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  exportGUIPSD(gui)
-    .then(onGUIPSDExported)
+  runJobWithResult(PLUGIN_JOBS.exportPSD, () => exportGUIPSD(gui), onGUIPSDExported)
+    .catch(processError);
+}
+
+/**
+ * Handles exporting the selected GUI as PSD with editable text and layer styles.
+ */
+function onExportGUIEditablePSD(): void {
+  const gui = pickGUIFromSelectionData(SELECTION);
+  runJobWithResult(PLUGIN_JOBS.exportPSD, () => exportGUIPSD(gui, EDITABLE_PSD_OPTIONS), onGUIPSDExported)
     .catch(processError);
 }
 
@@ -1286,7 +1417,8 @@ function onGUIPSDExported(psd: SerializedPSDData[]): void {
   const bundle = { psd };
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("psdExported", data);
-  figma.notify("GUI exported as PSD");
+  const message = formatPSDExportMessage(psd);
+  figma.notify(message);
 }
 
 /**
@@ -1316,7 +1448,7 @@ function onImageExtracted(image?: WithNull<Uint8Array>): void {
  */
 function onRestoreSlice9(): void {
   const layer = pickFirstGUINodeFromSelectionData(SELECTION);
-  tryRestoreSlice9Placeholder(layer, "defoldGUINode")
+  JOB_RUNNER.run(PLUGIN_JOBS.restoreSlice9, () => tryRestoreSlice9Placeholder(layer, "defoldGUINode"))
     .then(onSlice9Restored)
     .catch(processError);
 }
@@ -1334,7 +1466,7 @@ function onSlice9Restored(): void {
  */
 function onPullSpriteNames(): void {
   const layers = pickNodesFromSelectionData(SELECTION);
-  pullSpriteNamesFromAtlases(layers)
+  JOB_RUNNER.run(PLUGIN_JOBS.pullSpriteNames, () => pullSpriteNamesFromAtlases(layers))
     .then(onSpriteNamesPulled)
     .catch(processError);
 }
@@ -1371,7 +1503,7 @@ function onSlice9TrimSourceExtracted(source: Slice9TrimSourceData): void {
  * @param result - Trim result.
  */
 function onCreateSlice9TrimmedCopy(result: Slice9TrimResultData): void {
-  createSlice9TrimmedCopy(result)
+  JOB_RUNNER.run(PLUGIN_JOBS.createSlice9TrimmedCopy, () => createSlice9TrimmedCopy(result))
     .then(onSlice9TrimmedCopyCreated)
     .catch(processError);
 }

@@ -4,7 +4,8 @@
  */
 
 import config from "config/config.json";
-import { getPluginData, setPluginData } from "utilities/figma";
+import { getPluginData, isFigmaText, setPluginData } from "utilities/figma";
+import { addProjectFontFamilies } from "utilities/projectFonts";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
 
 /**
@@ -160,4 +161,37 @@ function updateProjectData(): void {
     omitDefaultValues: PROJECT_CONFIG.omitDefaultValues,
   };
   setPluginData(document, { defoldProject: projectData });
+}
+
+/**
+ * Creates an id for a new project font, in the format of the project settings editor.
+ * @returns Random id.
+ */
+function createProjectFontId(): string {
+  return Math.random().toString(36).substring(2, 9);
+}
+
+/**
+ * Reads every font family a text layer uses, mixed styles included.
+ * @param layer - Text layer.
+ * @returns Font family names.
+ */
+function readTextLayerFontFamilies(layer: TextNode): string[] {
+  const segments = layer.getStyledTextSegments([ "fontName" ]);
+  return segments.map((segment) => segment.fontName.family);
+}
+
+/**
+ * Adds the font families of the selected text layers to the project fonts and saves the project.
+ * @param layers - Selected layers; layers other than text are ignored.
+ * @returns Fonts update.
+ */
+export function importTextLayerFonts(layers: SceneNode[]): ProjectFontsUpdateData {
+  const textLayers = layers.filter(isFigmaText);
+  const families = textLayers.flatMap(readTextLayerFontFamilies);
+  const update = addProjectFontFamilies(PROJECT_CONFIG.fontFamilies, families, createProjectFontId);
+  if (update.addedFamilies.length > 0) {
+    updateProject({ fontFamilies: update.fontFamilies });
+  }
+  return update;
 }

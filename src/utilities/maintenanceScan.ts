@@ -7,6 +7,7 @@ import config from "config/config.json";
 import { findLayerPage, findMainFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet, isFigmaSceneNode, isFigmaSection, isLayerAtlas, isLayerNode, resolveFigmaNodeId } from "utilities/figma";
 import { getGUINodePluginData, GUI_UPDATE_PIPELINE } from "utilities/gui";
 import { clearGUINodeOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, purgeUnusedGUIOverridesPluginData, resolveGUINodeOverriddenKeys, trySyncGUINodeOverrides } from "utilities/guiOverrides";
+import { ignoreJobProgress } from "utilities/jobs";
 import { buildMaintenanceReport, findLeftovers, formatPluginDataValue, formatSettingName, hasBothNodeData, resolvePluginDataLabel } from "utilities/maintenance";
 import { isSlice9PlaceholderLayer } from "utilities/slice9";
 import { formatOverrideValue } from "utilities/overrideValue";
@@ -16,6 +17,15 @@ import { runUpdatePipeline } from "utilities/updatePipeline";
  * Plugin data keys by node data kind.
  */
 const NODE_DATA_KEYS = { gui: "defoldGUINode", gameObject: "defoldGameObject" } as const;
+
+/**
+ * Page scan and cleanup stages, as shown in the job progress.
+ */
+const MAINTENANCE_SCAN_STEPS = {
+  layers: "Scanning layers",
+  leftovers: "Removing leftovers",
+  overrides: "Checking instance overrides",
+};
 
 /* Inspecting the selection */
 
@@ -218,15 +228,19 @@ async function inspectOverrideCopies(): Promise<{ orphanCount: number, instances
 
 /**
  * Scans the current page for Maintenance Mode.
+ * @param reportProgress - Job progress reporter.
  * @returns Report.
  */
-export async function scanCurrentPage(): Promise<MaintenanceReportUIData> {
+export async function scanCurrentPage(reportProgress: JobProgressReporter = ignoreJobProgress): Promise<MaintenanceReportUIData> {
   const layers = findLayersWithPluginData();
+  const total = layers.length;
   const records: MaintenanceNodeRecord[] = [];
-  for (const layer of layers) {
+  for (const [ index, layer ] of layers.entries()) {
     const record = await recordLayer(layer);
     records.push(record);
+    await reportProgress({ completed: index + 1, total, step: MAINTENANCE_SCAN_STEPS.layers });
   }
+  await reportProgress({ completed: total, total, step: MAINTENANCE_SCAN_STEPS.overrides });
   const overrideCopies = await inspectOverrideCopies();
   return buildMaintenanceReport(figma.currentPage.name, records, overrideCopies.orphanCount, overrideCopies.instances);
 }
@@ -246,18 +260,22 @@ async function syncPageInstanceOverrides(instances: MaintenanceItemUIData[]) {
 
 /**
  * Removes every leftover on the current page, and orphaned override copies.
+ * @param reportProgress - Job progress reporter.
  * @returns Number of removed entries.
  */
-export async function cleanUpLeftovers(): Promise<number> {
+export async function cleanUpLeftovers(reportProgress: JobProgressReporter = ignoreJobProgress): Promise<number> {
   const layers = findLayersWithPluginData();
+  const total = layers.length;
   let removedCount = 0;
   figma.commitUndo();
-  for (const layer of layers) {
+  for (const [ index, layer ] of layers.entries()) {
     const record = await recordLayer(layer);
     const leftovers = findLeftovers(record);
     leftovers.forEach(({ key }) => { layer.setPluginData(key, ""); });
     removedCount += leftovers.length;
+    await reportProgress({ completed: index + 1, total, step: MAINTENANCE_SCAN_STEPS.leftovers });
   }
+  await reportProgress({ completed: total, total, step: MAINTENANCE_SCAN_STEPS.overrides });
   const overrideCopies = await inspectOverrideCopies();
   await purgeUnusedGUIOverridesPluginData();
   await syncPageInstanceOverrides(overrideCopies.instances);

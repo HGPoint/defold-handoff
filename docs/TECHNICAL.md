@@ -46,6 +46,16 @@ Most work runs through small, typed pipelines (types in `src/types/*Pipeline.d.t
 
 While a transform pipeline runs, `findMainFigmaComponent` caches main component lookups by instance id (`withMainComponentCache` in `figma.ts`). The cache is cleared after every variant switch and component swap, and dropped when the outermost pipeline ends.
 
+### Jobs
+
+Long-running actions started from the panel run as jobs, so the panel can show their progress and stay locked while they change the document.
+
+- **Runner.** `createJobRunner` (`jobRunner.ts`) runs a task as a job and publishes the list of running jobs on every change. The plugin and the UI each have one (`idPrefix` `plugin` and `ui`). The job list logic is pure (`jobs.ts`).
+- **Blocking.** Each job is defined by a label and a `blocking` flag. `PLUGIN_JOBS` at the top of `plugin.ts` lists the plugin's jobs: exports, copies, inference, override resets, template switching, atlas pull-outs, slice 9 and Maintenance cleanups block; the page scan runs in the background. Property edits and the image requests the UI sends on its own are not jobs. A job is refused (`Wait for "…" to finish`) while a blocking job runs, and a blocking job is refused while any job runs. While a blocking job runs, selection refreshes are put off and run once at the end.
+- **Presentation handshake.** The plugin code and the UI share one thread, so heavy work would run before the panel paints the job. A job's task therefore starts only once the job is on screen: the plugin sends `jobsChanged` with a revision, the UI applies it, waits for a paint (`uiPaint.ts`) and answers `jobsPresented`; `jobPresentation.ts` resolves the wait, or after 500 ms if the panel is hidden or busy. Finishing works the same way in reverse: a job's result comes back only once the panel no longer shows it, so the work that follows (selection refresh, notifications, downloads) can't freeze a stale overlay or progress bar on screen. The UI's own jobs (packing downloads) wait for paints the same way; they only prepare the files (`prepare…Downloads` in `resources.ts`), and the browser download starts after the job is gone. They block too, as the second half of an export: exports hand their result to the UI before their plugin job finishes (`runJobWithResult` in `plugin.ts`), so the overlay goes from "Exporting …" to "Packing …" without disappearing in between.
+- **Progress.** A task receives a `reportProgress` callback. Await it: a shown update waits for a paint, and updates are published at most every 100 ms (plus every step change and the finish). Bundle export reports its stages; the page scan and leftover cleanup count layers. Other jobs show a moving bar, which only moves while the task waits on Figma. To add progress to a task, give it an optional `reportProgress: JobProgressReporter = ignoreJobProgress` parameter and pass the reporter in from `JOB_RUNNER.run`.
+- **Panel.** `JobBlocker` covers the panel for blocking jobs and `JobList` lists background jobs at the bottom; both use `JobProgress`. While blocked, `App` makes the controls and pages `inert`, so neither clicks nor the keyboard reach them.
+
 ### Plugin data
 
 Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGameObject`, `defoldAtlas`, `defoldSection`, `defoldSprite`, `defoldSlice9`, `defoldSlice9Trim`, `defoldTemplateExport`; project settings in `defoldProject`). The stored objects stay flat, because saved files and UI bindings depend on their shape. Instance overrides of GUI data are mirrored to document-level keys (`defoldGUINodeOverride-…`) so Figma resets can be undone (`guiOverrides.ts`).
@@ -121,6 +131,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `spineResource.ts`: Spine scenes that replace GUI nodes.
 - `spineTransform.ts`: moves attachments onto the root bone while keeping where they are drawn.
 - `psd.ts`, `psdConversion.ts`, `psdExport.ts`, `psdSerialization.ts`: GUI nodes to Photoshop layers.
+- `psdLayerStyle.ts`, `psdText.ts`: Figma shadows, text strokes and text layers to Photoshop layer styles and text layers (editable PSD export).
 
 **Slice 9**
 
@@ -163,6 +174,12 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `maintenance.ts`: pure labels, values and scan findings.
 - `maintenanceScan.ts`: inspecting plugin data, scanning for leftovers and removing data.
 
+**Jobs**
+
+- `jobs.ts`: pure job list changes, conflicts, progress and formatting.
+- `jobRunner.ts`: the job runner, shared by the plugin and the UI.
+- `jobPresentation.ts`: plugin-side wait for the UI to paint a job list.
+
 **Pipelines and serialization**
 
 - `transformPipeline.ts`, `updatePipeline.ts`, `variantPipeline.ts`: the pipeline runners.
@@ -176,6 +193,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `imageCanvas.ts`: PNG bytes to RGBA pixels and back, using a canvas.
 - `overrideValue.ts`: display and copy helpers for override values.
 - `tips.ts`, `tooltip.ts`: property tips and the shared tooltip.
+- `uiPaint.ts`: waits until store changes are painted.
 - `clipboard.ts`, `download.ts`, `resources.ts`, `archive.ts`, `blob.ts`: clipboard, downloads and zipping.
 
 **General helpers**
@@ -184,7 +202,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 
 ### UI state (`src/state`)
 
-Svelte stores: `selection` (current Figma selection), `ui` (panel state such as collapsed groups), `clipboard`, `image`, `maintenance`, `slice9Trim` and `tooltip`.
+Svelte stores: `selection` (current Figma selection), `ui` (panel state such as collapsed groups), `clipboard`, `image`, `maintenance`, `slice9Trim`, `tooltip`, `pluginJobs` (jobs running in the plugin) and `uiJobs` (jobs running in the UI).
 
 ### Components (`src/components`)
 

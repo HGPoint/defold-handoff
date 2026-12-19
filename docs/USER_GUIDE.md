@@ -47,6 +47,7 @@ A few more things to know:
 - **Fold what you don't need.** Click a group's header to fold it. The plugin remembers.
 - **Need an explanation?** Click the **?** next to a setting.
 - **Short on space?** **Collapse** in the top bar shrinks the panel to a thin strip; **Expand** brings it back.
+- **Longer actions show progress.** Exports, copies, Infer Properties from Figma, atlas pull-outs and cleanups lock the panel and show what they're doing until they finish, so nothing changes under them. A page scan doesn't lock anything; its progress shows at the bottom of the panel. Figma itself may pause while big exports run.
 
 ### Instances and Restore
 
@@ -262,6 +263,7 @@ Below the exports, tools are grouped by job. Each group shows only the buttons t
 | --- | --- | --- |
 | Components | Infer Properties from Figma | Reads the design again and refreshes the Defold properties. Run it after big changes |
 | | Re-read Text Style | Reads a text's font, size, color, outline and shadow again |
+| | Add Font to Project | Adds the font families the text uses to the project **Font Families**, skipping ones already listed |
 | | Pull Sprite Name from Atlas | Renames a sprite instance after its sprite. Shown when the names differ |
 | | Refresh Slice 9 | Rebuilds the Slice 9 preview after you change the sprite, and repairs it if it was scaled or flipped |
 | | Switch to Replace with Template | Turns an exported template into a reference to its file |
@@ -311,11 +313,13 @@ Slice 9 adds a helper layer named `…-slice9Placeholder` around the element. Le
 
 | Group | Button | What it does |
 | --- | --- | --- |
-| Export | Export GUI as Spine | A Spine project with its images, with the layout's nesting as bones, ready to animate |
-| | Export GUI as Spine Attachments | The same images on a single root bone, to add to an existing rig |
-| | Export GUI as PSD | A layered Photoshop file of the screen |
+| Export | Export GUI as Spine (Bones) | A Spine project with its images, with the layout's nesting as bones, ready to animate |
+| | Export GUI as Spine (Attachments) | The same images on a single root bone, to add to an existing rig |
+| | Export GUI as PSD (Images) | A layered Photoshop file of the screen |
+| | Export GUI as PSD (Text & Effects) | The same file, with texts as text layers and shadows (and text strokes) as layer styles. Photoshop asks to update the text layers on open: choose Update |
 | | Clone With Atlas | A standalone copy with its own atlas; see [Atlases](#atlases) |
 | Components | Re-read Text Style | Reads a text's styling again |
+| | Add Font to Project | Adds the font families the text uses to the project **Font Families**, skipping ones already listed |
 | | Pull Sprite Name from Atlas | Renames a sprite instance after its sprite |
 | | Refresh Slice 9 | Rebuilds the Slice 9 preview |
 | Atlas | Extract Atlas | See [Atlases](#atlases) |
@@ -361,6 +365,7 @@ Turns a Figma layout, such as a level, a map or a board, into Defold game object
 | | Clone With Atlas | A standalone copy with its own atlas; see [Atlases](#atlases) |
 | Components | Infer Properties from Figma | Reads the design again |
 | | Re-read Text Style | Reads a label's styling again |
+| | Add Font to Project | Adds the font families the text uses to the project **Font Families**, skipping ones already listed |
 | | Pull Sprite Name from Atlas | Renames sprite instances after their sprites |
 | | Refresh Slice 9 | Rebuilds the Slice 9 preview |
 | Atlas | Create Atlas / Extract Atlas | See [Atlases](#atlases) |
@@ -438,3 +443,4 @@ The extension pastes GUI only, not collections.
 | The Layer list is empty | Add draw layers in the section's **Layers** setting |
 | Ids get a long prefix | Nodes in instances are prefixed with the instance name. Turn on **Ignore Prefixes** on the section |
 | Copy did nothing | Figma blocked the clipboard. Use **Copy** in the text box that opens |
+| "Wait for … to finish" | Another action is still running. Try again when it's done |

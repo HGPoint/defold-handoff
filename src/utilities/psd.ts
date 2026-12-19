@@ -18,6 +18,18 @@ export const PSD_SERIALIZATION_PIPELINE: TransformPipeline<PSDData, SerializedPS
 };
 
 /**
+ * Builds the notification shown after a PSD export.
+ * @param psdFiles - Exported PSD files.
+ * @returns Message.
+ */
+export function formatPSDExportMessage(psdFiles: SerializedPSDData[]): string {
+  const droppedEffectCount = psdFiles.reduce((total, psd) => total + (psd.droppedEffectCount ?? 0), 0);
+  const plural = droppedEffectCount === 1 ? "" : "s";
+  const droppedNote = droppedEffectCount > 0 ? ` (${droppedEffectCount} text effect${plural} or stroke${plural} had no Photoshop match and were left out)` : "";
+  return `GUI exported as PSD${droppedNote}`;
+}
+
+/**
  * Gets the PSD file path; currently empty.
  * @returns File path.
  */

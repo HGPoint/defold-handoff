@@ -87,15 +87,24 @@
       <Slice9Editor id={slice9EditorId} label={guiNode.id} bind:value={guiNode.slice9} />
     </Properties>
     <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
-      <ActionButton label="Export GUI as Spine" action="exportGUISpine" />
-      <ActionButton label="Export GUI as Spine Attachments" action="exportGUISpineAttachments" />
-      <ActionButton label="Export GUI as PSD" action="exportGUIPSD" />
+      <ActionButton label="Export GUI as Spine (Bones)" action="exportGUISpine" />
+      <ActionButton label="Export GUI as Spine (Attachments)" action="exportGUISpineAttachments" />
+      <ActionButton label="Export GUI as PSD (Images)" action="exportGUIPSD" />
+      <ActionButton label="Export GUI as PSD (Text & Effects)" action="exportGUIEditablePSD" />
       <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+
+
+
+
+
+
+
     </Actions>
     {#if hasComponentActions}
       <Actions title="Components" collapseKey="guiNodeComponentsCollapsed">
         {#if isGUITextType(guiNode.type)}
           <ActionButton label="Re-read Text Style" action="fixGUIText" />
+          <ActionButton label="Add Font to Project" action="importTextFonts" />
         {/if}
         {#if $selectionState.meta?.canPullSpriteNames}
           <ActionButton label="Pull Sprite Name from Atlas" action="pullSpriteNames" />

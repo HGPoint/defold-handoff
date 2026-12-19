@@ -124,6 +124,7 @@
         <ActionButton label="Infer Properties from Figma" action="fixGameObjects" />
         {#if isGameObjectLabelType(gameObject.type)}
           <ActionButton label="Re-read Text Style" action="fixGUIText" />
+          <ActionButton label="Add Font to Project" action="importTextFonts" />
         {/if}
         {#if $selectionState.meta?.canPullSpriteNames}
           <ActionButton label="Pull Sprite Name from Atlas" action="pullSpriteNames" />

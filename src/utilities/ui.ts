@@ -5,8 +5,22 @@
  * @packageDocumentation
  */
 
-import { copyGUI, copyGUIScheme, copyGameObjects, exportAtlases, exportBundle, exportGUI, exportGameCollection, exportPSD, exportSpines, exportSprites } from "utilities/resources";
+import download from "utilities/download";
+import { copyGUI, copyGUIScheme, copyGameObjects, prepareAtlasesDownloads, prepareBundleDownloads, prepareGameCollectionDownloads, prepareGUIDownloads, preparePSDDownloads, prepareSpinesDownloads, prepareSpritesDownloads } from "utilities/resources";
 import { areMultipleAtlasesSelected, areMultipleGUINodesSelected, areMultipleGameObjectsSelected, areMultipleSectionsSelected, isAtlasSelected, isGUINodeSelected, isGameObjectSelected, isSameGUINodeSelected, isSameGameObjectSelected, isSectionSelected } from "utilities/selection";
+
+/**
+ * Downloads the UI prepares itself. They finish an export the plugin started, so they show in the same blocking overlay.
+ */
+const UI_JOBS = {
+  packGUI: { label: "Packing GUI files", blocking: true },
+  packGameCollections: { label: "Packing game collections", blocking: true },
+  packAtlases: { label: "Packing atlases", blocking: true },
+  packSprites: { label: "Packing sprites", blocking: true },
+  packSpines: { label: "Packing Spine files", blocking: true },
+  writePSD: { label: "Writing PSD files", blocking: true },
+  packBundle: { label: "Packing bundle", blocking: true },
+} satisfies Record<string, JobDefinition>;
 
 /**
  * Resolves the plugin version.
@@ -71,6 +85,7 @@ export function isPluginMessagePayload(data?: PluginMessagePayload): data is Plu
       "image" in data ||
       "slice9TrimSource" in data ||
       "maintenanceReport" in data ||
+      "jobs" in data ||
       "option" in data
     );
 }
@@ -159,29 +174,30 @@ export function postMessageToPlugin(type: PluginRequestAction, data?: PluginMess
  * Processes a plugin message and triggers corresponding action.
  * @param type - Type of plugin message.
  * @param data - Data associated with the message.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-export function onPluginMessage(type: UIUpdateAction, data?: PluginMessagePayload): void {
+export function onPluginMessage(type: UIUpdateAction, jobRunner: JobRunner, data?: PluginMessagePayload): void {
   if (data) {
     if (type === "guiExported") {
-      onGUIExported(data);
+      onGUIExported(data, jobRunner);
     } else if (type === "guiCopied") {
       onGUICopied(data);
     } else if (type === "guiSchemeCopied") {
       onGUISchemeCopied(data);
     } else if (type === "gameCollectionsExported") {
-      onGameCollectionsExported(data);
+      onGameCollectionsExported(data, jobRunner);
     } else if (type === "gameCollectionCopied") {
       onGameCollectionCopied(data);
     } else if (type === "atlasesExported") {
-      onAtlasesExported(data);
+      onAtlasesExported(data, jobRunner);
     } else if (type === "spritesExported") {
-      onSpritesExported(data);
+      onSpritesExported(data, jobRunner);
     } else if (type === "spinesExported") {
-      onSpinesExported(data);
+      onSpinesExported(data, jobRunner);
     } else if (type === "psdExported") {
-      onPSDExported(data);
+      onPSDExported(data, jobRunner);
     } else if (type === "bundleExported") {
-      onBundleExported(data);
+      onBundleExported(data, jobRunner);
     }
   }
 }
@@ -198,11 +214,21 @@ function onDownloadFailed(error: unknown): void {
 }
 
 /**
+ * Saves prepared files through the browser download, once their job is gone from the panel.
+ * @param files - Prepared files.
+ */
+function onDownloadsPrepared(files: DownloadFileData[]): void {
+  files.forEach(({ blob, fileName }) => { download(blob, fileName); });
+}
+
+/**
  * Downloads exported GUI.
  * @param data - Message payload.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-function onGUIExported(data: PluginMessagePayload): void {
-  exportGUI(data)
+function onGUIExported(data: PluginMessagePayload, jobRunner: JobRunner): void {
+  jobRunner.run(UI_JOBS.packGUI, () => prepareGUIDownloads(data))
+    .then(onDownloadsPrepared)
     .catch(onDownloadFailed);
 }
 
@@ -225,9 +251,11 @@ function onGUISchemeCopied(data: PluginMessagePayload): void {
 /**
  * Downloads exported game collections.
  * @param data - Message payload.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-function onGameCollectionsExported(data: PluginMessagePayload): void {
-  exportGameCollection(data)
+function onGameCollectionsExported(data: PluginMessagePayload, jobRunner: JobRunner): void {
+  jobRunner.run(UI_JOBS.packGameCollections, () => prepareGameCollectionDownloads(data))
+    .then(onDownloadsPrepared)
     .catch(onDownloadFailed);
 }
 
@@ -242,45 +270,55 @@ function onGameCollectionCopied(data: PluginMessagePayload): void {
 /**
  * Downloads exported atlases.
  * @param data - Message payload.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-function onAtlasesExported(data: PluginMessagePayload): void {
-  exportAtlases(data)
+function onAtlasesExported(data: PluginMessagePayload, jobRunner: JobRunner): void {
+  jobRunner.run(UI_JOBS.packAtlases, () => prepareAtlasesDownloads(data))
+    .then(onDownloadsPrepared)
     .catch(onDownloadFailed);
 }
 
 /**
  * Downloads exported sprites.
  * @param data - Message payload.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-function onSpritesExported(data: PluginMessagePayload): void {
-  exportSprites(data)
+function onSpritesExported(data: PluginMessagePayload, jobRunner: JobRunner): void {
+  jobRunner.run(UI_JOBS.packSprites, () => prepareSpritesDownloads(data))
+    .then(onDownloadsPrepared)
     .catch(onDownloadFailed);
 }
 
 /**
  * Downloads exported Spine files.
  * @param data - Message payload.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-function onSpinesExported(data: PluginMessagePayload): void {
-  exportSpines(data)
+function onSpinesExported(data: PluginMessagePayload, jobRunner: JobRunner): void {
+  jobRunner.run(UI_JOBS.packSpines, () => prepareSpinesDownloads(data))
+    .then(onDownloadsPrepared)
     .catch(onDownloadFailed);
 }
 
 /**
  * Downloads exported PSD files.
  * @param data - Message payload.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-function onPSDExported(data: PluginMessagePayload): void {
-  exportPSD(data)
+function onPSDExported(data: PluginMessagePayload, jobRunner: JobRunner): void {
+  jobRunner.run(UI_JOBS.writePSD, () => preparePSDDownloads(data))
+    .then(onDownloadsPrepared)
     .catch(onDownloadFailed);
 }
 
 /**
  * Downloads an exported bundle.
  * @param data - Message payload.
+ * @param jobRunner - Runner of the UI's own jobs.
  */
-function onBundleExported(data: PluginMessagePayload): void {
-  exportBundle(data)
+function onBundleExported(data: PluginMessagePayload, jobRunner: JobRunner): void {
+  jobRunner.run(UI_JOBS.packBundle, () => prepareBundleDownloads(data))
+    .then(onDownloadsPrepared)
     .catch(onDownloadFailed);
 }
 

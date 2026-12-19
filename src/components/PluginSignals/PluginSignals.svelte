@@ -1,15 +1,21 @@
 <!--
   @component
-  Listens to plugin messages and updates the UI stores.
+  Listens to plugin messages, updates the UI stores and runs the UI's own jobs.
 -->
 
 <script lang="ts">
   import imageState from "state/image";
   import maintenanceReportState from "state/maintenance";
+  import pluginJobsState from "state/pluginJobs";
   import selectionState from "state/selection";
   import slice9TrimSourceState from "state/slice9Trim";
   import uiState from "state/ui";
-  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, onPluginMessage, shouldResetImage, shouldResetScroll } from "utilities/ui";
+  import uiJobsState from "state/uiJobs";
+  import { createJobRunner } from "utilities/jobRunner";
+  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, onPluginMessage, postMessageToPlugin, shouldResetImage, shouldResetScroll } from "utilities/ui";
+  import { waitForPaint } from "utilities/uiPaint";
+
+  const uiJobRunner = createJobRunner({ idPrefix: "ui", publish: onUIJobsChanged });
 
   function onMessage(event: MessageEvent) {
     if (isPluginMessage(event)) {
@@ -23,8 +29,10 @@
           onSlice9TrimSourceExtracted(data);
         } else if (type === "fileScanned") {
           onFileScanned(data);
+        } else if (type === "jobsChanged") {
+          onJobsChanged(data);
         } else {
-          onPluginMessage(type, data);
+          onPluginMessage(type, uiJobRunner, data);
         }
       }
     }
@@ -39,6 +47,25 @@
       }
       $selectionState = selection;
     }
+  }
+
+  function onJobsChanged(data: PluginMessagePayload) {
+    const { jobs = [], jobsRevision } = data;
+    $pluginJobsState = jobs;
+    if (jobsRevision) {
+      waitForPaint()
+        .then(() => { onJobsPainted(jobsRevision); })
+        .catch(console.error);
+    }
+  }
+
+  function onJobsPainted(jobsRevision: number) {
+    postMessageToPlugin("jobsPresented", { jobsRevision });
+  }
+
+  function onUIJobsChanged(jobs: JobData[]): Promise<void> {
+    $uiJobsState = jobs;
+    return waitForPaint();
   }
 
   function onFileScanned(data: PluginMessagePayload) {

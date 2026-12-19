@@ -14,6 +14,7 @@ import { calculateSpineBoneToRootTransforms, transformSpineImageAttachment, tran
 import { tryRestoreSlice9LayerData } from "utilities/slice9";
 import { scaleGUINodes } from "utilities/targetScale";
 import { resolveDefaultRootSpineBone } from "utilities/spine";
+import { ensureSingleSpineRootBone } from "utilities/spineRootBone";
 import { resolveUniqueId } from "utilities/uniqueId";
 
 /**
@@ -222,13 +223,14 @@ function flattenGUINodes(nodes: GUINodeData[]): GUINodeData[] {
 }
 
 /**
- * Removes unused bones from Spine data.
+ * Removes unused bones from Spine data and gives the skeleton a single root bone.
  * @param spine - Spine data.
  * @returns Spine data.
  */
 export async function postProcessGUISpineData(spine: SpineData): Promise<SpineData> {
   removeEmptyBones(spine);
-  return spine;
+  const bones = ensureSingleSpineRootBone(spine.bones);
+  return { ...spine, bones };
 }
 
 /**

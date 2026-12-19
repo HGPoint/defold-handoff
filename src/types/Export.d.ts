@@ -57,3 +57,11 @@ type VectorComponent = "x" | "y" | "z" | "w"
  * Rounds a vector for output.
  */
 type VectorRounding = (vector: Vector4) => Vector4
+
+/**
+ * File the UI saves through the browser download.
+ */
+type DownloadFileData = {
+  fileName: string,
+  blob: Blob,
+}

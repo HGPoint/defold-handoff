@@ -1,5 +1,5 @@
 /**
- * Downloads exported resources in the UI.
+ * Prepares exported resources as files to download in the UI.
  * @packageDocumentation
  */
 
@@ -9,8 +9,8 @@ import { archiveBundle, archivePSD, archiveSpineBundle, archiveSprites } from "u
 import { checkMeaningfulArray } from "utilities/array";
 import { createBlob } from "utilities/blob";
 import copyOnClipboard from "utilities/clipboard";
-import download from "utilities/download";
 import { generateAtlasesFileName, generateBundleFileName, generateGameCollectionFileName, generateGameCollectionsFileName, generateGUIFileName, generateGUINodesFileName, generatePSDFileName, generatePSDFilesFileName, generateSpinesFileName, generateSpritesFileName, sanitizeGUIFileName } from "utilities/path";
+import { padPSDLayerBlocks } from "utilities/psdPadding";
 
 /**
  * Checks whether the bundle data contains valid data for export.
@@ -75,145 +75,160 @@ function isSerializedPSDData(psd?: SerializedPSDData[]): psd is SerializedPSDDat
 }
 
 /**
- * Downloads a bundle as a zip file.
+ * Prepares a bundle as a zip file.
  * @param data - Message payload with the bundle and project.
+ * @returns Files to download; empty without a bundle.
  */
-export async function exportBundle({ bundle, project }: PluginMessagePayload) {
+export async function prepareBundleDownloads({ bundle, project }: PluginMessagePayload): Promise<DownloadFileData[]> {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { gui, gameObjects } = bundle;
     if (project && (isSerializedGUIData(gui) || isSerializedGameCollectionData(gameObjects))) {
       const fileName = generateBundleFileName(bundle);
       const blob = await archiveBundle(bundle, project);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
- * Downloads exported atlases as a zip file.
+ * Prepares exported atlases as a zip file.
  * @param data - Message payload with the bundle and project.
+ * @returns Files to download; empty without atlases.
  */
-export async function exportAtlases({ bundle, project }: PluginMessagePayload) {
+export async function prepareAtlasesDownloads({ bundle, project }: PluginMessagePayload): Promise<DownloadFileData[]> {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { atlases } = bundle;
     if (project && isSerializedAtlasData(atlases)) {
       const fileName = generateAtlasesFileName(atlases);
       const blob = await archiveBundle(bundle, project);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
- * Downloads exported sprites as a zip file.
- * @param data - Message payload with the bundle and project.
+ * Prepares exported sprites as a zip file.
+ * @param data - Message payload with the bundle.
+ * @returns Files to download; empty without sprites.
  */
-export async function exportSprites({ bundle }: PluginMessagePayload) {
+export async function prepareSpritesDownloads({ bundle }: PluginMessagePayload): Promise<DownloadFileData[]> {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { atlases } = bundle;
     if (isSerializedAtlasData(atlases)) {
       const fileName = generateSpritesFileName(atlases);
       const blob = await archiveSprites(bundle);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
- * Downloads Spine files as a zip file.
+ * Prepares Spine files as a zip file.
  * @param data - Message payload with the bundle.
+ * @returns Files to download; empty without Spine files.
  */
-export async function exportSpines({ bundle }: PluginMessagePayload) {
+export async function prepareSpinesDownloads({ bundle }: PluginMessagePayload): Promise<DownloadFileData[]> {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { spines } = bundle;
     if (isSerializedSpineData(spines)) {
       const fileName = generateSpinesFileName(spines);
       const blob = await archiveSpineBundle(bundle);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
- * Downloads PSD files, zipped if there are several.
+ * Prepares PSD files, zipped if there are several.
  * @param data - Message payload with the bundle.
+ * @returns Files to download; empty without PSD files.
  */
-export async function exportPSD({ bundle }: PluginMessagePayload) {
+export async function preparePSDDownloads({ bundle }: PluginMessagePayload): Promise<DownloadFileData[]> {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { psd } = bundle;
     if (isSerializedPSDData(psd)) {
-      if (psd && psd.length) {
-        if (psd.length > 1) {
-          await exportPSDFiles(psd);
-        } else {
-          await exportPSDFile(psd);
-        }
-      }
+      files = psd.length > 1 ? await preparePSDArchiveDownloads(psd) : await preparePSDFileDownloads(psd);
     }
   }
+  return files;
 }
 
 /**
- * Downloads PSD files as a zip file.
+ * Prepares PSD files as a zip file.
  * @param data - PSD files.
+ * @returns Zip file to download.
  */
-export async function exportPSDFiles(data: SerializedPSDData[]) {
+export async function preparePSDArchiveDownloads(data: SerializedPSDData[]): Promise<DownloadFileData[]> {
   const fileName = generatePSDFilesFileName(data);
   const psdFiles = await createPSDFiles(data);
   const blob = await archivePSD(psdFiles);
-  download(blob, fileName);
+  return [ { fileName, blob } ];
 }
 
 /**
- * Downloads a PSD file.
+ * Prepares a PSD file.
  * @param data - PSD files; only the first is used.
+ * @returns PSD file to download.
  */
-export async function exportPSDFile(data: SerializedPSDData[]) {
+export async function preparePSDFileDownloads(data: SerializedPSDData[]): Promise<DownloadFileData[]> {
   const [ psd ] = data;
   const psdFile = await createPSDFile(psd);
   const { fileName, buffer } = psdFile;
   const blob = createBlob(buffer);
-  download(blob, fileName);
+  return [ { fileName, blob } ];
 }
 
 /**
- * Downloads GUI files, zipped if there are several.
+ * Prepares GUI files, zipped if there are several.
  * @param data - Plugin message payload.
+ * @returns Files to download; empty without GUI files.
  */
-export async function exportGUI(data: PluginMessagePayload) {
+export async function prepareGUIDownloads(data: PluginMessagePayload): Promise<DownloadFileData[]> {
   const { bundle } = data;
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { gui } = bundle;
     if (gui && gui.length) {
-      if (gui.length > 1) {
-        await exportGUINodes(data);
-      } else {
-        exportGUINode(data);
-      }
+      files = gui.length > 1 ? await prepareGUIArchiveDownloads(data) : prepareGUIFileDownloads(data);
     }
   }
+  return files;
 }
 
 /**
- * Downloads GUI files as a zip file.
+ * Prepares GUI files as a zip file.
  * @param data - Message payload with the bundle and project.
+ * @returns Files to download; empty without GUI files.
  */
-export async function exportGUINodes({ bundle, project }: PluginMessagePayload) {
+export async function prepareGUIArchiveDownloads({ bundle, project }: PluginMessagePayload): Promise<DownloadFileData[]> {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { gui } = bundle;
     if (project && isSerializedGUIData(gui)) {
       const fileName = generateGUINodesFileName(gui);
       const blob = await archiveBundle(bundle, project);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
- * Exports the GUI component as a single gui file and triggers a download.
- * @param bundle - Bundle data.
+ * Prepares the first GUI file as a single gui file.
+ * @param data - Message payload with the bundle.
+ * @returns Files to download; empty without GUI files.
  */
-export function exportGUINode({ bundle }: PluginMessagePayload) {
+export function prepareGUIFileDownloads({ bundle }: PluginMessagePayload): DownloadFileData[] {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { gui } = bundle;
     if (isSerializedGUIData(gui)) {
@@ -222,60 +237,66 @@ export function exportGUINode({ bundle }: PluginMessagePayload) {
       const sanitizedGUIName = sanitizeGUIFileName(guiNodeName);
       const fileName = generateGUIFileName(sanitizedGUIName);
       const blob = createBlob(guiNode.data);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
- * Downloads game collections, zipped if there are several.
+ * Prepares game collections, zipped if there are several.
  * @param data - Plugin message payload.
+ * @returns Files to download; empty without game collections.
  */
-export async function exportGameCollection(data: PluginMessagePayload) {
+export async function prepareGameCollectionDownloads(data: PluginMessagePayload): Promise<DownloadFileData[]> {
   const { bundle } = data;
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { gameObjects } = bundle;
-    if (gameObjects) {
-      if (gameObjects.length > 1) {
-        await exportGameObjects(data);
-      } else if (gameObjects.length === 1) {
-        exportGameObject(data);
-      }
+    if (gameObjects && gameObjects.length) {
+      files = gameObjects.length > 1 ? await prepareGameCollectionArchiveDownloads(data) : prepareGameCollectionFileDownloads(data);
     }
   }
+  return files;
 }
 
 /**
- * Downloads game collections as a zip file.
+ * Prepares game collections as a zip file.
  * @param data - Message payload with the bundle and project.
+ * @returns Files to download; empty without game collections.
  */
-export async function exportGameObjects({ bundle, project }: PluginMessagePayload) {
+export async function prepareGameCollectionArchiveDownloads({ bundle, project }: PluginMessagePayload): Promise<DownloadFileData[]> {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { gameObjects } = bundle;
     if (project && isSerializedGameCollectionData(gameObjects)) {
       const fileName = generateGameCollectionsFileName(gameObjects);
       const blob = await archiveBundle(bundle, project);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
- * Exports the game collection as a single collection file and triggers a download.
- * @param bundle - Bundle data.
+ * Prepares the first game collection as a single collection file.
+ * @param data - Message payload with the bundle.
+ * @returns Files to download; empty without game collections.
  */
-export function exportGameObject({ bundle }: PluginMessagePayload) {
+export function prepareGameCollectionFileDownloads({ bundle }: PluginMessagePayload): DownloadFileData[] {
+  let files: DownloadFileData[] = [];
   if (isBundleData(bundle)) {
     const { gameObjects } = bundle;
     if (isSerializedGameCollectionData(gameObjects)) {
-      const [gameObject] = gameObjects;
+      const [ gameObject ] = gameObjects;
       const { name: gameObjectName } = gameObject;
       const sanitizedGameObjectName = sanitizeGUIFileName(gameObjectName);
       const fileName = generateGameCollectionFileName(sanitizedGameObjectName);
       const blob = createBlob(gameObject.data);
-      download(blob, fileName);
+      files = [ { fileName, blob } ];
     }
   }
+  return files;
 }
 
 /**
@@ -350,7 +371,11 @@ async function createPSDFile({ layers, name, size }: SerializedPSDData) {
     width,
     height
   };
-  const buffer = writePsd(psdFile);
+  const invalidateTextLayers = layers.some((layer) => layer.text);
+  const writtenBuffer = writePsd(psdFile, { invalidateTextLayers });
+  const writtenBytes = new Uint8Array(writtenBuffer);
+  const paddedBytes = padPSDLayerBlocks(writtenBytes);
+  const buffer = paddedBytes.buffer as ArrayBuffer;
   return { fileName, buffer };
 }
 
@@ -378,14 +403,17 @@ async function createPSDLayers(layers: SerializedPSDLayerData[]) {
 async function createPSDLayer(layer: SerializedPSDLayerData) {
   const { data } = layer;
   if (data) {
-    const { name, top, left } = layer;
+    const { name, top, left, text, effects, fillOpacity } = layer;
     const imageData = await convertUint8ArrayToImageData(data);
     if (imageData) {
       const psdLayer: Layer = {
         name,
         top,
         left,
-        imageData
+        imageData,
+        ...(text ? { text } : {}),
+        ...(effects ? { effects } : {}),
+        ...(fillOpacity === undefined ? {} : { fillOpacity }),
       };
       return psdLayer;
     }

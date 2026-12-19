@@ -77,20 +77,6 @@
 </script>
 
 <div class="widgetLabelRow">
-  {#if controlId}
-    <label
-      class="widgetLabel"
-      class:widgetLabel-is-overridden={isOverridden}
-      for={controlId}>
-        {label}
-    </label>
-  {:else}
-    <span
-      class="widgetLabel"
-      class:widgetLabel-is-overridden={isOverridden}>
-        {label}
-    </span>
-  {/if}
   {#if tip}
     <button
       bind:this={toggle}
@@ -108,6 +94,20 @@
       on:click={onToggleClick}>
         ?
     </button>
+  {/if}
+  {#if controlId}
+    <label
+      class="widgetLabel"
+      class:widgetLabel-is-overridden={isOverridden}
+      for={controlId}>
+        {label}
+    </label>
+  {:else}
+    <span
+      class="widgetLabel"
+      class:widgetLabel-is-overridden={isOverridden}>
+        {label}
+    </span>
   {/if}
   <slot name="controls" />
 </div>

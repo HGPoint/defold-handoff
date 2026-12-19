@@ -115,13 +115,6 @@
 
 <Properties title="Slice 9 Trim" collapseKey="slice9TrimCollapsed">
   {#if source && image}
-    <SidesProperty label="Borders" bind:value={borders} tip="slice9Trim.borders" />
-    <ToggleProperty label="Cut Horizontally" bind:value={cutHorizontally} tip="slice9Trim.cutHorizontally" />
-    <ToggleProperty label="Cut Vertically" bind:value={cutVertically} tip="slice9Trim.cutVertically" />
-    <NumberProperty label="Middle Size" bind:value={middleSize} />
-    <div class="propertiesButtonRow">
-      <Button label="Detect Borders" onClick={onDetectClick} />
-    </div>
     <InfoProperty label="Size" value={sizeInfo} />
     {#if originalURL}
       <div class="slice9TrimPreview">
@@ -136,6 +129,13 @@
         </div>
       </div>
     {/if}
+    <SidesProperty label="Borders" bind:value={borders} tip="slice9Trim.borders" />
+    <ToggleProperty label="Cut Horizontally" bind:value={cutHorizontally} tip="slice9Trim.cutHorizontally" />
+    <ToggleProperty label="Cut Vertically" bind:value={cutVertically} tip="slice9Trim.cutVertically" />
+    <NumberProperty label="Middle Size" bind:value={middleSize} />
+    <div class="propertiesButtonRow">
+      <Button label="Detect Borders" onClick={onDetectClick} />
+    </div>
     <div class="propertiesButtonRow">
       <Button label="Create Trimmed Copy" onClick={onCreateClick} />
     </div>

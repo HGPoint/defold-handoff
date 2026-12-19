@@ -241,6 +241,8 @@ type PluginMessagePayload = {
   image?: Uint8Array,
   option?: number | string | boolean,
   errorMessage?: string,
+  jobs?: JobData[],
+  jobsRevision?: number,
 }
 
 /**
@@ -264,6 +266,7 @@ type PluginMessageAction =
  */
 type UIUpdateAction =
   "selectionChanged" |
+  "jobsChanged" |
   "fileScanned" |
   "guiExported" |
   "guiCopied" |
@@ -288,6 +291,7 @@ type PluginRequestAction = Exclude<PluginMessageAction, UIUpdateAction>
  */
 type PluginMessageUIAction =
   "showUIError" |
+  "jobsPresented" |
   "collapseUI" |
   "expandUI"
 
@@ -295,7 +299,8 @@ type PluginMessageUIAction =
  * State message types.
  */
 type PluginMessageStateAction =
-  "selectionChanged"
+  "selectionChanged" |
+  "jobsChanged"
 
 /**
  * Project and maintenance message types.
@@ -388,6 +393,8 @@ type PluginMessageSpineAction =
  */
 type PluginMessagePSDAction =
   "exportGUIPSD" |
+  "exportGUIEditablePSD" |
+  "importTextFonts" |
   "psdExported"
 
 /**

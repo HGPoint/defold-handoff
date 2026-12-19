@@ -175,7 +175,7 @@ select:hover:disabled {
   color: #5eb9ff;
 }
 
-.propertyTipToggle+.widgetLabel {
+.propertyTipToggle + .widgetLabel {
   padding: 0 0 0 1.5rem;
 }
 
@@ -204,12 +204,12 @@ select:hover:disabled {
   border-color: #5eb9ff;
 }
 
-.widgetTextSetItem>input {
+.widgetTextSetItem > input {
   flex-grow: 1;
   width: auto;
 }
 
-.widgetTextSetItem>button {
+.widgetTextSetItem > button {
   flex-grow: 0;
   min-width: 0;
 }
@@ -270,8 +270,8 @@ select:hover:disabled {
   gap: 7px;
 }
 
-.properties+.actions,
-.properties+.properties {
+.properties + .actions,
+.properties + .properties {
   margin: 20px 0 0;
 }
 
@@ -552,7 +552,7 @@ select:hover:disabled {
   min-width: 100px;
 }
 
-.clipboardHelperOverlay button+button {
+.clipboardHelperOverlay button + button {
   right: 140px;
 }
 
@@ -575,7 +575,7 @@ select:hover:disabled {
   gap: 7px;
 }
 
-.properties>.slice9Empty {
+.properties > .slice9Empty {
   grid-column: 1 / -1;
 }
 
@@ -751,7 +751,7 @@ select:hover:disabled {
   background: #212428;
 }
 
-.viewSwitchInput:checked+.viewSwitch:before {
+.viewSwitchInput:checked + .viewSwitch:before {
   transform: translate(14px, 0);
 }
 
@@ -759,4 +759,108 @@ select:hover:disabled {
   position: absolute;
   left: -1000px;
   visibility: hidden;
+}
+
+.appContent {
+  display: contents;
+}
+
+.jobBlocker {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(33, 36, 40, 0.8);
+  cursor: progress;
+}
+
+.jobBlockerPanel {
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 300px;
+  padding: 15px;
+  border: 1px solid #373c41;
+  gap: 12px;
+  background: #2c2f34;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.jobList {
+  position: fixed;
+  z-index: 150;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  box-sizing: border-box;
+  padding: 8px 10px 10px;
+  border-top: 1px solid #373c41;
+  gap: 8px;
+  background: #2c2f34;
+  pointer-events: none;
+}
+
+.job {
+  display: grid;
+  gap: 4px;
+}
+
+.jobHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jobLabel {
+  overflow: hidden;
+  color: #d5d9de;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jobCount,
+.jobStep {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.jobBar {
+  position: relative;
+  overflow: hidden;
+  height: 4px;
+  background: #373c41;
+}
+
+.jobBarFill {
+  height: 100%;
+  background: #fa6731;
+  transition: width 150ms linear;
+}
+
+.jobBar-is-indeterminate .jobBarFill {
+  width: 30%;
+  animation: jobIndeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes jobIndeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jobBar-is-indeterminate .jobBarFill {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
 }

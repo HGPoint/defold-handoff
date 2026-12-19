@@ -53,3 +53,11 @@ type ProjectLayerData = ProjectEntryData
 type ProjectMaterialData = ProjectEntryData & {
   path: string,
 }
+/**
+ * Project font families after adding fonts from text layers.
+ */
+type ProjectFontsUpdateData = {
+  fontFamilies: ProjectFontData[],
+  addedFamilies: string[],
+  existingFamilies: string[],
+}
