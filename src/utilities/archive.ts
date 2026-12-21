@@ -6,7 +6,17 @@
 import config from "config/config.json";
 import JSZip from "jszip";
 import { createBlob } from "utilities/blob";
-import { ensureRelativePath, generateAtlasFileName, generateGameCollectionFileName, generateGameCollectionPath, generateGUIFileName, generateGUIPath, generateSpineFileName, generateSpriteFileName, generateTemplatePath, resolveSpriteExtension, toResourcePath } from "utilities/path";
+import { ensureRelativePath, generateAtlasFileName, generateGameCollectionPath, generateGUIPath, generateSpineFileName, generateSpriteFileName, generateTemplatePath, resolveSpriteExtension, resolveUniqueArchivePath, toResourcePath } from "utilities/path";
+
+/**
+ * Collects the paths of the files already in an archive.
+ * @param folder - Archive or one of its folders.
+ * @returns Archive paths.
+ */
+function collectArchivePaths(folder: JSZip): ReadonlySet<string> {
+  const paths = Object.keys(folder.files);
+  return new Set(paths);
+}
 
 /**
  * Zips a bundle with its GUI, game collections and atlases.
@@ -63,9 +73,8 @@ function archiveGameObjects(gameObjects: SerializedGameCollectionData[], assetsF
  * @param assetsFolder - Assets folder.
  */
 function archiveGameObject({ name, data, filePath }: SerializedGameCollectionData, assetsFolder: JSZip) {
-  name = ensureUniqueGameObjectName(name, assetsFolder);
-  const gameCollectionFilePath = generateGameCollectionPath(name, filePath);
-  const relativePath = ensureRelativePath(gameCollectionFilePath);
+  const takenPaths = collectArchivePaths(assetsFolder);
+  const relativePath = resolveUniqueArchivePath(name, filePath, generateGameCollectionPath, takenPaths);
   assetsFolder.file(relativePath, data);
 }
 
@@ -79,16 +88,37 @@ function archiveGUI(guiNodes: SerializedGUIData[], assetsFolder: JSZip) {
 }
 
 /**
+ * Resolves a template's path in the archive; a template written again replaces the same file.
+ * @param templateName - Template name.
+ * @param templatePath - Template folder.
+ * @returns Archive path.
+ */
+function resolveTemplateArchivePath(templateName: string, templatePath?: string): string {
+  const resolvedTemplatePath = toResourcePath(templatePath ?? "");
+  const templateFilePath = generateTemplatePath(resolvedTemplatePath, templateName);
+  return ensureRelativePath(templateFilePath);
+}
+
+/**
+ * Resolves a GUI file's path in the archive, numbering the name if the path is taken.
+ * @param name - GUI name.
+ * @param filePath - GUI folder.
+ * @param assetsFolder - Assets folder.
+ * @returns Archive path.
+ */
+function resolveGUIArchivePath(name: string, filePath: string | undefined, assetsFolder: JSZip): string {
+  const takenPaths = collectArchivePaths(assetsFolder);
+  return resolveUniqueArchivePath(name, filePath, generateGUIPath, takenPaths);
+}
+
+/**
  * Adds a GUI file to the assets folder, under its template path if it is a template.
  * @param guiNodeData - GUI file to add.
  * @param assetsFolder - Assets folder.
  */
 function archiveGUINode({ name, data, template, templateName, templatePath, filePath }: SerializedGUIData, assetsFolder: JSZip) {
-  name = ensureUniqueGUIName(name, assetsFolder);
   const isTemplate = !!template && !!templateName;
-  const resolvedTemplatePath = toResourcePath(templatePath ?? "");
-  const guiFilePath = isTemplate ? generateTemplatePath(resolvedTemplatePath, templateName) : generateGUIPath(name, filePath);
-  const relativePath = ensureRelativePath(guiFilePath);
+  const relativePath = isTemplate ? resolveTemplateArchivePath(templateName, templatePath) : resolveGUIArchivePath(name, filePath, assetsFolder);
   assetsFolder.file(relativePath, data);
 }
 
@@ -218,38 +248,4 @@ export async function archivePSD(files: { fileName: string, buffer: ArrayBuffer 
  */
 function archivePSDFile({ fileName, buffer }: { fileName: string, buffer: ArrayBuffer }, zip: JSZip) {
   zip.file(fileName, buffer);
-}
-
-/**
- * Makes a GUI file name unique within a folder.
- * @param name - Base name.
- * @param folder - Target folder.
- * @returns Unique file name.
- */
-function ensureUniqueGUIName(name: string, folder: JSZip): string {
-  let fileName = generateGUIFileName(name);
-  let index = 1;
-  while (folder.files[fileName]) {
-    name = `${name}_${index}`;
-    index += 1;
-    fileName = generateGUIFileName(name);
-  }
-  return name;
-}
-
-/**
- * Makes a game collection file name unique within a folder.
- * @param name - Base name.
- * @param folder - Target folder.
- * @returns Unique file name.
- */
-function ensureUniqueGameObjectName(name: string, folder: JSZip): string {
-  let fileName = generateGameCollectionFileName(name);
-  let index = 1;
-  while (folder.files[fileName]) {
-    name = `${name}_${index}`;
-    index += 1;
-    fileName = generateGUIFileName(name);
-  }
-  return name;
 }

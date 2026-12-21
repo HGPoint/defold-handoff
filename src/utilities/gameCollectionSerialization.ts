@@ -10,7 +10,7 @@ import { isGameObjectLabelType, isGameObjectSpriteType } from "utilities/gameCol
 import { areVectorsEqual, convertRotationToQuaternion, copyVector, isVector4, vector4 } from "utilities/math";
 import { generateAtlasPath } from "utilities/path";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
-import { formattedNumber } from "utilities/text";
+import { encodeText, formattedNumber } from "utilities/text";
 
 /**
  * Game object property order.
@@ -378,6 +378,9 @@ function serializeComponentProperties(componentProperties: Partial<Record<keyof 
       } else if (isPropertyShadow(key, value)) {
         const serializedColor = serializeShadowProperty(value);
         return `${serializedProperties}${serializedColor}`;
+      } else if (isPropertyText(key, value)) {
+        const serializedText = serializeTextProperty(value);
+        return `${serializedProperties}${serializedText}`;
       }
       return propertySerializer<GameObjectData>(serializedProperties, [key, value]);
     }
@@ -642,6 +645,16 @@ function isPropertyShadow(property: keyof GameObjectData, value: GameObjectData[
 }
 
 /**
+ * Checks whether a property is the label text.
+ * @param property - Property key.
+ * @param value - Value.
+ * @returns Whether it is the label text.
+ */
+function isPropertyText(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is string {
+  return property === "text" && typeof value === "string";
+}
+
+/**
  * Checks whether the property is children.
  * @param property - Property to be checked.
  * @param value - Value of the property to be checked.
@@ -822,6 +835,16 @@ function serializeTextTrackingProperty(value: number): string {
 }
 
 /**
+ * Serializes the label text, escaped and with its line breaks kept.
+ * @param text - Label text.
+ * @returns Serialized label text.
+ */
+function serializeTextProperty(text: string): string {
+  const encodedText = encodeText(text);
+  return propertySerializer<GameObjectData>("", [ "text", encodedText ]);
+}
+
+/**
  * Serializes the children property.
  * @param children - Value of the children property.
  * @returns Serialized children property.
@@ -880,4 +903,4 @@ function orderProperties(key1: keyof GameObjectData, key2: keyof GameObjectData,
     return -1;
   }
   return index1 - index2;
-} 
+}

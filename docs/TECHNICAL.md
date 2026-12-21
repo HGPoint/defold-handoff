@@ -154,7 +154,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `figma.ts`: layer checks, properties and plugin data storage.
 - `data.ts`: plugin data checks shared by GUI and game objects.
 - `defaults.ts`: default Defold values from the configuration.
-- `document.ts`: reacts to Figma document changes (renames, scaling, slice 9 refreshes).
+- `document.ts`: reacts to the local user's Figma document changes (renames, scaling, slice 9 refreshes); other users' changes are left to their own plugin.
 - `exportCopies.ts`, `exportVariantCopies.ts`: temporary copies for exports that must leave the document unchanged.
 - `exportVariantPlan.ts`: which variants a node exports.
 - `inference.ts`: infers Defold properties from Figma layers.
@@ -164,7 +164,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `context.ts`: section context: GUI layers, materials and naming settings.
 - `sectionArrangement.ts`, `sectionLayout.ts`: arranging atlases inside sections.
 - `selection.ts`: selection data for the plugin and the UI.
-- `uniqueId.ts`: unique ids for exported nodes and game objects.
+- `uniqueId.ts`: unique ids for exported nodes and game objects, and unique file names in export archives.
 - `projectSettings.ts`: project settings used by the export core.
 - `path.ts`: resource paths and file names from the project configuration.
 - `font.ts`: fonts used by exported text (`collectLayerFontData`).

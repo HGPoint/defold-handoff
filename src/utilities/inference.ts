@@ -19,7 +19,7 @@ import { resolveGameObjectFigmaParentOptions } from "utilities/gameCollectionExp
 import { isZeroVector, readableNumber, readableVector, vector4 } from "utilities/math";
 import { calculateCenteredPosition, calculateChildPosition } from "utilities/pivot";
 import { ensureActionableLayer, findSlice9PlaceholderLayer, inferPlaceholderSlice9, isSlice9Layer } from "utilities/slice9";
-import { calculateTextScale, calculateTextStrokeWeight, resolveText } from "utilities/text";
+import { calculateTextScale, calculateTextStrokeWeight } from "utilities/text";
 import { renderSpriteImage } from "utilities/spriteRender";
 import { calculateRelativeTransform, createIdentityTransform, decomposeTransform, isLocalWidthVertical } from "utilities/transform";
 
@@ -760,14 +760,13 @@ export function inferClippingVisible(layer: BoxLayer) {
 }
 
 /**
- * Infers the text content for the GUI text node or label game object.
+ * Infers the text content for the GUI text node or label game object. Serialization escapes it.
  * @param layer - Layer to infer text content from.
  * @returns Inferred text content for the GUI text node or label game object.
  */
 export function inferText(layer: TextLayer) {
   const text = layer.characters.trim();
-  const resolvedText = resolveText(text);
-  return resolvedText;
+  return text;
 }
 
 /**

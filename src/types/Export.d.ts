@@ -59,6 +59,11 @@ type VectorComponent = "x" | "y" | "z" | "w"
 type VectorRounding = (vector: Vector4) => Vector4
 
 /**
+ * Builds a file's path inside an export archive from its name and folder.
+ */
+type ArchivePathGenerator = (name: string, filePath?: string) => string;
+
+/**
  * File the UI saves through the browser download.
  */
 type DownloadFileData = {

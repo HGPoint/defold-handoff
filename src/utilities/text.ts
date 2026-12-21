@@ -3,6 +3,7 @@
  * @packageDocumentation
  */
 
+import { MULTILINE_TEXT_DIVIDER, DEFOLD_STRING_SPECIAL_CHARACTER_PATTERN, WORD_START_PATTERN } from "config/constants";
 import { divideVectorByValue, readableNumber, vector4 } from "utilities/math";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
 
@@ -23,29 +24,6 @@ export function calculateTextScale(fontSize: number) {
  */
 export function calculateTextStrokeWeight(fontSize: number) {
   return fontSize * PROJECT_CONFIG.fontStrokeRatio;
-}
-
-/**
- * Resolves the final text value based on the content of the text layer.
- * @param text - Content of the text layer.
- * @returns Text value.
- */
-export function resolveText(text: string) {
-  const lines = splitByLines(text);
-  if (isMultilineText(lines)) {
-    const combinedLines = joinLines(lines, "\\n\"\n\"");
-    return combinedLines;
-  }
-  return text;
-}
-
-/**
- * Checks whether the text is multiline.
- * @param lines - Array of text lines.
- * @returns Whether the text is multiline.
- */
-function isMultilineText(lines: string[]) {
-  return lines.length > 1;
 }
 
 /**
@@ -70,6 +48,36 @@ export function joinLines(lines: string[], divider = "\n") {
 }
 
 /**
+ * Escapes a character with a backslash.
+ * @param character - Character to escape.
+ * @returns Escaped character.
+ */
+function escapeDefoldStringCharacter(character: string): string {
+  return `\\${character}`;
+}
+
+/**
+ * Escapes quotes and backslashes, so the text can sit inside a quoted Defold string.
+ * @param text - Text.
+ * @returns Escaped text.
+ */
+export function escapeDefoldString(text: string): string {
+  return text.replace(DEFOLD_STRING_SPECIAL_CHARACTER_PATTERN, escapeDefoldStringCharacter);
+}
+
+/**
+ * Encodes text as the value of a quoted Defold text property, with line breaks kept.
+ * @param text - Text.
+ * @returns Encoded text.
+ */
+export function encodeText(text: string): string {
+  const lines = splitByLines(text);
+  const escapedLines = lines.map(escapeDefoldString);
+  const encodedText = joinLines(escapedLines, MULTILINE_TEXT_DIVIDER);
+  return encodedText;
+}
+
+/**
  * Formats a number, keeping a decimal on integers.
  * @param number - Number.
  * @returns Formatted number.
@@ -79,6 +87,27 @@ export function formattedNumber(number: number): string {
     return number.toFixed(1);
   }
   return number.toString();
+}
+
+/**
+ * Capitalizes the first letter of a word, keeping the whitespace before it.
+ * @param _match - Matched word start.
+ * @param separator - Text start or whitespace before the word.
+ * @param letter - First letter of the word.
+ * @returns Capitalized word start.
+ */
+function capitalizeWordStart(_match: string, separator: string, letter: string): string {
+  const capitalLetter = letter.toUpperCase();
+  return `${separator}${capitalLetter}`;
+}
+
+/**
+ * Capitalizes every word, keeping spaces and line breaks.
+ * @param text - Text.
+ * @returns Capitalized text.
+ */
+export function capitalizeText(text: string): string {
+  return text.replace(WORD_START_PATTERN, capitalizeWordStart);
 }
 
 /**
@@ -94,30 +123,6 @@ export function resolveTextForm(text: string, textCase?: TextCase): string {
     return text.toUpperCase();
   } else if (textCase === "TITLE") {
     return capitalizeText(text);
-  }
-  return text;
-}
-
-/**
- * Capitalizes every word.
- * @param text - Text.
- * @returns Capitalized text.
- */
-export function capitalizeText(text: string): string {
-  return text
-    .split(/\s+/)
-    .map(capitalizeWord)
-    .join(" ");
-}
-
-/**
- * Capitalizes a word.
- * @param text - Word.
- * @returns Capitalized word.
- */
-export function capitalizeWord(text: string): string {
-  if (text) {
-    return text[0].toUpperCase() + text.slice(1);
   }
   return text;
 }

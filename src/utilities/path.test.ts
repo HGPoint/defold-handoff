@@ -1,4 +1,4 @@
-import { generateAtlasesFileName, generateAtlasFileName, generateAtlasPath, generateBundleFileName, generateFontFileName, generateFontPath, generateGameCollectionFileName, generateGameCollectionPath, generateGameCollectionsFileName, generateGUIFileName, generateGUINodesFileName, generateGUIPath, generateImageAssetsPath, generateScriptFileName, generateScriptPath, generateSpriteFileName, generateSpritePath, generateSpritesFileName, generateTemplatePath, sanitizeGUIFileName, toResourcePath } from "utilities/path";
+import { generateAtlasesFileName, generateAtlasFileName, generateAtlasPath, generateBundleFileName, generateFontFileName, generateFontPath, generateGameCollectionFileName, generateGameCollectionPath, generateGameCollectionsFileName, generateGUIFileName, generateGUINodesFileName, generateGUIPath, generateImageAssetsPath, generateScriptFileName, generateScriptPath, generateSpriteFileName, generateSpritePath, generateSpritesFileName, generateTemplatePath, resolveUniqueArchivePath, sanitizeGUIFileName, toResourcePath } from "utilities/path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
 
@@ -143,3 +143,26 @@ describe("path", () => {
     expect(sanitizedFileName).toBe(fileName);
   });
 });
+
+describe("resolveUniqueArchivePath", () => {
+  it("keeps a free path", () => {
+    const takenPaths = new Set([ "other.gui" ]);
+    expect(resolveUniqueArchivePath("screen", "", generateGUIPath, takenPaths)).toBe("screen.gui");
+  });
+
+  it("numbers the name when the path in the same folder is taken", () => {
+    const takenPaths = new Set([ "main/gui/screen.gui", "main/gui/screen_1.gui" ]);
+    expect(resolveUniqueArchivePath("screen", "/main/gui", generateGUIPath, takenPaths)).toBe("main/gui/screen_2.gui");
+  });
+
+  it("keeps the name when only another folder has it", () => {
+    const takenPaths = new Set([ "screen.gui" ]);
+    expect(resolveUniqueArchivePath("screen", "main/gui", generateGUIPath, takenPaths)).toBe("main/gui/screen.gui");
+  });
+
+  it("checks the collection file name for game collections", () => {
+    const takenPaths = new Set([ "level.collection", "level_1.collection" ]);
+    expect(resolveUniqueArchivePath("level", "", generateGameCollectionPath, takenPaths)).toBe("level_2.collection");
+  });
+});
+

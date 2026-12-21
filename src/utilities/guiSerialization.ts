@@ -10,7 +10,7 @@ import { areVectorsEqual, isVector4, vector4 } from "utilities/math";
 import { generateTemplatePath, toResourcePath } from "utilities/path";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
 import { extractScheme } from "utilities/scheme";
-import { resolveTextForm } from "utilities/text";
+import { encodeText, resolveTextForm } from "utilities/text";
 
 /**
  * GUI node property order.
@@ -259,7 +259,7 @@ function guiNodeSerializer(data: string, guiNodeData: GUINodeData): string {
         const serializedTemplate = serializeTemplateProperty(guiNodeData);
         return `${serializedProperties}${serializedTemplate}`;
       } else if (isPropertyReplaceTemplate(key, value, guiNodeData)) {
-        const serializedTemplate = serializeReplacementTemplateProperty(guiNodeData); 
+        const serializedTemplate = serializeReplacementTemplateProperty(guiNodeData);
         return `${serializedProperties}${serializedTemplate}`;
       } else if (shouldOmitGUIResourceNodeProperty(property)) {
         return serializedProperties;
@@ -357,7 +357,7 @@ function isGUINodePropertyDefaultValue([key, value]: [keyof GUINodeData, GUINode
     return false;
   }
   if (key === "size_mode") {
-    return value === "SIZE_MODE_MANUAL"; 
+    return value === "SIZE_MODE_MANUAL";
   }
   if (key === "pivot") {
     return value === "PIVOT_CENTER";
@@ -781,7 +781,8 @@ function serializeScaleProperty(scale: Vector4): string {
  */
 function serializeTextProperty(text: string, textCase?: TextCase): string {
   const resolvedText = resolveTextForm(text, textCase);
-  const serializedText = serializeProperty<GUINodeData>("text", resolvedText);
+  const encodedText = encodeText(resolvedText);
+  const serializedText = serializeProperty<GUINodeData>("text", encodedText);
   if (serializedText) {
     return `${serializedText}\n`;
   }

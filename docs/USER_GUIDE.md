@@ -398,7 +398,7 @@ Deselect everything and click **Scan Current Page**. Scans cover only the page y
 
 ## Pasting into Defold
 
-**Copy GUI** puts GUI nodes on the clipboard, and a small extension for the Defold editor pastes them into a GUI file. A developer adds it to the Defold project once (the `defold_handoff_paste_prototext` folder) and runs **Project → Reload Editor Scripts**.
+**Copy GUI** puts GUI nodes on the clipboard, and a small extension for the Defold editor pastes them into a GUI file. Get it from [Defold Handoff Paste Prototext](https://github.com/uncleF/DefoldHandoffPastePrototext) on GitHub. A developer adds it to the Defold project once (the `defold_handoff_paste_prototext` folder) and runs **Project → Reload Editor Scripts**.
 
 **As a new GUI file**
 

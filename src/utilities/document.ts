@@ -11,15 +11,25 @@ import { isSlice9Layer, isSlice9PlaceholderLayer, tryNormalizeSlice9Placeholder,
 import { tryRenameCreatedSpriteInstances } from "utilities/spriteRename";
 
 /**
- * Handles a document change event.
+ * Checks whether a change was made by the user running the plugin, not by another user in the file.
+ * @param change - Document change.
+ * @returns Whether the change is local.
+ */
+function isLocalDocumentChange(change: DocumentChange): boolean {
+  return change.origin === "LOCAL";
+}
+
+/**
+ * Handles a document change event. Other users' changes are left to their own plugin, so two plugins never react to the same edit.
  * @param event - Change event.
  */
 export function processDocumentChanges(event: DocumentChangeEvent) {
   const { documentChanges } = event;
-  processNodeChanges(documentChanges);
-  processPropertyChanges(documentChanges);
-  tryProcessComponentInstanceChanges(documentChanges);
-  tryProcessCreatedLayers(documentChanges);
+  const localChanges = documentChanges.filter(isLocalDocumentChange);
+  processNodeChanges(localChanges);
+  processPropertyChanges(localChanges);
+  tryProcessComponentInstanceChanges(localChanges);
+  tryProcessCreatedLayers(localChanges);
 }
 
 /**
@@ -199,11 +209,11 @@ function processComponentInstanceChanges(instances: InstanceNode[]) {
 
 
 /**
- * Handles layers created locally (pasted, dropped or duplicated).
+ * Handles created layers (pasted, dropped or duplicated).
  * @param changes - Document changes.
  */
 function tryProcessCreatedLayers(changes: DocumentChange[]) {
-  const createdLayers = findLocallyCreatedLayers(changes);
+  const createdLayers = findCreatedLayers(changes);
   if (createdLayers.length) {
     onLayersCreated(createdLayers)
       .catch(processError);
@@ -211,22 +221,22 @@ function tryProcessCreatedLayers(changes: DocumentChange[]) {
 }
 
 /**
- * Finds existing layers created by local changes.
+ * Finds existing layers created by the changes.
  * @param changes - Document changes.
  * @returns Layers.
  */
-function findLocallyCreatedLayers(changes: DocumentChange[]) {
-  return changes.reduce(locallyCreatedLayerReducer, [] as SceneNode[]);
+function findCreatedLayers(changes: DocumentChange[]) {
+  return changes.reduce(createdLayerReducer, [] as SceneNode[]);
 }
 
 /**
- * Adds a layer created by a local change.
+ * Adds a layer created by a change.
  * @param layers - Layers so far.
  * @param change - Document change.
  * @returns Layers.
  */
-function locallyCreatedLayerReducer(layers: SceneNode[], change: DocumentChange) {
-  if (isDocumentCreateChange(change) && change.origin === "LOCAL") {
+function createdLayerReducer(layers: SceneNode[], change: DocumentChange) {
+  if (isDocumentCreateChange(change)) {
     const { node } = change;
     if (!isFigmaRemoved(node)) {
       layers.push(node);

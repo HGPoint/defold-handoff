@@ -86,3 +86,18 @@ export const OPPOSITE_BOX_SIDES: Record<BoxSide, BoxSide> = {
   top: "bottom",
   bottom: "top",
 };
+
+/**
+ * Divider between the lines of multiline text: an escaped line break, then adjacent string literals.
+ */
+export const MULTILINE_TEXT_DIVIDER = "\\n\"\n\"";
+
+/**
+ * Characters that end or break a quoted Defold string.
+ */
+export const DEFOLD_STRING_SPECIAL_CHARACTER_PATTERN = /[\\"]/g;
+
+/**
+ * Start of each word: the text start or whitespace, then the first letter.
+ */
+export const WORD_START_PATTERN = /(^|\s)(\S)/g;

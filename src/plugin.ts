@@ -241,7 +241,7 @@ function onUIMessage(message: PluginRequestMessage): void {
   try {
     processUIMessage(message);
   } catch (error) {
-    processError(error as Error);
+    processError(error);
   }
 }
 

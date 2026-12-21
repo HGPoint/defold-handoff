@@ -4,6 +4,7 @@
  */
 
 import { PROJECT_CONFIG } from "utilities/projectSettings";
+import { resolveUniqueName } from "utilities/uniqueId";
 
 /**
  * Brands an untyped string as a resource path.
@@ -472,6 +473,35 @@ export function ensureRelativePath(path: string): string {
     return path.slice(1);
   }
   return path;
+}
+
+/**
+ * Resolves a file's path inside an export archive.
+ * @param name - File name without extension.
+ * @param filePath - Folder of the file, if any.
+ * @param generatePath - Generator of the file path.
+ * @returns Archive path.
+ */
+function resolveArchivePath(name: string, filePath: string | undefined, generatePath: ArchivePathGenerator): string {
+  const path = generatePath(name, filePath);
+  return ensureRelativePath(path);
+}
+
+/**
+ * Resolves an archive path not taken yet, appending the lowest free index to the file name if needed.
+ * @param name - File name without extension.
+ * @param filePath - Folder of the file, if any.
+ * @param generatePath - Generator of the file path.
+ * @param takenPaths - Archive paths taken so far.
+ * @returns Free archive path.
+ */
+export function resolveUniqueArchivePath(name: string, filePath: string | undefined, generatePath: ArchivePathGenerator, takenPaths: ReadonlySet<string>): string {
+  const isNameTaken = (candidateName: string) => {
+    const candidatePath = resolveArchivePath(candidateName, filePath, generatePath);
+    return takenPaths.has(candidatePath);
+  };
+  const uniqueName = resolveUniqueName(name, isNameTaken);
+  return resolveArchivePath(uniqueName, filePath, generatePath);
 }
 
 /**

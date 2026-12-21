@@ -30,7 +30,7 @@ The plugin has four modes, each showing only what that person needs:
 - Rotation, flips and scale come out the same in Defold, Spine and Photoshop exports.
 - Design at one scale and export at another (for example, design at @1x and ship at @2x).
 - Export single files or ready-to-drop bundles, reusable GUI templates, and Spine or PSD versions of a screen.
-- Paste GUI straight into an open Defold GUI file with the companion editor extension.
+- Paste GUI straight into an open Defold GUI file with the companion [editor extension](https://github.com/uncleF/DefoldHandoffPastePrototext).
 
 **File health**
 
