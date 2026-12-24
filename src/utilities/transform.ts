@@ -336,3 +336,15 @@ export function removeLinearTransform(transform: TransformMatrix, size: Vector4)
   ];
 }
 
+/**
+ * Calculates a child's transform that keeps it in place after its parent's rotation and flips are removed.
+ * @param parentTransform - Parent's transform before the removal (y-down).
+ * @param parentSize - Parent's size before the removal.
+ * @param childTransform - Child's transform relative to the parent.
+ * @returns Child's transform relative to the straightened parent.
+ */
+export function moveLinearTransformToChild(parentTransform: TransformMatrix, parentSize: Vector4, childTransform: TransformMatrix): TransformMatrix {
+  const straightenedParentTransform = removeLinearTransform(parentTransform, parentSize);
+  const childTransformOutsideParent = multiplyTransforms(parentTransform, childTransform);
+  return calculateRelativeTransform(straightenedParentTransform, childTransformOutsideParent);
+}

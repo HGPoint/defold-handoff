@@ -14,7 +14,7 @@ import { calculateGameObjectDepth, isGameObjectEmptyType, resolveFigmaLayerIndex
 import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferSpriteComponentSprite, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking } from "utilities/inference";
 import { readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
-import { isSlice9PlaceholderLayer } from "utilities/slice9";
+import { applySlice9SizeMode, isSlice9PlaceholderLayer } from "utilities/slice9";
 
 /**
  * Converts the game collection to Defold data.
@@ -81,7 +81,7 @@ export async function convertSpriteComponentData(layer: BoxLayer | SliceLayer, o
   const transformations = convertSpriteComponentTransformations(layer, options, data);
   const parent = convertGameObjectParent(options);
   const specialProperties = convertGameObjectSpecialProperties(layer, type, options, data);
-  return {
+  const gameObjectData: GameObjectData = {
     ...defaults,
     ...data,
     id,
@@ -95,6 +95,7 @@ export async function convertSpriteComponentData(layer: BoxLayer | SliceLayer, o
     slice9,
     size_mode: sizeMode,
   };
+  return applySlice9SizeMode(gameObjectData);
 }
 
 /**

@@ -51,7 +51,7 @@ While a transform pipeline runs, `findMainFigmaComponent` caches main component 
 Long-running actions started from the panel run as jobs, so the panel can show their progress and stay locked while they change the document.
 
 - **Runner.** `createJobRunner` (`jobRunner.ts`) runs a task as a job and publishes the list of running jobs on every change. The plugin and the UI each have one (`idPrefix` `plugin` and `ui`). The job list logic is pure (`jobs.ts`).
-- **Blocking.** Each job is defined by a label and a `blocking` flag. `PLUGIN_JOBS` at the top of `plugin.ts` lists the plugin's jobs: exports, copies, inference, override resets, template switching, atlas pull-outs, slice 9 and Maintenance cleanups block; the page scan runs in the background. Property edits and the image requests the UI sends on its own are not jobs. A job is refused (`Wait for "…" to finish`) while a blocking job runs, and a blocking job is refused while any job runs. While a blocking job runs, selection refreshes are put off and run once at the end.
+- **Blocking.** Each job is defined by a label and a `blocking` flag. `PLUGIN_JOBS` at the top of `plugin.ts` lists the plugin's jobs: exports, copies, inference, override resets, template switching, atlas pull-outs, tidy-ups, slice 9 and Maintenance cleanups block; the page scan runs in the background. Property edits and the image requests the UI sends on its own are not jobs. A job is refused (`Wait for "…" to finish`) while a blocking job runs, and a blocking job is refused while any job runs. While a blocking job runs, selection refreshes are put off and run once at the end.
 - **Presentation handshake.** The plugin code and the UI share one thread, so heavy work would run before the panel paints the job. A job's task therefore starts only once the job is on screen: the plugin sends `jobsChanged` with a revision, the UI applies it, waits for a paint (`uiPaint.ts`) and answers `jobsPresented`; `jobPresentation.ts` resolves the wait, or after 500 ms if the panel is hidden or busy. Finishing works the same way in reverse: a job's result comes back only once the panel no longer shows it, so the work that follows (selection refresh, notifications, downloads) can't freeze a stale overlay or progress bar on screen. The UI's own jobs (packing downloads) wait for paints the same way; they only prepare the files (`prepare…Downloads` in `resources.ts`), and the browser download starts after the job is gone. They block too, as the second half of an export: exports hand their result to the UI before their plugin job finishes (`runJobWithResult` in `plugin.ts`), so the overlay goes from "Exporting …" to "Packing …" without disappearing in between.
 - **Progress.** A task receives a `reportProgress` callback. Await it: a shown update waits for a paint, and updates are published at most every 100 ms (plus every step change and the finish). Bundle export reports its stages; the page scan and leftover cleanup count layers. Other jobs show a moving bar, which only moves while the task waits on Figma. To add progress to a task, give it an optional `reportProgress: JobProgressReporter = ignoreJobProgress` parameter and pass the reporter in from `JOB_RUNNER.run`.
 - **Panel.** `JobBlocker` covers the panel for blocking jobs and `JobList` lists background jobs at the bottom; both use `JobProgress`. While blocked, `App` makes the controls and pages `inert`, so neither clicks nor the keyboard reach them.
@@ -158,7 +158,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `exportCopies.ts`, `exportVariantCopies.ts`: temporary copies for exports that must leave the document unchanged.
 - `exportVariantPlan.ts`: which variants a node exports.
 - `inference.ts`: infers Defold properties from Figma layers.
-- `layer.ts`: layer helpers shared by GUI and game objects.
+- `layer.ts`: layer helpers shared by GUI, game objects and atlases, including editing locked layers.
 - `layerClone.ts`: Clone With Atlas.
 - `layerOrder.ts`: reorders children in the layers panel.
 - `context.ts`: section context: GUI layers, materials and naming settings.
@@ -242,7 +242,7 @@ Spine bones and PSD layers use the same transforms: bones carry each node's rota
 
 Figma exports a layer with its own rotation and flips, while the Defold node carries them as rotation and scale. So:
 
-- Atlas sprites are exported exactly as they look on the atlas page. A sprite component with its own flip or rotation looks different in its instances, so exports warn about it and **Tidy Up Atlas** removes it. Create Atlas, Add Sprites and Extract Atlas wrap flipped or rotated layers in a straight frame, so new sprites never have one.
+- Atlas sprites are exported exactly as they look on the atlas page. A sprite component with its own flip or rotation looks different in its instances, so exports warn about it and **Tidy Up Atlas** moves it to the sprite's children, which keeps the sprite's look and makes instances match. Create Atlas, Add Sprites and Extract Atlas wrap flipped or rotated layers in a straight frame, so new sprites never have one.
 - Text sprites have no stored image; a flipped or rotated text is rendered from a straight temporary copy.
 
 ### Target scale
@@ -251,7 +251,7 @@ Exports multiply positions, sizes and Slice 9 borders by Target Scale ÷ Design 
 
 ### Slice 9
 
-Slice 9 is drawn in Figma with a placeholder frame (`…-slice9Placeholder`) holding nine service frames around the hidden sprite instance. The placeholder carries the node's position, size, rotation and flips. Turning Slice 9 on, or clicking **Refresh Slice 9**, switches the node to manual size mode.
+Slice 9 is drawn in Figma with a placeholder frame (`…-slice9Placeholder`) holding nine service frames around the hidden sprite instance. The placeholder carries the node's position, size, rotation and flips. A node with Slice 9 borders is always in manual size mode: edits store it, the panel shows it, and exports write it even if an older automatic mode is still stored (`applySlice9SizeMode`).
 
 ## Tests
 

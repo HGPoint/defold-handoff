@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import { DEFAULT_PACK_OPTIONS } from "config/constants";
-import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, exportGameCollectionAtlases, exportGUIAtlases, fitAtlases, fixAtlases, fixSprites, pullAtlasOutOfGUILayers, pullSpriteNamesFromAtlases, removeAtlases, sortAtlasesAlphabetically, sortAtlasesBySize, tryExtractSprite, tryRestoreAtlases, updateAtlas, updateAtlases, updateAtlasSprite, updateAtlasSprites } from "handoff/atlas";
+import { addSprites, cloneWithAtlas, copyAtlases, createAtlas, exportAtlases, exportGameCollectionAtlases, exportGUIAtlases, fitAtlases, fixAtlases, fixSelectedSprites, pullAtlasOutOfGUILayers, pullSpriteNamesFromAtlases, removeAtlases, sortAtlasesAlphabetically, sortAtlasesBySize, tryExtractSprite, tryRestoreAtlases, updateAtlas, updateAtlases, updateAtlasSprite, updateAtlasSprites } from "handoff/atlas";
 import { exportBundle } from "handoff/bundle";
 import { copyGameCollection, exportGameCollections, fixGameObjects, removeGameObjects, updateGameObject } from "handoff/gameCollection";
 import { copyGUI, copyGUIScheme, exportGUI, fixGUI, logGUI, removeGUI, resetGUIOverrides, resetGUITreeOverrides, resizeGUIToScreen, tryFixGUIText, tryForceGUIChildrenOnScreen, tryMatchGUINodeToGUIChild, tryMatchGUINodeToGUIParent, updateGUI, updateGUINode } from "handoff/gui";
@@ -28,7 +28,7 @@ import { createJobPresentationTracker } from "utilities/jobPresentation";
 import { createJobRunner } from "utilities/jobRunner";
 import { trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
 import { findLayerPage, isFigmaComponentInstance, isFigmaSceneNode, isLayerAtlas, selectFigmaLayer, selectFigmaLayers } from "utilities/figma";
-import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
+import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickAtlasesWithSectionsFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
 import { tryRestoreSlice9Placeholder } from "utilities/slice9";
 import { createSlice9TrimmedCopy, extractSlice9TrimSource, resolveSlice9TrimTarget } from "utilities/slice9TrimLayer";
 
@@ -84,6 +84,8 @@ const PLUGIN_JOBS = {
   fixGameObjects: { label: "Inferring properties", blocking: true },
   exportAtlases: { label: "Exporting atlases", blocking: true },
   exportSprites: { label: "Exporting sprites", blocking: true },
+  fixAtlases: { label: "Tidying up atlases", blocking: true },
+  fixSprites: { label: "Tidying up sprites", blocking: true },
   pullAtlasOutOfGUI: { label: "Pulling out atlas", blocking: true },
   cloneWithAtlas: { label: "Cloning with atlas", blocking: true },
   exportSpines: { label: "Exporting Spine", blocking: true },
@@ -1171,11 +1173,20 @@ function onRemoveAtlases(): void {
 }
 
 /**
- * Handles tidying up the selected atlases.
+ * Handles tidying up the selected atlases and the atlases of the selected sections.
  */
 function onFixAtlases(): void {
-  const atlases = pickAtlasesFromSelectionData(SELECTION);
-  const straightenedCount = fixAtlases(atlases);
+  const atlases = pickAtlasesWithSectionsFromSelectionData(SELECTION);
+  JOB_RUNNER.run(PLUGIN_JOBS.fixAtlases, reportProgress => fixAtlases(atlases, reportProgress))
+    .then(onAtlasesFixed)
+    .catch(processError);
+}
+
+/**
+ * Reports the atlas tidy-up.
+ * @param straightenedCount - Number of sprites whose own flip or rotation was moved to their contents.
+ */
+function onAtlasesFixed(straightenedCount: number): void {
   const message = formatStraightenedSpritesMessage("Atlases tidied up", straightenedCount);
   figma.notify(message);
 }
@@ -1283,7 +1294,16 @@ function onUpdateSprites(data: PluginSpritesData): void {
  */
 function onFixSprites(): void {
   const sprites = pickSpritesFromSelectionData(SELECTION);
-  const straightenedCount = fixSprites(sprites);
+  JOB_RUNNER.run(PLUGIN_JOBS.fixSprites, reportProgress => fixSelectedSprites(sprites, reportProgress))
+    .then(onSpritesFixed)
+    .catch(processError);
+}
+
+/**
+ * Reports the sprite tidy-up.
+ * @param straightenedCount - Number of sprites whose own flip or rotation was moved to their contents.
+ */
+function onSpritesFixed(straightenedCount: number): void {
   updateSelection();
   const message = formatStraightenedSpritesMessage("Sprites tidied up", straightenedCount);
   figma.notify(message);

@@ -47,7 +47,7 @@ A few more things to know:
 - **Fold what you don't need.** Click a group's header to fold it. The plugin remembers.
 - **Need an explanation?** Click the **?** next to a setting.
 - **Short on space?** **Collapse** in the top bar shrinks the panel to a thin strip; **Expand** brings it back.
-- **Longer actions show progress.** Exports, copies, Infer Properties from Figma, atlas pull-outs and cleanups lock the panel and show what they're doing until they finish, so nothing changes under them. A page scan doesn't lock anything; its progress shows at the bottom of the panel. Figma itself may pause while big exports run.
+- **Longer actions show progress.** Exports, copies, Infer Properties from Figma, atlas pull-outs, tidy-ups and cleanups lock the panel and show what they're doing until they finish, so nothing changes under them. A page scan doesn't lock anything; its progress shows at the bottom of the panel. Figma itself may pause while big exports run.
 
 ### Instances and Restore
 
@@ -74,7 +74,7 @@ While the plugin is open, a sprite instance you paste, drop or duplicate is name
 
 | Button | What it does |
 | --- | --- |
-| Tidy Up Atlas | Fixes sprite names, locks sprite contents, trims each sprite to its visible area, and removes any flip or rotation a sprite has on the atlas page (see below) |
+| Tidy Up Atlas | Fixes sprite names, locks sprite contents, trims each sprite to its visible area, and moves any flip or rotation a sprite has on the atlas page into its contents (see below) |
 | Sort Sprites by Size | Packs sprites as tightly as possible, biggest first, and shrinks the atlas to fit |
 | Sort Sprites by Name | Lays sprites out in rows in name order, keeping the atlas width, in the same order in the layers panel |
 | Fit Atlas | Resizes the atlas to fit its sprites without moving them |
@@ -84,7 +84,7 @@ While the plugin is open, a sprite instance you paste, drop or duplicate is name
 
 With one atlas selected, the panel also shows how many sprites it has.
 
-**Flipped sprites.** Instances never show a flip or rotation applied to the sprite itself on the atlas page, but the exported image would include it. So the game would show the sprite flipped while your designs don't. Exports warn you when this happens and name the sprites; **Tidy Up Atlas** fixes them without changing how your designs look.
+**Flipped sprites.** Instances never show a flip or rotation applied to the sprite itself on the atlas page, but the exported image would include it. So the game would show the sprite flipped while your designs don't. Exports warn you when this happens and name the sprites; **Tidy Up Atlas** moves the flip or rotation into the sprite's contents: the sprite and its exported image look the same as before, and its instances in your designs now show the flip too. Check those designs afterwards.
 
 ### Edit a sprite
 
@@ -185,7 +185,7 @@ Most are filled in for you. Change them only when the game needs something Figma
 | --- | --- |
 | Id | The node's name in code. Defaults to the layer name |
 | Scale | Makes the node bigger or smaller without resizing it in Figma. Type a value and click **Apply** |
-| Size Mode | Automatic: the sprite's own size. Manual: the size from Figma. Turning on Slice 9 switches it to Manual |
+| Size Mode | Automatic: the sprite's own size. Manual: the size from Figma. Always Manual with Slice 9 on |
 | Enabled / Visible | Whether the node starts on, and whether it's drawn |
 | Export as Sprite | For text: exports a picture of the text into the shared `text_layers` atlas instead of live text. Good for decorative text that never changes |
 | Font | Which project font a text node uses. **Text Scale** shows how much the text is scaled |
@@ -337,7 +337,7 @@ Turns a Figma layout, such as a level, a map or a board, into Defold game object
 | Id | The object's name in the collection. Defaults to the layer name |
 | Scale | Read from Figma; shown for reference |
 | Blend Mode | How a sprite or label mixes with what's behind it |
-| Size Mode | For sprites: Automatic (the sprite's own size) or Manual (the size from Figma). Turning on Slice 9 switches it to Manual |
+| Size Mode | For sprites: Automatic (the sprite's own size) or Manual (the size from Figma). Always Manual with Slice 9 on |
 | Slice 9 | For sprites: border widths that don't stretch, as number fields or in the visual editor |
 | Export as Sprite | For text: exports a sprite with a picture of the text instead of a label |
 | Text Scale | How much a label is scaled; shown for reference |

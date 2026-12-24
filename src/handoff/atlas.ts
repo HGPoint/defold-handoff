@@ -3,13 +3,14 @@
  * @packageDocumentation
  */
 
-import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATLAS_UPDATE_PIPELINE, canExtractSprite, copyAtlas, createAtlasLayer, createSpriteLayers, extractSprite, fitAtlas, findAtlases, fixAtlas, getAtlasPluginData, packSpritesAlphabetically, packSpritesBySize, removeAtlas, tryRestoreAtlasLayer } from "utilities/atlas";
+import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATLAS_UPDATE_PIPELINE, canExtractSprite, copyAtlas, createAtlasLayer, createSpriteLayers, extractSprite, fitAtlas, findAtlases, fixAtlas, fixSprites, getAtlasPluginData, packSpritesAlphabetically, packSpritesBySize, removeAtlas, tryRestoreAtlasLayer } from "utilities/atlas";
 import { packAtlases } from "utilities/atlasExport";
 import { keepAtlasLayers } from "utilities/atlasExtractionPlan";
 import { combineAtlases, spreadAtlasGroups } from "utilities/atlasProcessing";
 import { resolveProjectTargetScaleRatio } from "utilities/projectSettings";
 import { resolveAtlasImageExportScale } from "utilities/targetScale";
-import { isFigmaComponentInstance } from "utilities/figma";
+import { isFigmaComponent, isFigmaComponentInstance } from "utilities/figma";
+import { ignoreJobProgress } from "utilities/jobs";
 import { GAME_COLLECTION_ATLASES_EXTRACT_PIPELINE } from "utilities/gameCollection";
 import { GUI_ATLASES_EXTRACT_PIPELINE } from "utilities/gui";
 import { packGUI } from "utilities/guiExport";
@@ -125,7 +126,7 @@ export function addSprites(atlas: ComponentSetNode, layers: SceneNode[]): void {
  * @returns Whether the atlas was updated.
  */
 export async function updateAtlas(atlas: ComponentSetNode, update: PluginAtlasData): Promise<boolean> {
-  const result = await runUpdatePipeline(ATLAS_UPDATE_PIPELINE, atlas, update); 
+  const result = await runUpdatePipeline(ATLAS_UPDATE_PIPELINE, atlas, update);
   return result;
 }
 
@@ -163,15 +164,17 @@ export function removeAtlases(layers: DataLayer[]): void {
 }
 
 /**
- * Fixes common issues in atlases.
+ * Fixes common issues in atlases and their sprites.
  * @param layers - Atlases to fix.
- * @returns Number of sprites whose own flip or rotation was removed.
+ * @param reportProgress - Job progress reporter.
+ * @returns Number of sprites whose own flip or rotation was moved to their contents.
  */
-export function fixAtlases(layers: ComponentSetNode[]): number {
-  let straightenedCount = 0;
+export async function fixAtlases(layers: ComponentSetNode[], reportProgress: JobProgressReporter = ignoreJobProgress): Promise<number> {
+  const sprites = layers.flatMap(layer => layer.children.filter(isFigmaComponent));
   for (const layer of layers) {
-    straightenedCount += fixAtlas(layer);
+    await fixAtlas(layer);
   }
+  const straightenedCount = await fixSprites(sprites, reportProgress);
   return straightenedCount;
 }
 
@@ -252,10 +255,11 @@ export function updateAtlasSprites(sprites: ComponentNode[], data: PluginSprites
 /**
  * Fixes common issues in individual sprites.
  * @param sprites - Sprite components to fix.
- * @returns Number of sprites whose own flip or rotation was removed.
+ * @param reportProgress - Job progress reporter.
+ * @returns Number of sprites whose own flip or rotation was moved to their contents.
  */
-export function fixSprites(sprites: ComponentNode[]): number {
-  const straightenedCount = fixAtlasSprites(sprites);
+export async function fixSelectedSprites(sprites: ComponentNode[], reportProgress: JobProgressReporter = ignoreJobProgress): Promise<number> {
+  const straightenedCount = await fixAtlasSprites(sprites, reportProgress);
   return straightenedCount;
 }
 

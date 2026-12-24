@@ -111,7 +111,7 @@ function calculateTooltipTop(anchor: TooltipAnchorData, height: number, viewport
   const aboveTop = anchor.top - TOOLTIP_GAP - height;
   const fitsBelow = belowTop + height <= viewportHeight - TOOLTIP_VIEWPORT_MARGIN;
   const fitsAbove = aboveTop >= TOOLTIP_VIEWPORT_MARGIN;
-  return !fitsBelow && fitsAbove ? aboveTop : belowTop;
+  return !fitsAbove && fitsBelow ? belowTop : aboveTop;
 }
 
 /**

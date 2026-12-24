@@ -9,10 +9,11 @@ import { packItemsBySize, packItemsInRows } from "utilities/atlasPacking";
 import { serializeAtlasData } from "utilities/atlasSerialization";
 import { completeAtlasData, ensureAtlasLayer, extractAtlasOriginalData, updateAtlasData } from "utilities/atlasUpdate";
 import { findSectionWithContextData } from "utilities/context";
-import { findMainFigmaComponent, getPluginData, isFigmaComponent, isFigmaComponentSet, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, layerSorterByName, lockFigmaLayer, removePluginData, setPluginData } from "utilities/figma";
+import { findMainFigmaComponent, getPluginData, isFigmaComponentSet, isFigmaRemoved, isFigmaSceneNode, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerContextSection, layerSorterByName, lockFigmaLayer, removePluginData, setPluginData } from "utilities/figma";
+import { editUnlocked } from "utilities/layer";
 import { reorderChildrenInLayersPanel } from "utilities/layerOrder";
 import { vector4 } from "utilities/math";
-import { calculateTransformedRectangleBounds, isIdentityLinearTransform, removeLinearTransform, translateTransform } from "utilities/transform";
+import { calculateTransformedRectangleBounds, isIdentityLinearTransform, moveLinearTransformToChild, removeLinearTransform, translateTransform } from "utilities/transform";
 
 /**
  * Smallest side of a frame wrapping a rotated or flipped sprite source.
@@ -237,7 +238,7 @@ export function removeAtlas(layer: DataLayer) {
  * @param atlas - Atlas to style.
  */
 async function styleAtlas(atlas: ComponentSetNode) {
-  atlas.clipsContent = false;
+  editUnlocked(atlas, () => { atlas.clipsContent = false; });
   await createAtlasBackground(atlas);
 }
 
@@ -263,27 +264,33 @@ async function createAtlasBackground(atlas: ComponentSetNode) {
   frame.appendChild(rectBottomRight);
   const bytes = await frame.exportAsync({ format: "PNG" });
   const fillImage = figma.createImage(bytes);
-  atlas.fills = [{ type: "IMAGE", scaleMode: "TILE", scalingFactor: 15, imageHash: fillImage.hash }];
+  const backgroundFill: ImagePaint = { type: "IMAGE", scaleMode: "TILE", scalingFactor: 15, imageHash: fillImage.hash };
+  editUnlocked(atlas, () => { atlas.fills = [ backgroundFill ]; });
   frame.remove();
 }
 
 /**
- * Fixes an atlas and its sprites.
+ * Fixes an atlas's look and size, without its sprites.
  * @param layer - Atlas to fix.
- * @returns Number of sprites whose own flip or rotation was removed.
  */
-export function fixAtlas(layer: ComponentSetNode): number {
-  styleAtlas(layer);
+export async function fixAtlas(layer: ComponentSetNode): Promise<void> {
   fitAtlas(layer);
-  const straightenedCount = fixSprites(layer);
-  return straightenedCount;
+  await styleAtlas(layer);
 }
 
 /**
- * Fits an atlas to its sprites.
+ * Fits an atlas to its sprites, locked or not.
  * @param atlas - Atlas to fit.
  */
 export function fitAtlas(atlas: ComponentSetNode) {
+  editUnlocked(atlas, fitUnlockedAtlas);
+}
+
+/**
+ * Fits an unlocked atlas to its sprites.
+ * @param atlas - Atlas to fit.
+ */
+function fitUnlockedAtlas(atlas: ComponentSetNode) {
   fitAtlasBounds(atlas);
   fitAtlasSprites(atlas);
 }
@@ -411,8 +418,8 @@ export function createSpriteLayer(layer: SceneNode) {
   }
   sprite.name = `Sprite=${sprite.name}`;
   sprite.fills = [];
+  editUnlocked(sprite, fitSprite);
   lockSprite(sprite);
-  fitSprite(sprite);
   return sprite;
 }
 
@@ -532,39 +539,14 @@ function applyPackingLayout(atlas: ComponentSetNode, layout: PackingLayout) {
 }
 
 /**
- * Fixes the sprites of an atlas.
- * @param layer - Atlas.
- * @returns Number of sprites whose own flip or rotation was removed.
- */
-function fixSprites(layer: ComponentSetNode): number {
-  let straightenedCount = 0;
-  for (const child of layer.children) {
-    const straightened = tryFixSprite(child);
-    straightenedCount += straightened ? 1 : 0;
-  }
-  return straightenedCount;
-}
-
-/**
- * Fixes a layer if it is a sprite.
- * @param layer - Layer to fix.
- * @returns Whether its own flip or rotation was removed.
- */
-function tryFixSprite(layer: SceneNode): boolean {
-  const straightened = isFigmaComponent(layer) && fixSprite(layer);
-  return straightened;
-}
-
-/**
  * Fixes a sprite's name, lock, flip or rotation, and size.
  * @param sprite - Sprite to fix.
- * @returns Whether its own flip or rotation was removed.
+ * @returns Whether its own flip or rotation was moved to its children.
  */
 export function fixSprite(sprite: ComponentNode): boolean {
   fixSpriteName(sprite);
+  const straightened = editUnlocked(sprite, straightenAndFitSprite);
   lockSprite(sprite);
-  const straightened = tryStraightenSprite(sprite);
-  fitSprite(sprite);
   removePluginData(sprite, "defoldGUINode");
   removePluginData(sprite, "defoldGameObject");
   removePluginData(sprite, "defoldSlice9");
@@ -572,17 +554,51 @@ export function fixSprite(sprite: ComponentNode): boolean {
 }
 
 /**
- * Removes a sprite's own flip and rotation, which only the atlas page and the export show, never its instances. Instances keep their look; the atlas page and the export then match them.
+ * Straightens an unlocked sprite and fits it to its render bounds.
+ * @param sprite - Sprite to adjust.
+ * @returns Whether its own flip or rotation was moved to its children.
+ */
+function straightenAndFitSprite(sprite: ComponentNode): boolean {
+  const straightened = tryStraightenSprite(sprite);
+  fitSprite(sprite);
+  return straightened;
+}
+
+/**
+ * Turns off a sprite's auto layout, which would override the transforms of its children.
+ * @param sprite - Sprite to change.
+ */
+function removeSpriteAutoLayout(sprite: ComponentNode) {
+  if (sprite.layoutMode !== "NONE") {
+    sprite.layoutMode = "NONE";
+  }
+}
+
+/**
+ * Moves a sprite's own flip and rotation to its children, so it looks the same on the atlas page and its instances match it.
+ * @param sprite - Flipped or rotated sprite.
+ */
+function moveSpriteTransformToChildren(sprite: ComponentNode) {
+  const { relativeTransform, width, height, children } = sprite;
+  const size = vector4(width, height, 0, 0);
+  const bounds = calculateTransformedRectangleBounds(relativeTransform, size);
+  const straightenedTransform = removeLinearTransform(relativeTransform, size);
+  const childTransforms = children.map(child => moveLinearTransformToChild(relativeTransform, size, child.relativeTransform));
+  removeSpriteAutoLayout(sprite);
+  sprite.relativeTransform = straightenedTransform;
+  sprite.resizeWithoutConstraints(bounds.width, bounds.height);
+  children.forEach((child, index) => { child.relativeTransform = childTransforms[index]; });
+}
+
+/**
+ * Straightens a sprite that is flipped or rotated on the atlas page, keeping its look.
  * @param sprite - Sprite to straighten.
  * @returns Whether it was flipped or rotated.
  */
 function tryStraightenSprite(sprite: ComponentNode): boolean {
-  const { relativeTransform, width, height } = sprite;
-  const isTransformed = !isIdentityLinearTransform(relativeTransform);
+  const isTransformed = !isIdentityLinearTransform(sprite.relativeTransform);
   if (isTransformed) {
-    const size = vector4(width, height, 0, 0);
-    const straightenedTransform = removeLinearTransform(relativeTransform, size);
-    sprite.relativeTransform = straightenedTransform;
+    moveSpriteTransformToChildren(sprite);
   }
   return isTransformed;
 }
@@ -628,4 +644,21 @@ function fitSprite(sprite: ComponentNode) {
       child.y -= changePositionY;
     });
   }
+}
+
+/**
+ * Fixes sprites one by one, skipping those deleted meanwhile.
+ * @param sprites - Sprites to fix.
+ * @param reportProgress - Job progress reporter.
+ * @returns Number of sprites whose own flip or rotation was moved to their contents.
+ */
+export async function fixSprites(sprites: ComponentNode[], reportProgress: JobProgressReporter): Promise<number> {
+  const total = sprites.length;
+  let straightenedCount = 0;
+  for (const [ index, sprite ] of sprites.entries()) {
+    const straightened = !isFigmaRemoved(sprite) && fixSprite(sprite);
+    straightenedCount += straightened ? 1 : 0;
+    await reportProgress({ completed: index + 1, total });
+  }
+  return straightenedCount;
 }

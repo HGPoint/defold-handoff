@@ -7,7 +7,7 @@ import { shouldUpdatePluginData } from "utilities/data";
 import delay from "utilities/delay";
 import { isFigmaSceneNode, isLayerData, isLayerNode, selectFigmaLayer, setPluginData, tryUpdateFigmaLayerName, tryUpdateFigmaLayerScale } from "utilities/figma";
 import { getGUINodePluginData } from "utilities/gui";
-import { applySlice9CreatedSizeMode, ensureActionableLayer, ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
+import { applySlice9SizeMode, ensureActionableLayer, ensureOriginalLayer, slice9WasCreated, tryRefreshSlice9Placeholder } from "utilities/slice9";
 import { omitNullProperties } from "utilities/objectProperties";
 import { mirrorTemplateReplacement } from "utilities/templateReplacement";
 
@@ -49,7 +49,7 @@ export async function completeGUIData(layer: DataLayer, update: PluginGUINodeDat
   const updatedData = omitNullProperties(update);
   const completeData = { ...storedData, ...updatedData } as PluginGUINodeData;
   const mirroredData = mirrorTemplateReplacement(completeData);
-  const sizedData = applySlice9CreatedSizeMode(mirroredData, originalData?.slice9);
+  const sizedData = applySlice9SizeMode(mirroredData);
   return sizedData;
 }
 

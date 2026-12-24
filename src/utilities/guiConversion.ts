@@ -13,6 +13,7 @@ import { divideVectorByValue, multiplyVectorByValue, readableNumber, readableVec
 import { generateScriptPath, toResourcePath } from "utilities/path";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
+import { applySlice9SizeMode } from "utilities/slice9";
 import { calculateGUITextNodeScale } from "utilities/text";
 
 /**
@@ -51,7 +52,7 @@ export async function convertBoxGUINodeData(layer: BoxLayer, options: GUINodeDat
   const transformations = convertGUIBoxNodeTransformations(layer, pivot, options, data);
   const parent = convertGUINodeParent(options, data);
   const specialProperties = convertGUINodeSpecialProperties(layer, id, data);
-  return {
+  const nodeData: GUINodeData = {
     ...defaults,
     ...data,
     id,
@@ -65,6 +66,7 @@ export async function convertBoxGUINodeData(layer: BoxLayer, options: GUINodeDat
     pivot,
     size_mode: sizeMode,
   };
+  return applySlice9SizeMode(nodeData);
 }
 
 /**

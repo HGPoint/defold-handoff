@@ -43,7 +43,7 @@ describe("straightened sprites message", () => {
   });
 
   it("should count straightened sprites", () => {
-    expect(formatStraightenedSpritesMessage("Atlases tidied up", 1)).toBe("Atlases tidied up; 1 flipped or rotated sprite straightened to match their instances");
-    expect(formatStraightenedSpritesMessage("Sprites tidied up", 2)).toBe("Sprites tidied up; 2 flipped or rotated sprites straightened to match their instances");
+    expect(formatStraightenedSpritesMessage("Atlases tidied up", 1)).toBe("Atlases tidied up; flip or rotation moved into the contents of 1 sprite");
+    expect(formatStraightenedSpritesMessage("Sprites tidied up", 2)).toBe("Sprites tidied up; flip or rotation moved into the contents of 2 sprites");
   });
 });

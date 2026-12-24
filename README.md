@@ -35,7 +35,7 @@ The plugin has four modes, each showing only what that person needs:
 **File health**
 
 - Maintenance Mode shows the plugin data on any layer and cleans up leftovers.
-- Tidy Up Atlas fixes sprite names and removes stray flips or rotations from sprites, and exports warn you when a sprite needs it.
+- Tidy Up Atlas fixes sprite names and moves stray flips or rotations into the sprites' contents, and exports warn you when a sprite needs it.
 
 ## Documentation
 

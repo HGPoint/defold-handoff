@@ -89,7 +89,7 @@
           <OptionsProperty label="Blend Mode" bind:value={gameObject.blend_mode} options={config.blendModes} />
         {/if}
         {#if isGameObjectSpriteType(gameObject.type)}
-          <OptionsProperty label="Size Mode" bind:value={gameObject.size_mode} options={config.sizeModes} />
+          <OptionsProperty label="Size Mode" bind:value={gameObject.size_mode} options={config.sizeModes} disabled={!!gameObject.slice9 && !isZeroVector(gameObject.slice9)} />
           <Slice9Property imageLabel={gameObject.id} bind:value={gameObject.slice9} bind:isEditorShown={$uiState.slice9EditorShown} />
           {#if $selectionState.meta?.trimmedSlice9 && isZeroVector(gameObject.slice9)}
             <div class="propertiesButtonRow">

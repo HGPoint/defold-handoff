@@ -685,12 +685,11 @@ export function slice9WasCreated(updatedSlice9: Vector4, originalSlice9?: Vector
 }
 
 /**
- * Switches node data to manual size mode when slice 9 was just turned on.
- * @param data - Complete node data.
- * @param originalSlice9 - Previous borders.
- * @returns Node data, in manual size mode if slice 9 was turned on.
+ * Switches node data with slice 9 borders to manual size mode.
+ * @param data - Node data.
+ * @returns Node data, in manual size mode if it has slice 9 borders.
  */
-export function applySlice9CreatedSizeMode<Data extends { slice9?: Vector4, size_mode?: SizeMode }>(data: Data, originalSlice9?: Vector4): Data {
-  const created = !!data.slice9 && slice9WasCreated(data.slice9, originalSlice9);
-  return created ? { ...data, size_mode: SLICE9_SIZE_MODE } : data;
+export function applySlice9SizeMode<Data extends { slice9?: Vector4, size_mode?: SizeMode }>(data: Data): Data {
+  const hasSlice9 = !!data.slice9 && !isZeroVector(data.slice9);
+  return hasSlice9 ? { ...data, size_mode: SLICE9_SIZE_MODE } : data;
 }

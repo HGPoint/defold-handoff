@@ -1,5 +1,5 @@
 import { convertRotationToQuaternion, wrapDegrees } from "utilities/math";
-import { applyRotationAndScale, calculateFigmaPivotPoint, calculatePivotOffset, calculatePivotPreservingShift, calculateRelativeTransform, calculateTransformedCenter, convertFigmaPointToCenteredPosition, calculateTransformedRectangleBounds, decomposeTransform, invertTransform, isIdentityLinearTransform, isLocalWidthVertical, mapCanvasSpacesToLocalSides, multiplyTransforms, removeLinearTransform, translateTransform, normalizeDegrees, rotateVector, transformPoint } from "utilities/transform";
+import { applyRotationAndScale, calculateFigmaPivotPoint, calculatePivotOffset, calculatePivotPreservingShift, calculateRelativeTransform, calculateTransformedCenter, convertFigmaPointToCenteredPosition, calculateTransformedRectangleBounds, decomposeTransform, invertTransform, isIdentityLinearTransform, isLocalWidthVertical, mapCanvasSpacesToLocalSides, moveLinearTransformToChild, multiplyTransforms, removeLinearTransform, translateTransform, normalizeDegrees, rotateVector, transformPoint } from "utilities/transform";
 import { describe, expect, it } from "vitest";
 import { vector4 } from "utilities/math";
 
@@ -313,3 +313,16 @@ describe("sprite straightening", () => {
   });
 });
 
+describe("moveLinearTransformToChild", () => {
+  const parentSize = vector4(40, 10, 0, 0);
+  const childTransform = createFigmaTransform(15, 3, 2);
+  const parentTransforms = [ 0, 30, 90, 180, -135 ].flatMap(degrees => [ createFigmaTransform(degrees, 100, 50), createFigmaTransform(degrees, 100, 50, true) ]);
+
+  it.each(parentTransforms.map(parentTransform => ({ parentTransform })))("should keep the child in place for $parentTransform", ({ parentTransform }) => {
+    const movedTransform = moveLinearTransformToChild(parentTransform, parentSize, childTransform);
+    const straightenedTransform = removeLinearTransform(parentTransform, parentSize);
+    const placedBefore = multiplyTransforms(parentTransform, childTransform);
+    const placedAfter = multiplyTransforms(straightenedTransform, movedTransform);
+    placedAfter.flat().forEach((value, index) => { expect(value).toBeCloseTo(placedBefore.flat()[index], 6); });
+  });
+});

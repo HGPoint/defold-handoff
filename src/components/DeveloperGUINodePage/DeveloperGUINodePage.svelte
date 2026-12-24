@@ -88,7 +88,7 @@
       <Properties collapseKey="guiNodePropertiesCollapsed">
         <TextProperty label="Id" bind:value={guiNode.id} />
         <ScaleProperty label="Scale" bind:value={guiNode.scale_factor} originalValue={originalValues?.scale_factor} />
-        <OptionsProperty label="Size Mode" bind:value={guiNode.size_mode} originalValue={originalValues?.size_mode} options={config.sizeModes} />
+        <OptionsProperty label="Size Mode" bind:value={guiNode.size_mode} originalValue={originalValues?.size_mode} options={config.sizeModes} disabled={!isZeroVector(guiNode.slice9)} />
         <ToggleProperty label="Enabled" bind:value={guiNode.enabled} originalValue={originalValues?.enabled} />
         <ToggleProperty label="Visible" bind:value={guiNode.visible} originalValue={originalValues?.visible} />
         {#if isGUITextType(guiNode.type)}

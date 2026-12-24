@@ -12,7 +12,7 @@ import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigm
 import { inferGUITextNodeScale, resolvesGUINodeType } from "utilities/gui";
 import { inferGameObjectType, inferTextScale, resolveGameObjectPosition, resolveLabelComponentPosition } from "utilities/inference";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
-import { ensureOriginalLayer, isSlice9ServiceLayer } from "utilities/slice9";
+import { applySlice9SizeMode, ensureOriginalLayer, isSlice9ServiceLayer } from "utilities/slice9";
 import { omitNullProperties } from "utilities/objectProperties";
 import { canPullSpriteNames } from "utilities/spriteRename";
 import { readTemplateLastExport } from "utilities/templateExport";
@@ -246,7 +246,8 @@ function guiNodeConverter(data: PluginGUINodeData[], layer: Exclude<ExportableLa
     figma_node_type: layer.type,
     figma_node_id: resolveFigmaNodeId(layer)
   };
-  data.push(guiNodeData);
+  const sizedData = applySlice9SizeMode(guiNodeData);
+  data.push(sizedData);
   return data;
 }
 
@@ -284,7 +285,7 @@ async function gameObjectConverter(layer: Exclude<ExportableLayer, SliceLayer>):
     figma_node_type: layer.type,
     figma_node_id: resolveFigmaNodeId(layer)
   };
-  return gameObjectData;
+  return applySlice9SizeMode(gameObjectData);
 }
 
 /**
@@ -454,11 +455,12 @@ async function tryFindOriginalGUINodeData(selection: SelectionData): Promise<Wit
     const [ node ] = selection.gui;
     const pluginData = await findFollowedMainComponentGUINodeData(node);
     if (pluginData) {
-      originalData = {
+      const completeData: PluginGUINodeData = {
         ...config.guiNodeDefaultValues,
         ...config.guiNodeDefaultSpecialValues,
         ...pluginData,
       };
+      originalData = applySlice9SizeMode(completeData);
     }
   }
   return originalData;
@@ -506,6 +508,16 @@ export function reduceAtlasesFromSelectionData(selection: SelectionData): Compon
   const restAtlases = removeDoubles([ ...impliedSections.atlases ]);
   const atlases = totalSections.reduce(sectionAtlasesReducer, [...restAtlases ]);
   return atlases;
+}
+
+/**
+ * Picks the selected atlases and the atlases of the selected sections, without the other atlases of jumbo sections.
+ * @param selection - Selection data.
+ * @returns Array of unique atlases.
+ */
+export function pickAtlasesWithSectionsFromSelectionData(selection: SelectionData): ComponentSetNode[] {
+  const { atlases, sections } = selection;
+  return sections.reduce(sectionAtlasesReducer, atlases);
 }
 
 /**

@@ -55,12 +55,12 @@ export function formatTransformedSpritesWarning(exportMessage: string, names: st
 /**
  * Adds the number of straightened sprites to a tidy-up message.
  * @param message - Tidy-up notification.
- * @param straightenedCount - Number of sprites whose own flip or rotation was removed.
+ * @param straightenedCount - Number of sprites whose own flip or rotation was moved to their contents.
  * @returns Notification text.
  */
 export function formatStraightenedSpritesMessage(message: string, straightenedCount: number): string {
   const noun = straightenedCount === 1 ? "sprite" : "sprites";
-  const detail = `; ${straightenedCount} flipped or rotated ${noun} straightened to match their instances`;
+  const detail = `; flip or rotation moved into the contents of ${straightenedCount} ${noun}`;
   return straightenedCount > 0 ? `${message}${detail}` : message;
 }
 

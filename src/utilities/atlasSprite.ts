@@ -4,8 +4,8 @@
  */
 
 import config from "config/config.json";
-import { fitAtlas, fixSprite } from "utilities/atlas";
-import { getPluginData, isFigmaComponent, isLayerAtlas, removePluginData, setPluginData } from "utilities/figma";
+import { fitAtlas, fixSprites } from "utilities/atlas";
+import { getPluginData, isFigmaComponent, isFigmaRemoved, isLayerAtlas, removePluginData, setPluginData } from "utilities/figma";
 import { vector4 } from "utilities/math";
 import { parseSpriteName } from "utilities/spriteName";
 import { areSpriteSettingsDefault, completeSpriteSettings, pickSpriteSettings, resolveSpriteRename, resolveSpriteResize } from "utilities/spriteSettings";
@@ -184,14 +184,12 @@ export function updateSpriteSharedSettings(sprite: ComponentNode, data: PluginSp
 /**
  * Fixes sprites and fits their atlases.
  * @param sprites - Sprite components.
- * @returns Number of sprites whose own flip or rotation was removed.
+ * @param reportProgress - Job progress reporter.
+ * @returns Number of sprites whose own flip or rotation was moved to their contents.
  */
-export function fixAtlasSprites(sprites: ComponentNode[]): number {
-  let straightenedCount = 0;
-  for (const sprite of sprites) {
-    const straightened = fixSprite(sprite);
-    straightenedCount += straightened ? 1 : 0;
-  }
-  sprites.forEach(tryFitSpriteAtlas);
+export async function fixAtlasSprites(sprites: ComponentNode[], reportProgress: JobProgressReporter): Promise<number> {
+  const straightenedCount = await fixSprites(sprites, reportProgress);
+  const remainingSprites = sprites.filter(sprite => !isFigmaRemoved(sprite));
+  remainingSprites.forEach(tryFitSpriteAtlas);
   return straightenedCount;
 }

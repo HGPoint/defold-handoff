@@ -1,9 +1,10 @@
 /**
- * Layer helpers shared by GUI and game objects.
+ * Layer helpers shared by GUI, game objects and atlases.
  * @packageDocumentation
  */
 
 import { generateContextData } from "utilities/context";
+import { lockFigmaLayer } from "utilities/figma";
 
 /**
  * Extracts layer data for a GUI node layer.
@@ -37,4 +38,60 @@ function layerReducer(layers: string[], layerData: ProjectLayerData) {
   }
   const { name } = layerData;
   return [ ...layers, name ];
+}
+
+/**
+ * Checks whether a layer can be locked; pages and the document can't.
+ * @param layer - Layer to check.
+ * @returns Whether the layer has a lock.
+ */
+function isLayerLockable(layer: BaseNode): layer is SceneNode {
+  return "locked" in layer;
+}
+
+/**
+ * Collects a layer and the lockable layers it is inside of.
+ * @param layer - Layer to start from.
+ * @returns Layer and its ancestors, innermost first.
+ */
+function collectLayerWithAncestors(layer: SceneNode): SceneNode[] {
+  const { parent } = layer;
+  const ancestors = parent && isLayerLockable(parent) ? collectLayerWithAncestors(parent) : [];
+  return [ layer, ...ancestors ];
+}
+
+/**
+ * Collects the locked layers that stand in the way of editing a layer and its children.
+ * @param layer - Layer to edit.
+ * @returns Locked layers among the layer, its ancestors and its children.
+ */
+function collectLocksAroundLayer(layer: SceneNode & ChildrenMixin): SceneNode[] {
+  const layerWithAncestors = collectLayerWithAncestors(layer);
+  const editedLayers = [ ...layerWithAncestors, ...layer.children ];
+  return editedLayers.filter(editedLayer => editedLayer.locked);
+}
+
+/**
+ * Unlocks a layer.
+ * @param layer - Layer to unlock.
+ */
+function unlockLayer(layer: SceneNode) {
+  layer.locked = false;
+}
+
+/**
+ * Edits a layer and its children with their locks off, then locks the same layers again, even if the edit fails.
+ * @param layer - Layer to edit.
+ * @param edit - Synchronous edit.
+ * @returns Result of the edit.
+ */
+export function editUnlocked<EditedLayer extends SceneNode & ChildrenMixin, Result>(layer: EditedLayer, edit: (layer: EditedLayer) => Result): Result {
+  const lockedLayers = collectLocksAroundLayer(layer);
+  lockedLayers.forEach(unlockLayer);
+  try {
+    const result = edit(layer);
+    return result;
+  } finally {
+    lockedLayers.forEach(lockFigmaLayer);
+  }
 }
