@@ -4,7 +4,7 @@
  */
 
 import config from "config/config.json";
-import { findLayerPage, findMainFigmaComponent, isFigmaComponentInstance, isFigmaComponentSet, isFigmaSceneNode, isFigmaSection, isLayerAtlas, isLayerNode, resolveFigmaNodeId } from "utilities/figma";
+import { findLayerPage, findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaComponentSet, isFigmaSceneNode, isFigmaSection, isLayerAtlas, isLayerNode, resolveFigmaNodeId } from "utilities/figma";
 import { getGUINodePluginData, GUI_UPDATE_PIPELINE } from "utilities/gui";
 import { clearGUINodeOverrides, isGUINodeOverridesDataKey, parseLayerIDFromGUINodeOverridesDataKey, purgeUnusedGUIOverridesPluginData, resolveGUINodeOverriddenKeys, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { ignoreJobProgress } from "utilities/jobs";
@@ -65,13 +65,13 @@ function inspectPluginDataEntry(layer: SceneNode, mainComponent: WithNull<Compon
  * @returns Overridden settings.
  */
 function inspectOverrides(layer: InstanceNode, mainComponent: ComponentNode): OverrideEntryUIData[] {
-  const data = layer.getPluginData(NODE_DATA_KEYS.gui);
-  const mainData = mainComponent.getPluginData(NODE_DATA_KEYS.gui);
+  const data = getPluginData(layer, "defoldGUINode");
+  const mainData = getPluginData(mainComponent, "defoldGUINode");
   let overrides: OverrideEntryUIData[] = [];
   if (data && mainData) {
     const defaults = { ...config.guiNodeDefaultValues, ...config.guiNodeDefaultSpecialValues };
-    const instanceData: Partial<PluginGUINodeData> = { ...defaults, ...JSON.parse(data) };
-    const originalData: Partial<PluginGUINodeData> = { ...defaults, ...JSON.parse(mainData) };
+    const instanceData: Partial<PluginGUINodeData> = { ...defaults, ...data };
+    const originalData: Partial<PluginGUINodeData> = { ...defaults, ...mainData };
     const keys = resolveGUINodeOverriddenKeys(instanceData, originalData);
     overrides = keys.map(key => ({
       key,

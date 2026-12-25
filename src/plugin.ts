@@ -24,12 +24,14 @@ import { filterSwitchableTemplateOwners, findExportedTemplateLayers, recordTempl
 import { formatTemplatesWrittenMessage, resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 import { collectTransformedSpriteNames, formatStraightenedSpritesMessage, formatTransformedSpritesWarning, resolveTransformedSpritesNoticeOptions } from "utilities/spriteTransformNotice";
 import { processError } from "utilities/error";
+import { checkExport, countExportProblems, formatExportCheckNotice } from "utilities/exportCheck";
 import { createJobPresentationTracker } from "utilities/jobPresentation";
 import { createJobRunner } from "utilities/jobRunner";
 import { trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
-import { findLayerPage, isFigmaComponentInstance, isFigmaSceneNode, isLayerAtlas, selectFigmaLayer, selectFigmaLayers } from "utilities/figma";
+import { findLayerPage, isFigmaComponentInstance, isLayerAtlas, selectFigmaLayer, selectFigmaLayers } from "utilities/figma";
 import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickAtlasesWithSectionsFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
 import { tryRestoreSlice9Placeholder } from "utilities/slice9";
+import { isCurrentUIModeGameDesigner } from "utilities/uiMode";
 import { createSlice9TrimmedCopy, extractSlice9TrimSource, resolveSlice9TrimTarget } from "utilities/slice9TrimLayer";
 
 /**
@@ -67,6 +69,7 @@ const JOB_PRESENTATION_TIMEOUT = 500;
  */
 const PLUGIN_JOBS = {
   scanFile: { label: "Scanning page", blocking: false },
+  checkExport: { label: "Checking", blocking: true },
   cleanUpLeftovers: { label: "Removing leftovers", blocking: true },
   removeLayerPluginData: { label: "Removing plugin data", blocking: true },
   resetGUINodeOverride: { label: "Resetting setting", blocking: true },
@@ -112,6 +115,7 @@ const JOB_RUNNER = createJobRunner({ idPrefix: "plugin", publish: onJobsChanged 
 const UI_MESSAGE_HANDLERS: Record<PluginRequestAction, UIMessageHandler> = {
   updateProject: ({ project }) => callIfSet(project, onUpdateProject),
   scanFile: onScanFile,
+  checkExport: onCheckExport,
   cleanUpLeftovers: onCleanUpLeftovers,
   selectLayerById: ({ maintenanceTarget }) => callIfSet(maintenanceTarget?.layerId, onSelectLayerById),
   removeLayerPluginData: ({ maintenanceTarget }) => callIfSet(maintenanceTarget?.key, onRemoveLayerPluginData),
@@ -483,6 +487,43 @@ function onFileScanned(report: MaintenanceReportUIData): void {
 }
 
 /**
+ * Handles checking the selection before an export.
+ */
+function onCheckExport(): void {
+  const isGameDesigner = isCurrentUIModeGameDesigner();
+  const layers = isGameDesigner ? pickGameObjectsFromSelectionData(SELECTION) : pickGUIFromSelectionData(SELECTION);
+  JOB_RUNNER.run(PLUGIN_JOBS.checkExport, () => checkExport(layers, isGameDesigner ? "gameCollection" : "gui"))
+    .then(onExportChecked)
+    .catch(processError);
+}
+
+/**
+ * Shows an export check report.
+ * @param report - Report.
+ */
+function onExportChecked(report: ExportCheckReportUIData): void {
+  const problemCount = countExportProblems(report);
+  tryPostMessageToUI("exportChecked", { exportCheckReport: report });
+  if (!problemCount) {
+    figma.notify("No problems found");
+  }
+}
+
+/**
+ * Notifies about a finished export and offers to show the problems found in it.
+ * @param message - Export notification.
+ * @param report - Export check report.
+ * @param options - Notification options.
+ */
+function notifyCheckedExport(message: string, report: ExportCheckReportUIData, options: NotificationOptions = {}): void {
+  const problemCount = countExportProblems(report);
+  const text = formatExportCheckNotice(message, problemCount);
+  const button = { text: "Show Problems", action: () => { onExportChecked(report); } };
+  const problemOptions: NotificationOptions = problemCount ? { timeout: 10000, button } : {};
+  figma.notify(text, { ...problemOptions, ...options });
+}
+
+/**
  * Handles a leftover cleanup request.
  */
 function onCleanUpLeftovers(): void {
@@ -518,7 +559,7 @@ function onSelectLayerById(layerId: FigmaNodeId): void {
  */
 async function findLayerById(layerId: FigmaNodeId): Promise<WithNull<SceneNode>> {
   const layer = await figma.getNodeByIdAsync(layerId);
-  return layer && isFigmaSceneNode(layer) ? layer : null;
+  return layer && "visible" in layer ? layer : null;
 }
 
 /**
@@ -530,7 +571,7 @@ function onLayerFound(layer: WithNull<SceneNode>): void {
     showLayer(layer)
       .catch(processError);
   } else {
-    figma.notify("That layer no longer exists. Scan the file again.");
+    figma.notify("That layer no longer exists. Scan or check again.");
   }
 }
 
@@ -679,7 +720,12 @@ function onLogGUI(): void {
 function onExportGUI(): void {
   const gui = pickGUIFromSelectionData(SELECTION);
   const templateLayers = findExportedTemplateLayers(gui, DEFAULT_PACK_OPTIONS);
-  runJobWithResult(PLUGIN_JOBS.exportGUI, () => exportGUI(gui), exportedGUI => onGUIExported(exportedGUI, templateLayers))
+  const task = async () => {
+    const report = await checkExport(gui, "gui");
+    const exportedGUI = await exportGUI(gui);
+    return { report, exportedGUI };
+  };
+  runJobWithResult(PLUGIN_JOBS.exportGUI, task, ({ report, exportedGUI }) => onGUIExported(exportedGUI, templateLayers, report))
     .catch(processError);
 }
 
@@ -687,23 +733,25 @@ function onExportGUI(): void {
  * Sends exported GUI to the UI.
  * @param gui - Serialized GUI files.
  * @param templateLayers - Layers written as template files.
+ * @param report - Export check report.
  */
-function onGUIExported(gui: SerializedGUIData[], templateLayers: ExportableLayer[]): void {
+function onGUIExported(gui: SerializedGUIData[], templateLayers: ExportableLayer[], report: ExportCheckReportUIData): void {
   const bundle = { gui };
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("guiExported", data);
   updateSelection();
-  notifyExportWithTemplates("GUI exported", templateLayers);
+  notifyExportWithTemplates("GUI exported", templateLayers, report);
 }
 
 /**
  * Notifies about a finished export and offers to switch written templates to references.
  * @param message - Export notification.
  * @param templateLayers - Layers written as template files.
+ * @param report - Export check report.
  */
-function notifyExportWithTemplates(message: string, templateLayers: ExportableLayer[]): void {
+function notifyExportWithTemplates(message: string, templateLayers: ExportableLayer[], report: ExportCheckReportUIData): void {
   resolveTemplateOwners(templateLayers)
-    .then(owners => onTemplatesWritten(message, owners))
+    .then(owners => onTemplatesWritten(message, owners, report))
     .catch(processError);
 }
 
@@ -711,8 +759,9 @@ function notifyExportWithTemplates(message: string, templateLayers: ExportableLa
  * Records template exports and offers to switch them to references.
  * @param message - Export notification.
  * @param owners - Template owners.
+ * @param report - Export check report.
  */
-function onTemplatesWritten(message: string, owners: DataLayer[]): void {
+function onTemplatesWritten(message: string, owners: DataLayer[], report: ExportCheckReportUIData): void {
   if (owners.length) {
     const exportedAt = new Date().toISOString();
     recordTemplateExports(owners, exportedAt);
@@ -720,9 +769,9 @@ function onTemplatesWritten(message: string, owners: DataLayer[]): void {
     const templatesMessage = formatTemplatesWrittenMessage(message, owners.length);
     const button = { text: "Switch to Replace with Template", action: () => { onSwitchTemplatesRequested(switchableOwners); } };
     const options: NotificationOptions = switchableOwners.length ? { timeout: 10000, button } : {};
-    figma.notify(templatesMessage, options);
+    notifyCheckedExport(templatesMessage, report, options);
   } else {
-    figma.notify(message);
+    notifyCheckedExport(message, report);
   }
 }
 
@@ -963,20 +1012,26 @@ function onForceGUIChildrenOnScreen(): void {
  */
 function onExportGameCollections(): void {
   const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
-  runJobWithResult(PLUGIN_JOBS.exportGameCollections, () => exportGameCollections(gameObjects), onGameCollectionsExported)
+  const task = async () => {
+    const report = await checkExport(gameObjects, "gameCollection");
+    const exportedGameObjects = await exportGameCollections(gameObjects);
+    return { report, exportedGameObjects };
+  };
+  runJobWithResult(PLUGIN_JOBS.exportGameCollections, task, ({ report, exportedGameObjects }) => onGameCollectionsExported(exportedGameObjects, report))
     .catch(processError);
 }
 
 /**
  * Sends exported game collections to the UI.
  * @param gameObjects - Serialized game collections.
+ * @param report - Export check report.
  */
-function onGameCollectionsExported(gameObjects: SerializedGameCollectionData[]): void {
+function onGameCollectionsExported(gameObjects: SerializedGameCollectionData[], report: ExportCheckReportUIData): void {
   const bundle = { gameObjects };
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("gameCollectionsExported", data);
   updateSelection();
-  figma.notify("Game collections exported");
+  notifyCheckedExport("Game collections exported", report);
 }
 
 /**
@@ -1392,7 +1447,15 @@ function startBundleExport(options: BundleExportOptions): void {
   const bundle = { gui, gameObjects };
   const packOptions = resolveBundleGUIPackOptions(options);
   const templateLayers = findExportedTemplateLayers(gui, packOptions);
-  runJobWithResult(PLUGIN_JOBS.exportBundle, reportProgress => exportBundle(bundle, options, reportProgress), exportedBundle => onBundleExported(exportedBundle, templateLayers))
+  const isGameCollection = isCurrentUIModeGameDesigner();
+  const checkedLayers = isGameCollection ? gameObjects : gui;
+  const checkOptions = { graphicsAsSprites: options.vectorsAsSprites, textAsSprites: options.textAsSprites };
+  const task = async (reportProgress: JobProgressReporter) => {
+    const report = await checkExport(checkedLayers, isGameCollection ? "gameCollection" : "gui", checkOptions);
+    const exportedBundle = await exportBundle(bundle, options, reportProgress);
+    return { report, exportedBundle };
+  };
+  runJobWithResult(PLUGIN_JOBS.exportBundle, task, ({ report, exportedBundle }) => onBundleExported(exportedBundle, templateLayers, report))
     .catch(processError);
 }
 
@@ -1400,15 +1463,16 @@ function startBundleExport(options: BundleExportOptions): void {
  * Sends the exported bundle to the UI.
  * @param bundle - Bundle data.
  * @param templateLayers - Layers written as template files.
+ * @param report - Export check report.
  */
-function onBundleExported(bundle: BundleData, templateLayers: ExportableLayer[]): void {
+function onBundleExported(bundle: BundleData, templateLayers: ExportableLayer[], report: ExportCheckReportUIData): void {
   const data = { bundle, project: PROJECT_CONFIG };
   tryPostMessageToUI("bundleExported", data);
   updateSelection();
   const atlases = bundle.atlases ?? [];
   const transformedSpriteNames = collectTransformedSpriteNames(atlases);
   const message = formatTransformedSpritesWarning("Bundle exported", transformedSpriteNames);
-  notifyExportWithTemplates(message, templateLayers);
+  notifyExportWithTemplates(message, templateLayers, report);
 }
 
 /**

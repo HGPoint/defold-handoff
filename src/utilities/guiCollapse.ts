@@ -304,12 +304,13 @@ function adoptCollapsedChildren(parent: GUINodeData, grandchildren: GUINodeData[
 }
 
 /**
- * Collapses a box child GUI node (usually a sprite) into the parent GUI node.
+ * Gives a box child's look to the parent. The parent's own fill goes, so its fill's alpha goes too.
  * @param parent - Parent GUI node.
  * @param child - Child GUI node.
- * @param childIndex - Index of the child node.
  */
-function collapseBoxWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
+function takeOverBoxVisuals(parent: GUINodeData, child: GUINodeData) {
+  parent.alpha = parent.layer_opacity ?? parent.alpha;
+  parent.fill_alpha = child.fill_alpha;
   parent.texture = child.texture;
   parent.visible = parent.texture ? true : child.visible;
   parent.texture_size = child.texture_size && copyVector(child.texture_size);
@@ -322,6 +323,18 @@ function collapseBoxWithParent(parent: GUINodeData, child: GUINodeData, childInd
   parent.exportable_layer = child.exportable_layer;
   parent.exportable_layer_id = child.exportable_layer_id;
   parent.exportable_layer_name = child.exportable_layer_name;
+}
+
+/**
+ * Collapses a box child GUI node (usually a sprite) into the parent GUI node. A child that draws nothing leaves the parent's look alone.
+ * @param parent - Parent GUI node.
+ * @param child - Child GUI node.
+ * @param childIndex - Index of the child node.
+ */
+function collapseBoxWithParent(parent: GUINodeData, child: GUINodeData, childIndex: number) {
+  if (child.visible || !parent.visible) {
+    takeOverBoxVisuals(parent, child);
+  }
   const grandchildren = child.children ?? [];
   for (const grandchild of grandchildren) {
     grandchild.position = calculateCollapsedGrandchildPosition(child, grandchild);

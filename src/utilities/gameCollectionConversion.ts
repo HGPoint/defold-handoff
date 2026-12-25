@@ -7,14 +7,14 @@ import config from "config/config.json";
 import { TEXT_SPRITES_ATLAS_NAME } from "config/constants";
 import { convertSpriteName } from "utilities/atlasConversion";
 import { generateContextData } from "utilities/context";
-import { isLayerSkipped } from "utilities/data";
 import { injectEmptyComponentDefaults, injectGameCollectionDefaults, injectLabelComponentDefaults, injectSpriteComponentDefaults } from "utilities/defaults";
-import { getPluginData, hasChildren, isFigmaBox, isFigmaSlice, isFigmaText, resolveExportChildren, resolveFigmaNodeId } from "utilities/figma";
+import { getPluginData, isFigmaSlice, resolveFigmaNodeId } from "utilities/figma";
 import { calculateGameObjectDepth, isGameObjectEmptyType, resolveFigmaLayerIndex, resolveGameCollectionName, resolveGameObjectDepthLayer, resolveGameObjectPluginData, resolveGameObjectZCoordinate } from "utilities/gameCollection";
-import { inferColor, inferFigmaPosition, inferFigmaSize, inferGameObjectType, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferSpriteComponentSprite, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking } from "utilities/inference";
+import { inferColor, inferFigmaPosition, inferFigmaSize, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferSpriteComponentSprite, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking } from "utilities/inference";
 import { readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
+import { applyOpacity, resolveLayerOpacity } from "utilities/opacity";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
-import { applySlice9SizeMode, isSlice9PlaceholderLayer } from "utilities/slice9";
+import { applySlice9SizeMode } from "utilities/slice9";
 
 /**
  * Converts the game collection to Defold data.
@@ -41,9 +41,6 @@ export async function convertEmptyComponentData(layer: BoxLayer, options: GameOb
   const defaults = injectEmptyComponentDefaults();
   const data = getPluginData(layer, "defoldGameObject");
   const id = convertGameObjectId(layer, context, options);
-  const componentChildren = await convertEmptyComponentChildren(layer);
-  const children = componentChildren?.children || undefined;
-  const figmaChildren = componentChildren?.figma_children || undefined;
   const sizeMode = undefined;
   const transformations = convertEmptyComponentTransformations(layer, options, data);
   const parent = convertGameObjectParent(options);
@@ -52,10 +49,8 @@ export async function convertEmptyComponentData(layer: BoxLayer, options: GameOb
     ...defaults,
     ...data,
     id,
-    children,
     figma_node_id: resolveFigmaNodeId(layer),
     figma_node_type: layer.type,
-    figma_children: figmaChildren,
     ...specialProperties,
     ...parent,
     ...transformations,
@@ -144,7 +139,7 @@ export async function convertLabelComponentData(layer: TextLayer, options: GameO
   const id = convertGameObjectId(layer, context, options);
   const type = "TYPE_LABEL";
   const pivot = inferTextPivot(layer);
-  const visuals = convertTextVisuals(layer);
+  const visuals = convertTextVisuals(layer, options);
   const sizeMode = undefined;
   const transformations = convertLabelComponentTransformations(layer, pivot, options, data);
   const parent = convertGameObjectParent(options);
@@ -167,35 +162,6 @@ export async function convertLabelComponentData(layer: TextLayer, options: GameO
     pivot,
     size_mode: sizeMode,
   };
-}
-
-/**
- * Converts the game object children to Defold data.
- * @param layer - Layer whose children to convert.
- * @returns Game object children data.
- */
-async function convertEmptyComponentChildren(layer: BoxLayer) {
-  if (hasChildren(layer)) {
-    const children: string[] = [];
-    const figmaChildren: FigmaNodeId[] = [];
-    for (const child of resolveExportChildren(layer)) {
-      if ((isFigmaBox(child) && !isSlice9PlaceholderLayer(child) && !isFigmaSlice(child)) || isFigmaText(child)) {
-        const type = await inferGameObjectType(child);
-        const childData = resolveGameObjectPluginData(child);
-        if (isGameObjectEmptyType(type)) {
-          if (!isLayerSkipped(child, childData)) {
-            children.push(child.name);
-            const figmaChildId = resolveFigmaNodeId(child);
-            figmaChildren.push(figmaChildId);
-          }
-        }
-      }
-    }
-    if (children.length > 0) {
-      return { children, figma_children: figmaChildren };
-    }
-  }
-  return undefined;
 }
 
 /**
@@ -403,14 +369,20 @@ async function convertSpriteComponentSizeMode(layer: ExportableLayer, texture?: 
 }
 
 /**
- * Converts label game object text visuals to Defold data.
+ * Converts label game object text visuals to Defold data. Opacity goes into every color: a label's outline and shadow do not follow its text color.
  * @param layer - Layer to convert.
+ * @param options - Export options.
  * @returns Label game object text visuals.
  */
-function convertTextVisuals(layer: TextLayer) {
-  const color = inferColor(layer);
-  const outline = inferTextOutline(layer);
-  const shadow = inferTextShadow(layer);
+function convertTextVisuals(layer: TextLayer, options: GameObjectDataExportOptions) {
+  const { inheritedOpacity = 1 } = options;
+  const opacity = resolveLayerOpacity(layer) * inheritedOpacity;
+  const fillColor = inferColor(layer);
+  const outlineColor = inferTextOutline(layer);
+  const shadowColor = inferTextShadow(layer);
+  const color = applyOpacity(fillColor, opacity);
+  const outline = applyOpacity(outlineColor, opacity);
+  const shadow = applyOpacity(shadowColor, opacity);
   return {
     color,
     outline,

@@ -6,6 +6,7 @@
 import config from "config/config.json";
 import { SPINE_GUI_NODE_CUSTOM_TYPE } from "config/constants";
 import { isGUIBoxType, isGUIReplacedBySpine, isGUIReplacedByTemplate } from "utilities/gui";
+import { separateTransparentFills } from "utilities/guiBackground";
 import { collapseGUINodes } from "utilities/guiCollapse";
 import { inferGUINode } from "utilities/inference";
 import { addVectors, flipVector, vector4 } from "utilities/math";
@@ -38,8 +39,9 @@ export async function postprocessGUIData(gui: GUIData): Promise<GUIData> {
   const { nodes } = gui;
   const collapsedNodes = collapseGUINodes(nodes);
   sanitizeGUINodeIDs(collapsedNodes);
-  adjustGUINodeTypes(collapsedNodes);
-  const flatNodes = flattenGUINodes(collapsedNodes);
+  const separatedNodes = separateTransparentFills(collapsedNodes);
+  adjustGUINodeTypes(separatedNodes);
+  const flatNodes = flattenGUINodes(separatedNodes);
   const impliedNodes = tryGenerateImpliedNodes(flatNodes);
   const exportedNodes = [...flatNodes, ...impliedNodes ];
   gui.nodes = scaleGUINodes(exportedNodes, gui.targetScaleRatio);

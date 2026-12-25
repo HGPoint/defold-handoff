@@ -101,3 +101,8 @@ export const DEFOLD_STRING_SPECIAL_CHARACTER_PATTERN = /[\\"]/g;
  * Start of each word: the text start or whitespace, then the first letter.
  */
 export const WORD_START_PATTERN = /(^|\s)(\S)/g;
+
+/**
+ * Multiply blend mode as saved by version 1.0.2 and earlier; Defold does not know this name.
+ */
+export const LEGACY_MULTIPLY_BLEND_MODE = "BLEND_MODE_MULTIPLY";

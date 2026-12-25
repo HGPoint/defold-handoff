@@ -11,6 +11,7 @@ import { resolveDepthAxisParameters, resolveGameCollectionFilePath, resolveGameC
 import { convertEmptyComponentData, convertGameCollectionData, convertLabelComponentData, convertSpriteComponentData, convertTextSpriteComponentData } from "utilities/gameCollectionConversion";
 import { inferGameCollectionParentTransformations, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { copyVector, vector4 } from "utilities/math";
+import { resolveLayerOpacity, resolvePassThroughOpacity } from "utilities/opacity";
 import { isSlice9ServiceLayer, isUsedSlice9Layer } from "utilities/slice9";
 import { extractTextureData } from "utilities/texture";
 import { isTextExportedAsSprite } from "utilities/textSprite";
@@ -295,14 +296,28 @@ async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean
   const forcedName = await resolveGameObjectForcedName(layer, parentOptions, parentGameObjectData);
   const depthAxisParameters = resolveDepthAxisParameters(parentGameObjectData);
   const parentParameters = resolveGameObjectLayerOptions(shouldSkip, parentOptions, parentGameObjectData, parentLayer);
+  const inheritedOpacity = resolveGameObjectInheritedOpacity(layer, parentOptions, parentLayer);
   return {
     layer,
     atRoot,
     namePrefix,
     forcedName,
+    inheritedOpacity,
     ...depthAxisParameters,
     ...parentParameters,
   };
+}
+
+/**
+ * Resolves the opacity of all of a layer's exported ancestors: Defold game objects do not pass it on.
+ * @param layer - Child layer.
+ * @param parentOptions - Parent game object data export options.
+ * @param parentLayer - Parent layer.
+ * @returns Opacity to apply to the child.
+ */
+function resolveGameObjectInheritedOpacity(layer: ExportableLayer, parentOptions: GameObjectDataExportOptions, parentLayer: SceneNode): number {
+  const { inheritedOpacity = 1 } = parentOptions;
+  return resolvePassThroughOpacity(layer, parentLayer) * resolveLayerOpacity(parentLayer) * inheritedOpacity;
 }
 
 /**
@@ -347,7 +362,7 @@ function resolveGameObjectLayerOptions(shouldSkip: boolean, parentOptions: GameO
  * @returns Reorganized game object data.
  */
 function wrapInImpliedGameObject(componentData: GameObjectData): GameObjectData {
-  const { id, position, skip, path, exclude, exportable_layer, exportable_layer_name, exportable_layer_id, figma_node_id, figma_node_type, figma_position, figma_size, figma_children } = componentData;
+  const { id, position, skip, path, exclude, exportable_layer, exportable_layer_name, exportable_layer_id, figma_node_id, figma_node_type, figma_position, figma_size } = componentData;
   const typeId = resolveGameComponentTypeId(componentData.type);
   componentData.id = `${id}_${typeId}`;
   componentData.position = vector4(0);
@@ -371,7 +386,6 @@ function wrapInImpliedGameObject(componentData: GameObjectData): GameObjectData 
     figma_node_type,
     figma_size,
     figma_position,
-    figma_children,
     scale_factor: 1,
     components: [componentData]
   };

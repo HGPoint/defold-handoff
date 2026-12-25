@@ -21,6 +21,7 @@ type ExportHierarchyOptions = ExportParentData & {
   atRoot: boolean,
   namePrefix: string,
   forcedName?: string,
+  inheritedOpacity?: number,
 }
 
 /**

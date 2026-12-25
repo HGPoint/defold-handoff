@@ -8,6 +8,7 @@
   import "styles/styles.css";
   import ClipboardHelper from "components/ClipboardHelper";
   import Controls from "components/Controls";
+  import ExportCheckReport from "components/ExportCheckReport";
   import JobBlocker from "components/JobBlocker";
   import JobList from "components/JobList";
   import Pages from "components/Pages";
@@ -51,6 +52,7 @@
     inert={isBlocked}>
       <Controls {version} />
       {#if !$uiState.collapsed}
+        <ExportCheckReport />
         <Pages />
       {/if}
   </div>

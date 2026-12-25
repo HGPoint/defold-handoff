@@ -94,42 +94,20 @@ export function postprocessGameCollectionData(gameCollection: GameCollectionData
  */
 function sanitizeGameObjectIDs(gameObjects: GameObjectData[]) {
   const usedIds = new Set<string>();
-  gameObjects.forEach((gameObject) => { sanitizeGameObjectID(gameObject, gameObjects, usedIds); });
+  gameObjects.forEach((gameObject) => { sanitizeGameObjectID(gameObject, usedIds); });
 }
 
 /**
- * Renames a game object if its id is taken and updates its parent's children.
+ * Renames a game object if its id is taken.
  * @param gameObject - Game object.
- * @param siblings - Game objects on the same level.
  * @param usedIds - Ids taken so far.
  */
-function sanitizeGameObjectID(gameObject: GameObjectData, siblings: GameObjectData[], usedIds: Set<string>) {
-  const uniqueId = resolveUniqueId(gameObject.id, usedIds);
-  if (uniqueId !== gameObject.id) {
-    gameObject.id = uniqueId;
-    updateRenamedChildReference(gameObject, siblings);
-  }
+function sanitizeGameObjectID(gameObject: GameObjectData, usedIds: Set<string>) {
+  gameObject.id = resolveUniqueId(gameObject.id, usedIds);
   usedIds.add(gameObject.id);
   const { components } = gameObject;
   if (components) {
-    components.forEach((component) => { sanitizeGameObjectID(component, components, usedIds); });
-  }
-}
-
-/**
- * Updates the children list that refers to a renamed game object.
- * @param gameObject - Renamed game object.
- * @param siblings - Game objects on the same level.
- */
-function updateRenamedChildReference(gameObject: GameObjectData, siblings: GameObjectData[]) {
-  for (const sibling of siblings) {
-    if (sibling !== gameObject && sibling.children && sibling.figma_children) {
-      const childIndex = sibling.figma_children.indexOf(gameObject.exportable_layer_id);
-      if (childIndex !== -1) {
-        sibling.children[childIndex] = gameObject.id;
-        break;
-      }
-    }
+    components.forEach((component) => { sanitizeGameObjectID(component, usedIds); });
   }
 }
 
@@ -143,32 +121,22 @@ function restructureGameObjects(gameObjects: GameObjectData[]) {
   for (const gameObject of gameObjects) {
     if (isGameObjectEmptyType(gameObject.type)) {
       processedNodes.push(gameObject);
-      if (gameObject.components && gameObject.components.length > 0) {
-        const children = restructureGameObjects(gameObject.components);
-        if (children && children.length) {
-          refreshGameObjectChildren(gameObject, children);
-          processedNodes.push(...children);
-        }
-      }
+      refreshGameObjectChildren(gameObject);
+      const descendants = restructureGameObjects(gameObject.components ?? []);
+      processedNodes.push(...descendants);
     }
   }
   return processedNodes;
 }
 
 /**
- * Refreshes game object children after restructuring.
+ * Lists the exported game objects directly inside a game object as its children; deeper ones belong to their own parents.
  * @param gameObject - Game object.
- * @param children - Children.
  */
-function refreshGameObjectChildren(gameObject: GameObjectData, children: GameObjectData[]) {
-  if (!gameObject.children) {
-    gameObject.children = [];
-  }
-  for (const child of children) {
-    if (!gameObject.children.includes(child.id)) {
-      gameObject.children.push(child.id);
-    }
-  }
+function refreshGameObjectChildren(gameObject: GameObjectData) {
+  const components = gameObject.components ?? [];
+  const children = components.filter(component => isGameObjectEmptyType(component.type));
+  gameObject.children = children.map(child => child.id);
 }
 
 /**

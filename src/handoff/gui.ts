@@ -4,7 +4,7 @@
  */
 
 import { DEFAULT_PACK_OPTIONS } from "config/constants";
-import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, setPluginData } from "utilities/figma";
+import { fitLayerToChildLayer, fitLayerToParentLayer, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaFrame, isFigmaText, isLayerData, isLayerNode, removePluginData, resolveExportChildren, setPluginData } from "utilities/figma";
 import { getGUINodePluginData, GUI_EXPORT_PIPELINE, GUI_SCHEME_SERIALIZATION_PIPELINE, GUI_SERIALIZATION_PIPELINE, GUI_UPDATE_PIPELINE, resolveGUINodePluginData } from "utilities/gui";
 import { canChangeGUINodeOverridesPluginData, clearGUINodeOverrides, hasOwnGUINodeSettings, removeGUINodeOverridesPluginData } from "utilities/guiOverrides";
 import { annotateGUICopyOriginalOffset, resolveGUICopyOriginalOffset } from "utilities/guiCopyPlacement";
@@ -291,7 +291,8 @@ function resizeGUINodeToScreen(layer: FrameNode | ComponentNode): void {
  */
 export function tryForceGUIChildrenOnScreen(layer: SceneNode): void {
   if (isFigmaBox(layer)) {
-    layer.children.forEach(tryForceGUIChildOnScreen);
+    const children = resolveExportChildren(layer);
+    children.forEach(tryForceGUIChildOnScreen);
   }
 }
 

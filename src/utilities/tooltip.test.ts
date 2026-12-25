@@ -75,20 +75,20 @@ describe("tooltip state", () => {
 });
 
 describe("tooltip position", () => {
-  it("should place the tooltip below the anchor", () => {
+  it("should place the tooltip above the anchor", () => {
     const position = calculateTooltipPosition(ANCHOR, { width: 100, height: 40 }, VIEWPORT);
-    expect(position).toEqual({ top: 124, left: 50 });
+    expect(position).toEqual({ top: 56, left: 50 });
   });
 
-  it("should place the tooltip above the anchor when it does not fit below", () => {
-    const anchor = { top: 550, bottom: 570, left: 50, right: 70 };
+  it("should place the tooltip below the anchor when it does not fit above", () => {
+    const anchor = { top: 30, bottom: 50, left: 50, right: 70 };
     const position = calculateTooltipPosition(anchor, { width: 100, height: 40 }, VIEWPORT);
-    expect(position.top).toBe(506);
+    expect(position.top).toBe(54);
   });
 
-  it("should stay below when it fits neither below nor above", () => {
+  it("should stay above when it fits neither above nor below", () => {
     const position = calculateTooltipPosition(ANCHOR, { width: 100, height: 580 }, VIEWPORT);
-    expect(position.top).toBe(124);
+    expect(position.top).toBe(-484);
   });
 
   it("should shift the tooltip left to stay inside the viewport", () => {

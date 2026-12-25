@@ -233,6 +233,7 @@ type PluginMessagePayload = {
   slice9TrimResult?: Slice9TrimResultData,
   maintenanceTarget?: MaintenanceTargetData,
   maintenanceReport?: WithNull<MaintenanceReportUIData>,
+  exportCheckReport?: ExportCheckReportUIData,
   atlasesSettings?: PluginAtlasesData,
   sprite?: PluginSpriteData,
   spritesSettings?: PluginSpritesData,
@@ -268,6 +269,7 @@ type UIUpdateAction =
   "selectionChanged" |
   "jobsChanged" |
   "fileScanned" |
+  "exportChecked" |
   "guiExported" |
   "guiCopied" |
   "guiSchemeCopied" |
@@ -309,6 +311,8 @@ type PluginMessageProjectAction =
   "updateProject" |
   "scanFile" |
   "fileScanned" |
+  "checkExport" |
+  "exportChecked" |
   "cleanUpLeftovers" |
   "selectLayerById" |
   "removeLayerPluginData" |

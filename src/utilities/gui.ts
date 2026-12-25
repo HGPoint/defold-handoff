@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import { isLayerSkipped } from "utilities/data";
-import { getPluginData, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaSlice, isFigmaSlot, isLayerData, isLayerExportable, isLayerSpriteHolder, resolveFigmaNodeId } from "utilities/figma";
+import { getPluginData, isFigmaBox, isFigmaComponent, isFigmaComponentInstance, isFigmaSlice, isLayerData, isLayerExportable, isLayerSpriteHolder, isPassThroughLayer, resolveFigmaNodeId } from "utilities/figma";
 import { exportGUIData, exportGUIPSDData, exportGUIResources, exportGUISpineData, extractGUIAtlasData } from "utilities/guiExport";
 import { postprocessGUIData, postProcessGUIPSDData, postProcessGUISpineAttachmentsData, postProcessGUISpineData, preprocessGUIData } from "utilities/guiProcessing";
 import { serializeGUIData, serializeGUISchemeData } from "utilities/guiSerialization";
@@ -136,7 +136,7 @@ export function isGUIReplacedBySpine(data: Pick<GUINodeSettingsData, "replace_sp
  */
 function collectGUIBoxAncestors(layer: SceneNode): BoxLayer[] {
   const { parent } = layer;
-  if (parent && isFigmaSlot(parent)) {
+  if (parent && isPassThroughLayer(parent)) {
     return collectGUIBoxAncestors(parent);
   }
   if (parent && isFigmaBox(parent)) {

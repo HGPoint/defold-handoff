@@ -35,4 +35,14 @@ describe("postprocessGameCollectionData", () => {
     const ids = result.gameObjects.map(gameObject => gameObject.id);
     expect(ids).toEqual([ "icon", "panel", "icon_1" ]);
   });
+
+  it("lists only direct children, by their exported ids", async () => {
+    const grandchild = createGameObject("icon", "1:3");
+    const child = createGameObject("panel", "1:2", [ grandchild ]);
+    const root = { ...createGameObject("panel", "1:1", [ child ]), children: [ "layer name", "excluded" ] };
+    const gameCollection = createGameCollection([ root ]);
+    const result = await postprocessGameCollectionData(gameCollection);
+    const children = result.gameObjects.map(gameObject => [ gameObject.id, gameObject.children ]);
+    expect(children).toEqual([ [ "panel", [ "panel_1" ] ], [ "panel_1", [ "icon" ] ], [ "icon", [] ] ]);
+  });
 });

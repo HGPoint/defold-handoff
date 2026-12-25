@@ -10,6 +10,7 @@ import { injectGUIDefaults, injectGUINodeDefaults } from "utilities/defaults";
 import { getPluginData, resolveFigmaNodeId } from "utilities/figma";
 import { inferBackgroundColor, inferClippingVisible, inferColor, inferFigmaPosition, inferFigmaSize, inferFont, inferGUIBoxTexture, inferGUIBoxVisible, inferGUINodeType, inferGUITextSizeMode, inferGUITextVisible, inferLineBreak, inferRotation, inferScale, inferSize, inferSizeMode, inferSlice9, inferText, inferTextBoxSize, inferTextCase, inferTextLeading, inferTextOutline, inferTextPivot, inferTextScale, inferTextShadow, inferTextTracking, resolveGUITextSpriteNodeImpliedSprite } from "utilities/inference";
 import { divideVectorByValue, multiplyVectorByValue, readableNumber, readableVector, snapPositionToIntegers, vector4 } from "utilities/math";
+import { applyOpacity, resolveBoxLayerOpacity, resolveLayerOpacity } from "utilities/opacity";
 import { generateScriptPath, toResourcePath } from "utilities/path";
 import { calculateChildPosition, calculateRootPosition } from "utilities/pivot";
 import { PROJECT_CONFIG } from "utilities/projectSettings";
@@ -47,7 +48,7 @@ export async function convertBoxGUINodeData(layer: BoxLayer, options: GUINodeDat
   const type = convertGUINodeType(layer, options, data);
   const guiLayer = convertGUINodeLayer(context, data);
   const pivot = convertGUIBoxNodePivot(data);
-  const visuals = await convertGUIBoxNodeVisuals(layer, data);
+  const visuals = await convertGUIBoxNodeVisuals(layer, options, data);
   const sizeMode = await convertGUIBoxNodeSizeMode(layer, data);
   const transformations = convertGUIBoxNodeTransformations(layer, pivot, options, data);
   const parent = convertGUINodeParent(options, data);
@@ -81,7 +82,7 @@ export function convertImpliedBoxGUINodeData(layer: RectangleNode, options: GUIN
   const data = getPluginData(layer, "defoldGUINode");
   const id = convertGUINodeId(layer, context.ignorePrefixes, options);
   const type = "TYPE_BOX";
-  const visuals = convertGUIImpliedBoxNodeVisuals(layer);
+  const visuals = convertGUIImpliedBoxNodeVisuals(layer, options);
   const sizeMode = "SIZE_MODE_MANUAL";
   const transformations = convertGUIImpliedBoxNodeTransformations(layer, "PIVOT_CENTER", options, data);
   const { parentId: parent } = options;
@@ -115,7 +116,7 @@ export function convertTextGUINodeData(layer: TextLayer, options: GUINodeDataExp
   const type = convertGUINodeType(layer, options, data);
   const guiLayer = convertGUINodeLayer(context, data);
   const pivot = inferTextPivot(layer);
-  const visuals = convertGUITextNodeVisuals(layer, data);
+  const visuals = convertGUITextNodeVisuals(layer, options, data);
   const sizeMode = convertGUITextNodeSizeMode(data);
   const transformations = convertGUITextNodeTransformations(layer, pivot, options, data);
   const parent = convertGUINodeParent(options);
@@ -154,7 +155,7 @@ export async function convertTextSpriteGUINodeData(layer: TextLayer, options: GU
   const type = "TYPE_BOX";
   const guiLayer = convertGUINodeLayer(context, data);
   const pivot = inferTextPivot(layer);
-  const visuals = await convertGUITextSpriteNodeVisuals(layer);
+  const visuals = await convertGUITextSpriteNodeVisuals(layer, options);
   const sizeMode = "SIZE_MODE_MANUAL";
   const transformations = await convertGUITextSpriteNodeTransformations(layer, pivot, options, data);
   const parent = convertGUINodeParent(options, data);
@@ -462,13 +463,30 @@ function convertGUINodeSlice9(layer: BoxLayer, pluginData?: WithNull<PluginGUINo
 }
 
 /**
+ * Resolves the opacity of a box GUI node. The root of a template file gets none of its own: the node that places the template has it.
+ * @param layer - Box layer.
+ * @param options - Export options.
+ * @param pluginData - GUI node plugin data.
+ * @returns Opacity.
+ */
+async function resolveGUIBoxNodeOpacity(layer: BoxLayer, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>): Promise<number> {
+  const { atRoot, asTemplate, inheritedOpacity = 1 } = options;
+  const isTemplateRoot = !!pluginData?.template && atRoot && !!asTemplate;
+  const opacity = isTemplateRoot ? 1 : await resolveBoxLayerOpacity(layer);
+  return opacity * inheritedOpacity;
+}
+
+/**
  * Converts the box GUI node visuals to Defold data.
  * @param layer - Layer to convert visuals for.
+ * @param options - Export options.
  * @param pluginData - GUI node plugin data.
  * @returns Visuals.
  */
-async function convertGUIBoxNodeVisuals(layer: BoxLayer, pluginData?: WithNull<PluginGUINodeData>) {
-  const color = inferColor(layer);
+async function convertGUIBoxNodeVisuals(layer: BoxLayer, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
+  const opacity = await resolveGUIBoxNodeOpacity(layer, options, pluginData);
+  const fillColor = inferColor(layer);
+  const color = applyOpacity(fillColor, opacity);
   const { colorHue, colorAlpha } = splitColor(color);
   const { textureName, textureSize } = await inferGUIBoxTexture(layer);
   const visible = convertGUIBoxNodeVisible(layer, textureName, pluginData);
@@ -477,6 +495,8 @@ async function convertGUIBoxNodeVisuals(layer: BoxLayer, pluginData?: WithNull<P
     visible,
     color: colorHue,
     alpha: colorAlpha,
+    fill_alpha: readableNumber(fillColor.w),
+    layer_opacity: readableNumber(opacity),
     texture: textureName,
     texture_size: textureSize,
     clipping_visible: clippingVisible,
@@ -486,10 +506,14 @@ async function convertGUIBoxNodeVisuals(layer: BoxLayer, pluginData?: WithNull<P
 /**
  * Converts a rectangle's fill into box node visuals.
  * @param layer - Rectangle.
+ * @param options - Export options.
  * @returns Visual properties.
  */
-function convertGUIImpliedBoxNodeVisuals(layer: RectangleNode) {
-  const color = inferColor(layer);
+function convertGUIImpliedBoxNodeVisuals(layer: RectangleNode, options: GUINodeDataExportOptions) {
+  const { inheritedOpacity = 1 } = options;
+  const opacity = resolveLayerOpacity(layer) * inheritedOpacity;
+  const fillColor = inferColor(layer);
+  const color = applyOpacity(fillColor, opacity);
   const { colorHue, colorAlpha } = splitColor(color);
   const visible = true;
   const clippingVisible = true;
@@ -504,11 +528,15 @@ function convertGUIImpliedBoxNodeVisuals(layer: RectangleNode) {
 /**
  * Converts the text GUI node visuals to Defold data.
  * @param layer - Layer to convert visuals for.
+ * @param options - Export options.
  * @param pluginData - GUI node plugin data.
  * @returns Visuals.
  */
-function convertGUITextNodeVisuals(layer: TextLayer, pluginData?: WithNull<PluginGUINodeData>) {
-  const color = inferColor(layer);
+function convertGUITextNodeVisuals(layer: TextLayer, options: GUINodeDataExportOptions, pluginData?: WithNull<PluginGUINodeData>) {
+  const { inheritedOpacity = 1 } = options;
+  const opacity = resolveLayerOpacity(layer) * inheritedOpacity;
+  const fillColor = inferColor(layer);
+  const color = applyOpacity(fillColor, opacity);
   const { colorHue, colorAlpha } = splitColor(color);
   const visible = convertGUITextNodeVisible(layer, pluginData);
   const font = convertGUITextNodeFont(layer, pluginData);
@@ -529,12 +557,15 @@ function convertGUITextNodeVisuals(layer: TextLayer, pluginData?: WithNull<Plugi
 }
 
 /**
- * Converts a text sprite's visuals, including its texture.
+ * Converts a text sprite's visuals, including its texture. The text's own opacity is already in the image.
  * @param layer - Text layer.
+ * @param options - Export options.
  * @returns Visual properties.
  */
-async function convertGUITextSpriteNodeVisuals(layer: TextLayer) {
-  const color = resolveBaseColor();
+async function convertGUITextSpriteNodeVisuals(layer: TextLayer, options: GUINodeDataExportOptions) {
+  const { inheritedOpacity = 1 } = options;
+  const baseColor = resolveBaseColor();
+  const color = applyOpacity(baseColor, inheritedOpacity);
   const { colorHue, colorAlpha } = splitColor(color);
   const { textureName, textureSize } = await resolveGUITextSpriteNodeImpliedSprite(layer);
   const visible = true;

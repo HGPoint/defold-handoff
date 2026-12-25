@@ -254,7 +254,7 @@
   "blendModes": {
     "Alpha": "BLEND_MODE_ALPHA",
     "Add": "BLEND_MODE_ADD",
-    "Multiply": "BLEND_MODE_MULTIPLY",
+    "Multiply": "BLEND_MODE_MULT",
     "Screen": "BLEND_MODE_SCREEN"
   },
   "pivots": {

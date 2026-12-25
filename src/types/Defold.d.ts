@@ -61,7 +61,7 @@ type ClippingMode = "CLIPPING_MODE_NONE" | "CLIPPING_MODE_STENCIL"
 /**
  * Blend mode.
  */
-type BlendingMode = "BLEND_MODE_ALPHA" | "BLEND_MODE_ADD" | "BLEND_MODE_MULTIPLY" | "BLEND_MODE_SCREEN"
+type BlendingMode = "BLEND_MODE_ALPHA" | "BLEND_MODE_ADD" | "BLEND_MODE_MULT" | "BLEND_MODE_SCREEN"
 
 /**
  * Sprite trim mode.

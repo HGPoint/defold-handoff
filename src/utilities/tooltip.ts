@@ -100,7 +100,7 @@ function clamp(value: number, minimum: number, maximum: number): number {
 }
 
 /**
- * Places a tooltip below its anchor, or above if it only fits there.
+ * Places a tooltip above its anchor, or below if it only fits there.
  * @param anchor - Tooltip anchor.
  * @param height - Tooltip height.
  * @param viewportHeight - Viewport height.

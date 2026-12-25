@@ -76,6 +76,7 @@
   </Properties>
   {#if !massProperties.exclude}
     <Actions title="Export" collapseKey="guiNodesActionsCollapsed">
+      <ActionButton label="Check Before Export" action="checkExport" />
       <ActionButton label="Export GUI" action="exportGUI" />
       <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
     </Actions>

@@ -3,6 +3,8 @@
  * @packageDocumentation
  */
 
+import config from "config/config.json";
+import { LEGACY_MULTIPLY_BLEND_MODE } from "config/constants";
 import { convertPaintToRGBA, isNonWhiteRGBColor, resolveBaseFill, resolveBaseTextOutline } from "utilities/color";
 import { syncComponentGUINodeDataToInstances, trySyncGUINodeOverrides } from "utilities/guiOverrides";
 import { absFloor, vector4 } from "utilities/math";
@@ -111,33 +113,55 @@ export function isFigmaSlot(layer: BaseNode): layer is SlotLayer {
 }
 
 /**
- * Replaces slots with their content.
- * @param layers - Layers to resolve.
- * @returns Layers with slots replaced by their (recursively resolved) children.
+ * Checks whether the layer never becomes a node and exports its content in its place.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a group or a slot.
  */
-export function flattenSlotLayers(layers: readonly SceneNode[]): SceneNode[] {
-  return layers.flatMap(resolveSlotContent);
+export function isPassThroughLayer(layer: BaseNode): layer is GroupNode | SlotLayer {
+  return isFigmaGroup(layer) || isFigmaSlot(layer);
 }
 
 /**
- * Resolves the layer into the layers that take its place on export.
- * @param layer - Layer to resolve.
- * @returns Slot's resolved children for slots, otherwise the layer itself.
+ * Checks whether the layer only masks its siblings.
+ * @param layer - Layer to check.
+ * @returns Whether the layer is a mask.
  */
-function resolveSlotContent(layer: SceneNode): SceneNode[] {
+function isMaskLayer(layer: SceneNode): boolean {
+  return "isMask" in layer && layer.isMask;
+}
+
+/**
+ * Replaces groups and slots with their content.
+ * @param layers - Layers to resolve.
+ * @returns Layers with groups and slots replaced by their (recursively resolved) children.
+ */
+export function flattenPassThroughLayers(layers: readonly SceneNode[]): SceneNode[] {
+  return layers.flatMap(resolvePassThroughContent);
+}
+
+/**
+ * Resolves the layer into the layers that take its place on export. A group's mask is left out: it draws nothing itself.
+ * @param layer - Layer to resolve.
+ * @returns Resolved children for groups and slots, otherwise the layer itself.
+ */
+function resolvePassThroughContent(layer: SceneNode): SceneNode[] {
+  if (isFigmaGroup(layer)) {
+    const shownChildren = layer.children.filter(child => !isMaskLayer(child));
+    return flattenPassThroughLayers(shownChildren);
+  }
   if (isFigmaSlot(layer)) {
-    return flattenSlotLayers(layer.children);
+    return flattenPassThroughLayers(layer.children);
   }
   return [layer];
 }
 
 /**
- * Resolves the children of the box layer for export, with slots replaced by their content.
+ * Resolves the children of the box layer for export, with groups and slots replaced by their content.
  * @param layer - Box layer to resolve children for.
  * @returns Exportable children of the layer.
  */
 export function resolveExportChildren(layer: BoxLayer): SceneNode[] {
-  return flattenSlotLayers(layer.children);
+  return flattenPassThroughLayers(layer.children);
 }
 
 /**
@@ -366,6 +390,15 @@ export async function isLayerSpriteHolder(layer: BaseNode): Promise<boolean> {
 }
 
 /**
+ * Checks whether an ancestor is still part of the scene, so a walk up the tree goes on.
+ * @param layer - Ancestor to check.
+ * @returns Whether it is a scene node, a group or a slot.
+ */
+function isSceneAncestor(layer: BaseNode): layer is SceneNode {
+  return isFigmaSceneNode(layer) || isPassThroughLayer(layer);
+}
+
+/**
  * Checks whether a layer and all its ancestors are visible.
  * @param layer - Layer to check.
  * @returns Whether it is visible.
@@ -378,7 +411,7 @@ export function isVisible(layer: SceneNode): boolean {
     }
     currentLayer = currentLayer.parent || null;
   }
-  while (currentLayer && isFigmaSceneNode(currentLayer));
+  while (currentLayer && isSceneAncestor(currentLayer));
   return true;
 }
 
@@ -746,6 +779,16 @@ export function equalExposedComponentProperties(exposedInstances1: InstanceNode[
 }
 
 /**
+ * Replaces the Multiply blend mode name saved by older versions with Defold's.
+ * @param data - Saved plugin data, an object or a plain flag.
+ * @returns Data with a valid blend mode; the same data if nothing changed.
+ */
+function correctLegacyBlendMode<T extends object | boolean>(data: T): T {
+  const hasLegacyBlendMode = typeof data === "object" && "blend_mode" in data && data.blend_mode === LEGACY_MULTIPLY_BLEND_MODE;
+  return hasLegacyBlendMode ? { ...data, blend_mode: config.blendModes.Multiply } : data;
+}
+
+/**
  * Retrieves the bound plugin data from the layer.
  * @param layer - Layer to retrieve plugin data from.
  * @param key - Key of the plugin data to retrieve.
@@ -756,7 +799,7 @@ export function getPluginData<T extends PluginDataKey>(layer: DataLayer, key: T)
   if (value) {
     const data: PluginData[T] = JSON.parse(value);
     if (data) {
-      return data;
+      return correctLegacyBlendMode(data);
     }
   }
   return null;
@@ -921,7 +964,7 @@ export function findClosestFigmaComponentInstance(layer: SceneNode): WithNull<In
     }
     currentLayer = currentLayer.parent || null;
   }
-  while (currentLayer && isFigmaSceneNode(currentLayer));
+  while (currentLayer && isSceneAncestor(currentLayer));
   return null;
 }
 

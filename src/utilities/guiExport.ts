@@ -14,6 +14,7 @@ import { extractGUIResourceData } from "utilities/guiResources";
 import { inferGUIBox, inferGUIText, resolveGUIInferenceTarget, resolveLayerAbsoluteTransform } from "utilities/inference";
 import { extractLayerData } from "utilities/layer";
 import { vector4 } from "utilities/math";
+import { resolveLayerOpacity, resolvePassThroughOpacity } from "utilities/opacity";
 import { resolveProjectTargetScaleRatio } from "utilities/projectSettings";
 import { resolvePSDFilePath, resolvePSDFileSize } from "utilities/psd";
 import { generatePSDLayerData } from "utilities/psdExport";
@@ -331,6 +332,7 @@ async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean
   const namePrefix = resolveGUINodeNamePrefix(shouldSkip, parentOptions);
   const forcedName = await resolveGUINodeForcedName(layer, parentOptions, parentGUINodeData);
   const parentParameters = resolveGUINodeLayerOptions(shouldSkip, parentOptions, parentGUINodeData, parentLayer);
+  const inheritedOpacity = resolveGUINodeInheritedOpacity(layer, shouldSkip, parentOptions, parentLayer);
   const { asTemplate, textAsSprites, collapseEmpty, collapseTemplates, variantPrefix, clones } = parentOptions;
   return {
     layer,
@@ -343,8 +345,26 @@ async function generateParentOptions(layer: ExportableLayer, shouldSkip: boolean
     variantPrefix,
     forcedName,
     clones,
+    inheritedOpacity,
     ...parentParameters,
   };
+}
+
+/**
+ * Resolves the opacity of a layer's ancestors that do not become GUI nodes: groups, slots and skipped layers. Defold passes on the opacity of the ones that do.
+ * @param layer - Child layer.
+ * @param shouldSkip - Whether the parent layer is skipped.
+ * @param parentOptions - Parent GUI node data export options.
+ * @param parentLayer - Parent layer.
+ * @returns Opacity to apply to the child's node.
+ */
+function resolveGUINodeInheritedOpacity(layer: ExportableLayer, shouldSkip: boolean, parentOptions: GUINodeDataExportOptions, parentLayer: SceneNode): number {
+  const passThroughOpacity = resolvePassThroughOpacity(layer, parentLayer);
+  if (shouldSkip) {
+    const { inheritedOpacity = 1 } = parentOptions;
+    return passThroughOpacity * resolveLayerOpacity(parentLayer) * inheritedOpacity;
+  }
+  return passThroughOpacity;
 }
 
 /**

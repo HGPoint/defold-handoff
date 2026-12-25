@@ -156,7 +156,7 @@ Tip: a Figma **slice** inside a GUI frame exports as a plain image, in an atlas 
 
 ## GUI Developer Mode
 
-A top-level frame or component is a GUI scene: one `.gui` file in Defold. Inside it, frames, components, instances and rectangles become box nodes and text layers become text nodes. Groups don't become nodes; their contents are placed as if the group weren't there. Position, size, rotation, flips, color, opacity, sprites and text styling are read from Figma, so you rarely set them by hand.
+A top-level frame or component is a GUI scene: one `.gui` file in Defold. Inside it, frames, components, instances and rectangles become box nodes and text layers become text nodes. Groups don't become nodes; their contents are placed as if the group weren't there, and get the group's opacity. A mask inside a group isn't exported, so its contents aren't cut off. A frame with a see-through fill and something inside gets an extra node for the fill, named `<id>_background`, because in Defold the fill would fade the contents too. Position, size, rotation, flips, color, opacity, sprites and text styling are read from Figma, so you rarely set them by hand.
 
 ### Project settings
 
@@ -226,12 +226,19 @@ Export comes first on the page, since it's what you'll use most.
 | Button | You get |
 | --- | --- |
 | Export GUI | A `.gui` file, or a zip for several scenes |
+| Check Before Export | A list of what won't look the same in Defold; see [Check before export](#check-before-export) |
 | Export Used Atlases | Just the atlases this GUI uses |
 | Copy GUI | The node and its children on the clipboard, ready to paste into Defold (see [Pasting into Defold](#pasting-into-defold)) |
 | Copy Node Ids (Scheme) | A Lua table of the node ids, for scripts |
 | Clone With Atlas | A standalone copy in Figma with its own atlas; see [Atlases](#atlases) |
 
 If Figma blocks the clipboard, a text box opens with the content. Click **Copy**, then **Close**.
+
+#### Check before export
+
+**Check Before Export** lists what the export would lose or change: shapes that need a sprite, images, gradients and rounded corners outside sprites, masks, text styling Defold can't show, fonts missing from the project, blend modes, sprites left out of their atlas, and repeated ids. Click an item to select its layer. The list stays open while you fix things; run the check again to refresh it.
+
+Exports run the same check. They always finish, and the notice says how many problems were found, with **Show Problems** to open the list. (When the notice offers **Switch to Replace with Template**, that button takes its place.)
 
 #### Bundle export
 
@@ -328,7 +335,7 @@ Spine and Photoshop exports keep each element's rotation, flips and scale, and t
 
 ## Game Designer Mode
 
-Turns a Figma layout, such as a level, a map or a board, into Defold game objects. A top-level frame becomes one `.collection` file. Inside it, sprite instances become sprites, text becomes labels, and other frames become empty game objects that group their children.
+Turns a Figma layout, such as a level, a map or a board, into Defold game objects. A top-level frame becomes one `.collection` file. Inside it, sprite instances become sprites, text becomes labels, and other frames become empty game objects that group their children. Labels get the opacity of the layers around them; sprites export fully opaque, because a Defold sprite file has no opacity setting.
 
 ### Object properties
 
@@ -360,8 +367,9 @@ Turns a Figma layout, such as a level, a map or a board, into Defold game object
 | Group | Button | What it does |
 | --- | --- | --- |
 | Export | Export Collection | A `.collection` file, or a zip for several |
+| | Check Before Export | A list of what won't look the same in Defold; see [Check before export](#check-before-export) |
 | | Export Used Atlases | Just the atlases the collection uses |
-| | Copy Collection | The object on the clipboard as Defold collection text |
+| | Copy Collection | The object on the clipboard, ready to paste into Defold (see [Pasting into Defold](#pasting-into-defold)) |
 | | Clone With Atlas | A standalone copy with its own atlas; see [Atlases](#atlases) |
 | Components | Infer Properties from Figma | Reads the design again |
 | | Re-read Text Style | Reads a label's styling again |
@@ -398,24 +406,40 @@ Deselect everything and click **Scan Current Page**. Scans cover only the page y
 
 ## Pasting into Defold
 
-**Copy GUI** puts GUI nodes on the clipboard, and a small extension for the Defold editor pastes them into a GUI file. Get it from [Defold Handoff Paste Prototext](https://github.com/uncleF/DefoldHandoffPastePrototext) on GitHub. A developer adds it to the Defold project once (the `defold_handoff_paste_prototext` folder) and runs **Project → Reload Editor Scripts**.
+**Copy GUI** and **Copy Collection** put nodes or game objects on the clipboard, and a small extension for the Defold editor pastes them into your files. Get it from [Defold Handoff Paste Prototext](https://github.com/uncleF/DefoldHandoffPastePrototext) on GitHub. A developer adds it to the Defold project once (the `defold_handoff_paste_prototext` folder) and runs **Project → Reload Editor Scripts**.
 
-**As a new GUI file**
+What **Copy GUI** copies goes into `.gui` files, and what **Copy Collection** copies goes into `.collection` files.
 
-1. In Figma, select a frame and click **Copy GUI**.
+**As a new file**
+
+1. In Figma, select a frame and click **Copy GUI** or **Copy Collection**.
 2. In Defold's **Assets** panel, right-click the target folder (or a file in it).
-3. Choose **Paste from Defold Handoff as a New GUI File**. If the name is taken, a number is added (`menu_1.gui`); nothing is overwritten.
+3. Choose **Paste from Defold Handoff as a New File**. If the name is taken, a number is added (`menu_1.gui`); nothing is overwritten.
 
-**Into an existing GUI**
+**Into an existing file**
 
-1. In Figma, select the element and click **Copy GUI**.
-2. In Defold, open the `.gui` file and select the parent node in the **Outline**.
-3. Choose **Edit → Defold Handoff** so the extension knows which file you're in.
-4. Right-click the node in the Outline and choose **Paste from Defold Handoff**.
+1. In Figma, select the element and click **Copy GUI** or **Copy Collection**.
+2. In Defold, open the file and right-click the parent node or game object in the **Outline**. To paste at the top level, right-click the first item.
+3. Choose **Paste from Defold Handoff**.
+
+In Defold older than 1.12.3, first choose **Edit → Defold Handoff** so the extension knows which file you're in.
 
 A message reports what was pasted and adjusted. Ids that already exist get a number (`title` becomes `title_1`). Missing fonts, textures and layers are added; if one with the same name but different settings exists, the existing one is kept and you get a warning. If anything would break the file, nothing is written.
 
-The extension pastes GUI only, not collections.
+### Updating what you pasted
+
+When the design changes, copy the element again, right-click the pasted node or game object in the Outline and choose **Update from Defold Handoff**. Nodes are matched by id within the one you clicked, also when the paste gave them a number.
+
+| | What happens |
+| --- | --- |
+| Design: position, size, colors, text, textures | Taken from Figma. The node you clicked keeps its position |
+| Set up in Defold: layer, material, anchors, adjust mode, blend mode, enabled, inherit alpha; on game objects also scripts and fonts | Kept |
+| New in Figma | Added |
+| Not in the Figma copy (deleted, renamed or made in Defold) | Kept and listed in the message, so you can delete what you don't need |
+
+A renamed layer counts as new: the node with the old name stays and is listed.
+
+Pasting into a file and updating write the file directly, so Defold's Undo doesn't cover them. Keep the project in version control.
 
 ## Tips and troubleshooting
 

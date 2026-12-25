@@ -164,6 +164,7 @@
     </Properties>
     {#if !guiNode.exclude}
       <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
+        <ActionButton label="Check Before Export" action="checkExport" />
         <ActionButton label="Export GUI" action="exportGUI" />
         <ActionButton label="Export Used Atlases" action="exportGUIAtlases" />
         <ActionButton label="Copy GUI" action="copyGUI" />

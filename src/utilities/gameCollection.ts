@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import evaluateExpression from "utilities/evaluation";
-import { getPluginData, isFigmaComponent, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isLayerExportable, isLayerSpriteHolder, resolveFigmaNodeId } from "utilities/figma";
+import { flattenPassThroughLayers, getPluginData, isFigmaComponent, isFigmaComponentInstance, isFigmaSceneNode, isFigmaSlice, isLayerExportable, isLayerSpriteHolder, isPassThroughLayer, resolveFigmaNodeId } from "utilities/figma";
 import { exportGameCollectionData, exportGameCollectionResources, extractGameCollectionAtlasData } from "utilities/gameCollectionExport";
 import { postprocessGameCollectionData, preprocessGameCollectionData } from "utilities/gameCollectionProcessing";
 import { serializeGameCollectionData } from "utilities/gameCollectionSerialization";
@@ -203,15 +203,26 @@ export function resolveGameObjectDepthLayer(data?: WithNull<PluginGameObjectData
 }
 
 /**
- * Gets a layer's index among its siblings.
+ * Finds the closest ancestor that is not a group or a slot.
+ * @param layer - Layer.
+ * @returns Ancestor, or null if there is none.
+ */
+function findLayerContainer(layer: BaseNode): WithNull<BaseNode & ChildrenMixin> {
+  const { parent } = layer;
+  return parent && isPassThroughLayer(parent) ? findLayerContainer(parent) : parent;
+}
+
+/**
+ * Gets a layer's index among its siblings, counting the content of groups and slots in their place.
  * @param layer - Layer.
  * @returns Index, or 0 if it has no parent.
  */
 export function resolveFigmaLayerIndex(layer: ExportableLayer) {
   const ensuredLayer = ensureActionableLayer(layer);
-  const { parent } = ensuredLayer;
-  if (parent && isFigmaSceneNode(ensuredLayer)) {
-    const index = parent.children.indexOf(ensuredLayer);
+  const container = findLayerContainer(ensuredLayer);
+  if (container && isFigmaSceneNode(ensuredLayer)) {
+    const siblings = flattenPassThroughLayers(container.children as readonly SceneNode[]);
+    const index = siblings.indexOf(ensuredLayer);
     if (index !== -1) {
       return index;
     }

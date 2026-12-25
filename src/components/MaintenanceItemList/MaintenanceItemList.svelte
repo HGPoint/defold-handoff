@@ -22,7 +22,7 @@
     <li class="maintenanceItem">
       <button class="maintenanceItemLink" on:click={() => onItemClick(item)}>
         <span class="maintenanceItemName">{item.name}</span>
-        <span class="maintenanceItemDetail">{item.detail} · {item.pageName}</span>
+        <span class="maintenanceItemDetail">{item.pageName ? `${item.detail} · ${item.pageName}` : item.detail}</span>
       </button>
       {#each actions as action (action.label)}
         <Button label={action.label} onClick={() => action.onAction(item)} />

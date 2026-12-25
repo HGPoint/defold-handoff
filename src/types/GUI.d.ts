@@ -129,6 +129,8 @@ type GUINodeSettingsData = {
 type GUINodeExportMetaData = Partial<ExportableLayerData> & Partial<FigmaLayerGeometryData> & Partial<FigmaNodeIdentityData> & {
   text_case?: TextCase,
   texture_size?: Vector4,
+  fill_alpha?: number,
+  layer_opacity?: number,
   children?: GUINodeData[],
 }
 

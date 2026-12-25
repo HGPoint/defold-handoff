@@ -105,7 +105,7 @@ type UICollapseKey = {
 type MaintenanceItemUIData = {
   id: FigmaNodeId,
   name: string,
-  pageName: string,
+  pageName?: string,
   detail: string,
 }
 
@@ -127,6 +127,58 @@ type MaintenanceReportUIData = {
   bothNodeData: MaintenanceItemUIData[],
   unusedAtlases: MaintenanceItemUIData[],
   overriddenInstances: MaintenanceItemUIData[],
+}
+
+/**
+ * Kind of files an export check looks at.
+ */
+type ExportCheckTarget = "gui" | "gameCollection";
+
+/**
+ * What the checked export turns into sprites by itself.
+ */
+type ExportCheckOptions = {
+  graphicsAsSprites?: boolean,
+  textAsSprites?: boolean,
+}
+
+/**
+ * Kind of problem an export check finds.
+ */
+type ExportProblemKind = "shape" | "visuals" | "mask" | "text" | "font" | "blend" | "opacity" | "excludedSprite" | "id";
+
+/**
+ * Layer listed in an export check report.
+ */
+type ExportProblemItemUIData = {
+  id: FigmaNodeId,
+  name: string,
+  detail: string,
+}
+
+/**
+ * Problem found by an export check.
+ */
+type ExportProblemData = ExportProblemItemUIData & {
+  kind: ExportProblemKind,
+}
+
+/**
+ * Problems of one kind.
+ */
+type ExportProblemGroupUIData = {
+  kind: ExportProblemKind,
+  title: string,
+  note: string,
+  items: ExportProblemItemUIData[],
+}
+
+/**
+ * Export check report.
+ */
+type ExportCheckReportUIData = {
+  names: string,
+  groups: ExportProblemGroupUIData[],
 }
 
 /**

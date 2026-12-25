@@ -98,7 +98,6 @@ const GAME_OBJECT_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GameObjectTechnicalD
   figma_position: true,
   figma_node_id: true,
   figma_node_type: true,
-  figma_children: true,
 };
 
 /**
@@ -601,7 +600,7 @@ function isPropertySlice9(property: keyof GameObjectData, value: GameObjectData[
  * @returns Whether it is the blend mode.
  */
 function isPropertyBlendMode(property: keyof GameObjectData, value: GameObjectData[keyof GameObjectData]): value is BlendingMode {
-  return property === "blend_mode" && (value === "BLEND_MODE_ALPHA" || value === "BLEND_MODE_ADD" || value === "BLEND_MODE_MULTIPLY" || value === "BLEND_MODE_SCREEN" || value === "BLEND_MODE_DISABLED");
+  return property === "blend_mode" && (value === "BLEND_MODE_ALPHA" || value === "BLEND_MODE_ADD" || value === "BLEND_MODE_MULT" || value === "BLEND_MODE_SCREEN" || value === "BLEND_MODE_DISABLED");
 }
 
 /**

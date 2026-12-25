@@ -85,6 +85,7 @@ export function isPluginMessagePayload(data?: PluginMessagePayload): data is Plu
       "image" in data ||
       "slice9TrimSource" in data ||
       "maintenanceReport" in data ||
+      "exportCheckReport" in data ||
       "jobs" in data ||
       "option" in data
     );

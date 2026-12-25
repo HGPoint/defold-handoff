@@ -4,6 +4,7 @@
 -->
 
 <script lang="ts">
+  import exportCheckReportState from "state/exportCheck";
   import imageState from "state/image";
   import maintenanceReportState from "state/maintenance";
   import pluginJobsState from "state/pluginJobs";
@@ -29,6 +30,8 @@
           onSlice9TrimSourceExtracted(data);
         } else if (type === "fileScanned") {
           onFileScanned(data);
+        } else if (type === "exportChecked") {
+          onExportChecked(data);
         } else if (type === "jobsChanged") {
           onJobsChanged(data);
         } else {
@@ -71,6 +74,12 @@
   function onFileScanned(data: PluginMessagePayload) {
     const { maintenanceReport } = data;
     $maintenanceReportState = maintenanceReport ?? null;
+  }
+
+  function onExportChecked(data: PluginMessagePayload) {
+    const { exportCheckReport } = data;
+    $exportCheckReportState = exportCheckReport ?? null;
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function onSlice9TrimSourceExtracted(data: PluginMessagePayload) {

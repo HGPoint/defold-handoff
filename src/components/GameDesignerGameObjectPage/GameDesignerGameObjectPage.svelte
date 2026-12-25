@@ -114,6 +114,7 @@
     </Properties>
     {#if !gameObject.exclude}
       <Actions title="Export" collapseKey="gameObjectActionsCollapsed">
+        <ActionButton label="Check Before Export" action="checkExport" />
         <ActionButton label="Export Collection" action="exportGameCollections" />
         <ActionButton label="Export Used Atlases" action="exportGameCollectionAtlases" />
         <ActionButton label="Copy Collection" action="copyGameCollection" />

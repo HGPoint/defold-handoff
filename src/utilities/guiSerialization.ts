@@ -82,6 +82,8 @@ const GUI_NODE_TECHNICAL_PROPERTIES: PropertyKeyRegistry<GUINodeTechnicalData> =
   text_as_sprite: true,
   text_case: true,
   texture_size: true,
+  fill_alpha: true,
+  layer_opacity: true,
   children: true,
   exportable_layer: true,
   exportable_layer_id: true,

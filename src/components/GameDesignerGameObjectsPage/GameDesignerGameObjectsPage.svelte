@@ -13,6 +13,7 @@
 
 <Page>
   <Actions title="Export" collapseKey="gameObjectsActionsCollapsed">
+    <ActionButton label="Check Before Export" action="checkExport" />
     <ActionButton label="Export Collections" action="exportGameCollections" />
     <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
   </Actions>
