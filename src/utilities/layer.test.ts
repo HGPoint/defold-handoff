@@ -1,4 +1,5 @@
-import { editUnlocked } from "utilities/layer";
+import { toFigmaNodeId } from "utilities/figma";
+import { editUnlocked, findLayerWithId, matchLayerUpdates } from "utilities/layer";
 import { describe, expect, it } from "vitest";
 
 type FakeLayer = {
@@ -49,6 +50,15 @@ function readLocks(layers: FakeAtlasLayers): boolean[] {
   return Object.values(layers).map(layer => layer.locked);
 }
 
+function createSelectedLayer(id: string): BaseNode {
+  const layer = { id, name: `layer ${id}` };
+  return layer as unknown as BaseNode;
+}
+
+function createUpdate(id: string): FigmaNodeIdentityData & { skip: boolean } {
+  return { figma_node_id: toFigmaNodeId(id), figma_node_type: "FRAME", skip: true };
+}
+
 describe("editUnlocked", () => {
   it("should edit with the locks off and restore them after", () => {
     const layers = createFakeAtlasLayers();
@@ -68,5 +78,28 @@ describe("editUnlocked", () => {
     expect(() => editUnlocked(sprite, failingEdit)).toThrow("Edit failed");
     const locksAfterEdit = readLocks(layers);
     expect(locksAfterEdit).toEqual(originalLocks);
+  });
+});
+
+describe("layer updates", () => {
+  const first = createSelectedLayer("1:1");
+  const second = createSelectedLayer("1:2");
+  const other = createSelectedLayer("1:3");
+
+  it("should match edits by id when the order differs", () => {
+    const matches = matchLayerUpdates([ second, first ], [ createUpdate("1:1"), createUpdate("1:2") ]);
+    expect(matches.map(({ layer }) => layer)).toEqual([ first, second ]);
+  });
+
+  it("should drop edits of layers that are not selected anymore", () => {
+    const matches = matchLayerUpdates([ other, second ], [ createUpdate("1:1"), createUpdate("1:2") ]);
+    expect(matches).toHaveLength(1);
+    expect(matches[0].layer).toBe(second);
+    expect(matches[0].update.figma_node_id).toBe("1:2");
+  });
+
+  it("should not fall back to another layer", () => {
+    expect(findLayerWithId([ other ], "1:1")).toBeUndefined();
+    expect(findLayerWithId([], "1:1")).toBeUndefined();
   });
 });

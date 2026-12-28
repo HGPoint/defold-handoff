@@ -654,16 +654,6 @@ export function pickSpritesFromSelectionData(selection: SelectionData) {
 }
 
 /**
- * Picks the first atlas sprite from the selection data.
- * @param selection - Selection data.
- * @returns First atlas sprite.
- */
-export function pickFirstSpriteFromSelectionData(selection: SelectionData) {
-  const { sprites: [ sprite ] } = selection;
-  return sprite;
-}
-
-/**
  * Picks the selected layers from the selection data.
  * @param selection - Selection data.
  * @returns Selected layers.

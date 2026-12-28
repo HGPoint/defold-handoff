@@ -44,3 +44,11 @@ type UpdateValidator<TData> = (layer: DataLayer, update: TData, originalData: Wi
  * Runs after the update.
  */
 type UpdatePipelineAfterUpdate<TData> = (layer: DataLayer, update: TData, originalData: WithNull<TData>) => Promise<void>
+
+/**
+ * Selected layer and the UI edit meant for it.
+ */
+type LayerUpdateData<TLayer extends BaseNode, TData> = {
+  layer: TLayer,
+  update: TData,
+}

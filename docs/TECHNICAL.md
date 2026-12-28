@@ -170,7 +170,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `exportCopies.ts`, `exportVariantCopies.ts`: temporary copies for exports that must leave the document unchanged.
 - `exportVariantPlan.ts`: which variants a node exports.
 - `inference.ts`: infers Defold properties from Figma layers.
-- `layer.ts`: layer helpers shared by GUI, game objects and atlases, including editing locked layers.
+- `layer.ts`: layer helpers shared by GUI, game objects and atlases, including editing locked layers and matching edits from the panel to the selected layers by id.
 - `layerClone.ts`: Clone With Atlas.
 - `layerOrder.ts`: reorders children in the layers panel.
 - `context.ts`: section context: GUI layers, materials and naming settings.

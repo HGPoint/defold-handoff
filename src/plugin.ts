@@ -22,6 +22,7 @@ import { PROJECT_CONFIG, resolveProjectTargetScaleRatio } from "utilities/projec
 import { limitPanelHeight } from "utilities/panelHeight";
 import { formatPSDExportMessage } from "utilities/psd";
 import { filterSwitchableTemplateOwners, findExportedTemplateLayers, recordTemplateExports, resolveTemplateOwners, switchTemplatesToReplacement } from "utilities/templateExport";
+import { findLayerWithId, matchLayerUpdates } from "utilities/layer";
 import { formatTemplatesWrittenMessage, resolveBundleGUIPackOptions } from "utilities/templateReplacement";
 import { collectTransformedSpriteNames, formatStraightenedSpritesMessage, formatTransformedSpritesWarning, resolveTransformedSpritesNoticeOptions } from "utilities/spriteTransformNotice";
 import { processError } from "utilities/error";
@@ -30,7 +31,7 @@ import { createJobPresentationTracker } from "utilities/jobPresentation";
 import { createJobRunner } from "utilities/jobRunner";
 import { trySyncFollowingInstanceGUINodeData } from "utilities/guiOverrides";
 import { findLayerPage, isFigmaComponentInstance, isLayerAtlas, selectFigmaLayer, selectFigmaLayers } from "utilities/figma";
-import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickAtlasesWithSectionsFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
+import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickAtlasesWithSectionsFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
 import { tryRestoreSlice9Placeholder } from "utilities/slice9";
 import { isCurrentUIModeGameDesigner } from "utilities/uiMode";
 import { loadUIPreferences, saveUIPreferences } from "utilities/uiPreferenceStorage";
@@ -878,7 +879,10 @@ function onGUISchemeCopied(guiData: SerializedGUIData): void {
  */
 function onUpdateGUI(data: PluginGUINodeData[]): void {
   const gui = pickGUIFromSelectionData(SELECTION);
-  updateGUI(gui, data)
+  const matches = matchLayerUpdates(gui, data);
+  const layers = matches.map(({ layer }) => layer);
+  const updates = matches.map(({ update }) => update);
+  updateGUI(layers, updates)
     .catch(processError);
 }
 
@@ -887,9 +891,12 @@ function onUpdateGUI(data: PluginGUINodeData[]): void {
  * @param data - Edited data.
  */
 function onUpdateGUINode(data: PluginGUINodeData): void {
-  const layer = pickFirstGUINodeFromSelectionData(SELECTION);
-  updateGUINode(layer, data)
-    .catch(processError);
+  const gui = pickGUIFromSelectionData(SELECTION);
+  const layer = findLayerWithId(gui, data.figma_node_id);
+  if (layer) {
+    updateGUINode(layer, data)
+      .catch(processError);
+  }
 }
 
 /**
@@ -1085,9 +1092,12 @@ function onGameCollectionCopied(gameObject: SerializedGameCollectionData): void 
  * @param data - Edited data.
  */
 function onUpdateGameObject(data: PluginGameObjectData): void {
-  const layer = pickFirstGameObjectFromSelectionData(SELECTION);
-  updateGameObject(layer, data)
-    .catch(processError);
+  const gameObjects = pickGameObjectsFromSelectionData(SELECTION);
+  const layer = findLayerWithId(gameObjects, data.figma_node_id);
+  if (layer) {
+    updateGameObject(layer, data)
+      .catch(processError);
+  }
 }
 
 /**
@@ -1355,8 +1365,11 @@ function onClonedWithAtlas(result: LayerCloneResult): void {
  * @param data - Edited data.
  */
 function onUpdateSprite(data: PluginSpriteData): void {
-  const sprite = pickFirstSpriteFromSelectionData(SELECTION);
-  updateAtlasSprite(sprite, data);
+  const sprites = pickSpritesFromSelectionData(SELECTION);
+  const sprite = findLayerWithId(sprites, data.id);
+  if (sprite) {
+    updateAtlasSprite(sprite, data);
+  }
 }
 
 /**

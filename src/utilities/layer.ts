@@ -95,3 +95,26 @@ export function editUnlocked<EditedLayer extends SceneNode & ChildrenMixin, Resu
     lockedLayers.forEach(lockFigmaLayer);
   }
 }
+
+/**
+ * Finds the layer with an id.
+ * @param layers - Selected layers.
+ * @param id - Figma node id.
+ * @returns Layer, or undefined if it is not selected anymore.
+ */
+export function findLayerWithId<TLayer extends BaseNode>(layers: TLayer[], id: string): TLayer | undefined {
+  return layers.find(layer => layer.id === id);
+}
+
+/**
+ * Matches edited node data to the selected layers by id, because the selection can change before an edit arrives. Edits of layers that are not selected anymore are dropped.
+ * @param layers - Selected layers.
+ * @param updates - Edited node data.
+ * @returns Layers with their edits.
+ */
+export function matchLayerUpdates<TLayer extends BaseNode, TData extends FigmaNodeIdentityData>(layers: TLayer[], updates: TData[]): LayerUpdateData<TLayer, TData>[] {
+  return updates.flatMap(update => {
+    const layer = findLayerWithId(layers, update.figma_node_id);
+    return layer ? [ { layer, update } ] : [];
+  });
+}
