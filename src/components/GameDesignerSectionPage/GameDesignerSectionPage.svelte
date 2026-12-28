@@ -6,7 +6,7 @@
 <script lang="ts">
   import Properties from "components/Properties";
   import SectionBundleSettings from "components/SectionBundleSettings";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import Page from "components/Page";
 </script>
@@ -16,8 +16,8 @@
     <SectionBundleSettings />
   </Properties>
   <Actions title="Tools" collapseKey="sectionToolsCollapsed">
-    <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
-    <ActionButton label="Sort Atlases by Name" action="sortSectionAtlasesName" />
-    <ActionButton label="Pack Atlases Tightly" action="packSectionAtlases" />
+    <ActionTool label="Tidy Up Atlases" action="fixAtlases" />
+    <ActionTool label="Sort Atlases by Name" action="sortSectionAtlasesName" />
+    <ActionTool label="Pack Atlases Tightly" action="packSectionAtlases" />
   </Actions>
 </Page>

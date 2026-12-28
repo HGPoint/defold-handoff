@@ -4,7 +4,7 @@
 -->
 
 <script lang="ts">
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import DimensionsProperty from "components/DimensionsProperty";
   import InfoProperty from "components/InfoProperty";
@@ -73,6 +73,6 @@
     <TextProperty label="Theme" bind:value={sprite.theme} />
   </Properties>
   <Actions title="Tools" collapseKey="spriteToolsCollapsed">
-    <ActionButton label="Tidy Up Sprite" action="fixSprites" />
+    <ActionTool label="Tidy Up Sprite" action="fixSprites" />
   </Actions>
 </Page>

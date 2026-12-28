@@ -5,11 +5,12 @@
 
 <script lang="ts">
   import AtlasBundleSettings from "components/AtlasBundleSettings";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import InfoProperty from "components/InfoProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
+  import Tool from "components/Tool";
   import selectionState from "state/selection";
   import { areMultipleLayersSelected, isLayerSelected } from "utilities/selection";
 
@@ -25,16 +26,18 @@
   </Properties>
   <Actions title="Tools" collapseKey="atlasToolsCollapsed">
     {#if isLayerSelected($selectionState) || areMultipleLayersSelected($selectionState)}
-      <ActionButton label="Add Sprites to Atlas" action="addSprites" />
+      <ActionTool label="Add Sprites to Atlas" action="addSprites" />
     {/if}
-    <ActionButton label="Tidy Up Atlas" action="fixAtlases" />
-    <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
-    <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
-    <ActionButton label="Fit Atlas" action="fitAtlases" />
-    <ActionButton label="Copy Atlas" action="copyAtlases" />
-    <ActionButton label="Unmark as Atlas" action="removeAtlases" />
+    <ActionTool label="Tidy Up Atlas" action="fixAtlases" />
+    <ActionTool label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
+    <ActionTool label="Sort Sprites by Size" action="sortAtlasesSize" />
+    <ActionTool label="Fit Atlas" action="fitAtlases" />
+    <ActionTool label="Copy Atlas" action="copyAtlases" />
+    <ActionTool label="Unmark as Atlas" action="removeAtlases" pinnable={false} />
   </Actions>
-  <Actions title="Export" collapseKey="atlasActionsCollapsed">
-    <ActionButton label="Export Atlas" action="exportAtlases" />
-  </Actions>
+  <Tool id="exportSection" label="Export" collapseKey="atlasActionsCollapsed">
+    <Actions title="Export" collapseKey="atlasActionsCollapsed">
+      <ActionTool label="Export Atlas" action="exportAtlases" />
+    </Actions>
+  </Tool>
 </Page>

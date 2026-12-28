@@ -6,6 +6,7 @@
 -->
 
 <script lang="ts">
+  import { SECTION_TITLE_ATTRIBUTE } from "config/constants";
   import uiState from "state/ui";
 
   export let title = "Properties";
@@ -16,9 +17,11 @@
       $uiState[collapseKey] = !$uiState[collapseKey];
     }
   }
+
+  $: titleAttributes = { [SECTION_TITLE_ATTRIBUTE]: title };
 </script>
 
-<section class="properties">
+<section class="properties" {...titleAttributes}>
   <header class="sectionHeader">
     {#if collapseKey}
       <button

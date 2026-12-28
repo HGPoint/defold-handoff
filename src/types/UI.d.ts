@@ -14,7 +14,6 @@ type UIMode = "developer" | "designer" | "game-designer" | "maintenance";
 type UIData = {
   mode: UIMode,
   collapsed: boolean,
-  resetScroll: boolean,
   slice9EditorShown: boolean,
   bundleExportOptions?: BundleExportOptions,
   bundleExportCollapsed?: boolean,
@@ -96,7 +95,7 @@ type MaintenanceNodeRecord = {
  * Key of a UI collapse flag.
  */
 type UICollapseKey = {
-  [Key in keyof UIData]: Key extends `${string}Collapsed` ? Key : never
+  [Key in keyof UIData]-?: Key extends `${string}Collapsed` ? Key : never
 }[keyof UIData]
 
 /**
@@ -222,4 +221,12 @@ type MaintenanceTargetData = {
   layerId?: FigmaNodeId,
   key?: string,
   keep?: "gui" | "gameObject",
+}
+
+/**
+ * What is selected, as shown in the top bar; the detail names the kind of a single layer.
+ */
+type SelectionSummaryData = {
+  title: string,
+  detail: string,
 }

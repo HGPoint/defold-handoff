@@ -4,19 +4,28 @@
 -->
 
 <script lang="ts">
+  import config from "config/config.json";
   import exportCheckReportState from "state/exportCheck";
   import imageState from "state/image";
   import maintenanceReportState from "state/maintenance";
   import pluginJobsState from "state/pluginJobs";
+  import panelHeightState from "state/panelHeight";
+  import pinnedToolsState from "state/pinnedTools";
+  import savedPreferencesState from "state/savedPreferences";
   import selectionState from "state/selection";
   import slice9TrimSourceState from "state/slice9Trim";
   import uiState from "state/ui";
   import uiJobsState from "state/uiJobs";
+  import { onDestroy, tick } from "svelte";
   import { createJobRunner } from "utilities/jobRunner";
-  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, onPluginMessage, postMessageToPlugin, shouldResetImage, shouldResetScroll } from "utilities/ui";
+  import { isPluginMessage, isPluginMessagePayload, isSelectionUIData, isSelectionUpdated, onPluginMessage, postMessageToPlugin, shouldResetImage } from "utilities/ui";
+  import { areSameLayersSelected, resolvePageKind } from "utilities/pageScroll";
+  import { createPageScrollKeeper } from "utilities/pageScrollKeeper";
+  import { collectUIPreferences } from "utilities/uiPreferences";
   import { waitForPaint } from "utilities/uiPaint";
 
   const uiJobRunner = createJobRunner({ idPrefix: "ui", publish: onUIJobsChanged });
+  const pageScrollKeeper = createPageScrollKeeper();
 
   function onMessage(event: MessageEvent) {
     if (isPluginMessage(event)) {
@@ -32,6 +41,8 @@
           onFileScanned(data);
         } else if (type === "exportChecked") {
           onExportChecked(data);
+        } else if (type === "uiPreferencesLoaded") {
+          onUIPreferencesLoaded(data);
         } else if (type === "jobsChanged") {
           onJobsChanged(data);
         } else {
@@ -41,14 +52,46 @@
     }
   }
 
+  function onUIPreferencesLoaded(data: PluginMessagePayload) {
+    const { uiPreferences } = data;
+    if (uiPreferences) {
+      const { collapsedSections, pinnedTools, panelHeight } = uiPreferences;
+      const state = { ...$uiState, ...collapsedSections };
+      $uiState = state;
+      $pinnedToolsState = pinnedTools;
+      $panelHeightState = panelHeight ?? config.uiSize.expanded.height;
+      $savedPreferencesState = collectUIPreferences(state, config.ui, pinnedTools, panelHeight);
+    }
+  }
+
+  function restorePageScroll(kind: PageKind) {
+    tick()
+      .then(() => { pageScrollKeeper.restore(kind); })
+      .catch(console.error);
+  }
+
+  function updateSelection(selection: SelectionUIData) {
+    const { mode } = $uiState;
+    const currentSelection = $selectionState;
+    const kind = resolvePageKind(selection, mode);
+    const currentKind = currentSelection ? resolvePageKind(currentSelection, mode) : null;
+    const isSamePage = kind === currentKind && areSameLayersSelected(selection, currentSelection);
+    if (currentKind && !isSamePage) {
+      pageScrollKeeper.capture(currentKind);
+    }
+    $selectionState = selection;
+    if (!isSamePage) {
+      restorePageScroll(kind);
+    }
+  }
+
   function onSelectionChanged(data: PluginMessagePayload) {
     const { selection } = data;
     if (isSelectionUIData(selection) && isSelectionUpdated(selection, $selectionState)) {
-      $uiState.resetScroll = shouldResetScroll(selection, $selectionState);
       if (shouldResetImage(selection, $selectionState)) {
         $imageState = null;
       }
-      $selectionState = selection;
+      updateSelection(selection);
     }
   }
 
@@ -95,6 +138,8 @@
       $imageState = image;
     }
   }
+
+  onDestroy(pageScrollKeeper.destroy);
 </script>
 
 <svelte:window on:message={onMessage} />

@@ -10,6 +10,7 @@
   import Properties from "components/Properties";
   import SidesProperty from "components/SidesProperty";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import selectionState from "state/selection";
   import slice9TrimSourceState from "state/slice9Trim";
   import uiState from "state/ui";
@@ -113,33 +114,35 @@
   $: updatePreview(image, borders, middleSize, cutHorizontally, cutVertically);
 </script>
 
-<Properties title="Slice 9 Trim" collapseKey="slice9TrimCollapsed">
-  {#if source && image}
-    <InfoProperty label="Size" value={sizeInfo} />
-    {#if originalURL}
-      <div class="slice9TrimPreview">
-        <div class="slice9TrimCanvas" style:width={previewWidth} style:aspect-ratio={previewAspectRatio}>
-          <img src={originalURL} alt={`${source.layerName} with the cut zones highlighted`} />
-          {#if cutZones.columns}
-            <div class="slice9TrimCut" style:left={formatPercent(cutZones.columns.start, layerSize.x)} style:width={formatPercent(cutZones.columns.end - cutZones.columns.start, layerSize.x)} style:top="0" style:height="100%"></div>
-          {/if}
-          {#if cutZones.rows}
-            <div class="slice9TrimCut" style:top={formatPercent(cutZones.rows.start, layerSize.y)} style:height={formatPercent(cutZones.rows.end - cutZones.rows.start, layerSize.y)} style:left="0" style:width="100%"></div>
-          {/if}
+<Tool id="slice9TrimSection" label="Slice 9 Trim" collapseKey="slice9TrimCollapsed">
+  <Properties title="Slice 9 Trim" collapseKey="slice9TrimCollapsed">
+    {#if source && image}
+      <InfoProperty label="Size" value={sizeInfo} />
+      {#if originalURL}
+        <div class="slice9TrimPreview">
+          <div class="slice9TrimCanvas" style:width={previewWidth} style:aspect-ratio={previewAspectRatio}>
+            <img src={originalURL} alt={`${source.layerName} with the cut zones highlighted`} />
+            {#if cutZones.columns}
+              <div class="slice9TrimCut" style:left={formatPercent(cutZones.columns.start, layerSize.x)} style:width={formatPercent(cutZones.columns.end - cutZones.columns.start, layerSize.x)} style:top="0" style:height="100%"></div>
+            {/if}
+            {#if cutZones.rows}
+              <div class="slice9TrimCut" style:top={formatPercent(cutZones.rows.start, layerSize.y)} style:height={formatPercent(cutZones.rows.end - cutZones.rows.start, layerSize.y)} style:left="0" style:width="100%"></div>
+            {/if}
+          </div>
         </div>
+      {/if}
+      <SidesProperty label="Borders" bind:value={borders} tip="slice9Trim.borders" />
+      <ToggleProperty label="Cut Horizontally" bind:value={cutHorizontally} tip="slice9Trim.cutHorizontally" />
+      <ToggleProperty label="Cut Vertically" bind:value={cutVertically} tip="slice9Trim.cutVertically" />
+      <NumberProperty label="Middle Size" bind:value={middleSize} />
+      <div class="propertiesButtonRow">
+        <Button label="Detect Borders" onClick={onDetectClick} />
       </div>
+      <div class="propertiesButtonRow">
+        <Button label="Create Trimmed Copy" onClick={onCreateClick} />
+      </div>
+    {:else}
+      <div class="slice9Empty">Rendering the layer…</div>
     {/if}
-    <SidesProperty label="Borders" bind:value={borders} tip="slice9Trim.borders" />
-    <ToggleProperty label="Cut Horizontally" bind:value={cutHorizontally} tip="slice9Trim.cutHorizontally" />
-    <ToggleProperty label="Cut Vertically" bind:value={cutVertically} tip="slice9Trim.cutVertically" />
-    <NumberProperty label="Middle Size" bind:value={middleSize} />
-    <div class="propertiesButtonRow">
-      <Button label="Detect Borders" onClick={onDetectClick} />
-    </div>
-    <div class="propertiesButtonRow">
-      <Button label="Create Trimmed Copy" onClick={onCreateClick} />
-    </div>
-  {:else}
-    <div class="slice9Empty">Rendering the layer…</div>
-  {/if}
-</Properties>
+  </Properties>
+</Tool>

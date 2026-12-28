@@ -175,7 +175,7 @@ select:hover:disabled {
   color: #5eb9ff;
 }
 
-.propertyTipToggle+.widgetLabel {
+.propertyTipToggle + .widgetLabel {
   padding: 0 0 0 1.5rem;
 }
 
@@ -251,6 +251,28 @@ select:hover:disabled {
   width: 100%;
 }
 
+.actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 10px 10px;
+  gap: 7px;
+}
+
+.actionsContent {
+  display: contents;
+}
+
+.actionsContent-is-collapsed {
+  display: none;
+}
+
+.properties + .actions,
+.properties + .properties {
+  margin: 20px 0 0;
+}
+
 .properties {
   display: grid;
   box-sizing: border-box;
@@ -261,18 +283,178 @@ select:hover:disabled {
   gap: 10px;
 }
 
-.actions {
-  display: grid;
-  grid-template-columns: 1fr;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0 10px 10px;
-  gap: 7px;
+.properties + .tool,
+.tool:has( > .properties) + .actions {
+  margin: 20px 0 0;
 }
 
-.properties+.actions,
-.properties+.properties {
-  margin: 20px 0 0;
+.tool {
+  position: relative;
+  width: 100%;
+  scroll-margin-top: calc(57px + var(--pinned-tools-height, 0px));
+}
+
+.actionTool {
+  display: flex;
+  gap: 2px;
+}
+
+.actionTool > button:first-child {
+  flex-grow: 1;
+}
+
+.toolPin {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5em;
+  min-width: 0;
+  padding: 0;
+  text-indent: -10000px;
+}
+
+.toolPin::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: currentColor;
+  mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxLjVoNnYxLjJsLTEgLjh2My43bDIuMiAyLjF2MS4ySDguNlYxNUg3LjR2LTQuNUgzLjhWOS4zTDYgNy4yVjMuNWwtMS0uOHoiLz48L3N2Zz4=") center / contain no-repeat;
+}
+
+.tool > .toolPin {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 10px;
+  height: 27px;
+  background: none;
+}
+
+.toolPin-is-active {
+  color: #5eb9ff;
+}
+
+.toolPin-is-active::before {
+  mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0iIzAwMCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxLjVoNnYxLjJsLTEgLjh2My43bDIuMiAyLjF2MS4ySDguNlYxNUg3LjR2LTQuNUgzLjhWOS4zTDYgNy4yVjMuNWwtMS0uOHoiLz48L3N2Zz4=");
+}
+
+.pinnedTools {
+  position: sticky;
+  z-index: 5;
+  top: 47px;
+  width: 100%;
+  background: #2c2f34;
+}
+
+.pinnedToolsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 10px 10px;
+  border-bottom: 1px solid #3f444c;
+  margin: 0;
+  list-style: none;
+}
+
+.pinnedTool {
+  display: flex;
+  max-width: 100%;
+}
+
+.pinnedTool button {
+  min-width: 0;
+  height: 2em;
+}
+
+.pinnedToolRun {
+  overflow: hidden;
+  padding: 0 0.25em 0 0.75em;
+  color: #b3b9c0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinnedToolRun-is-section::after {
+  content: " ↓" / "";
+}
+
+.pinnedToolUnpin {
+  flex-shrink: 0;
+  padding: 0 0.5em;
+}
+
+.controls {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  justify-content: flex-end;
+  width: 100%;
+  padding: 10px;
+  background: #2c2f34;
+}
+
+.pluginVersion {
+  align-self: center;
+  margin: 0 auto 0 0;
+  font-size: 0.75rem;
+}
+
+.selectionSummary {
+  display: flex;
+  overflow: hidden;
+  flex-grow: 1;
+  align-self: center;
+  align-items: baseline;
+  gap: 0.5em;
+  margin: 0 10px 0 0;
+  white-space: nowrap;
+}
+
+.selectionSummaryTitle {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.selectionSummaryDetail {
+  flex-shrink: 0;
+  font-size: 0.85em;
+  color: #8f9296;
+}
+
+.panelResizer {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  margin: 0 10px 0 0;
+}
+
+.panelResizer button {
+  width: 2em;
+  min-width: 0;
+  height: 2em;
+  padding: 0;
+}
+
+.controlToggle {
+  min-width: 75px;
+  height: 2em;
+  color: #373c41;
+  background: #8f9296;
+}
+
+.controlToggle:hover {
+  background: #b3b9c0;
 }
 
 .sectionHeader {
@@ -323,36 +505,6 @@ select:hover:disabled {
 
 .sectionToggle:hover {
   background: none;
-}
-
-.controls {
-  position: fixed;
-  z-index: 100;
-  top: 0;
-  left: 0;
-  display: flex;
-  box-sizing: border-box;
-  justify-content: flex-end;
-  width: 100%;
-  padding: 10px;
-  background: #2c2f34;
-}
-
-.pluginVersion {
-  align-self: center;
-  margin: 0 auto 0 0;
-  font-size: 0.75rem;
-}
-
-.controlToggle {
-  min-width: 75px;
-  height: 2em;
-  color: #373c41;
-  background: #8f9296;
-}
-
-.controlToggle:hover {
-  background: #b3b9c0;
 }
 
 .slice9Editor {
@@ -537,6 +689,7 @@ select:hover:disabled {
 
 .clipboardHelperOverlay {
   position: fixed;
+  z-index: 80;
   top: 0;
   left: 0;
   width: 100%;
@@ -575,7 +728,7 @@ select:hover:disabled {
   gap: 7px;
 }
 
-.properties>.slice9Empty {
+.properties > .slice9Empty {
   grid-column: 1 / -1;
 }
 
@@ -810,7 +963,7 @@ select:hover:disabled {
   background: #212428;
 }
 
-.viewSwitchInput:checked+.viewSwitch:before {
+.viewSwitchInput:checked + .viewSwitch:before {
   transform: translate(14px, 0);
 }
 

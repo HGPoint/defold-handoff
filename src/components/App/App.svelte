@@ -12,12 +12,13 @@
   import JobBlocker from "components/JobBlocker";
   import JobList from "components/JobList";
   import Pages from "components/Pages";
+  import PinnedTools from "components/PinnedTools";
   import PluginSignals from "components/PluginSignals";
+  import PreferenceSignals from "components/PreferenceSignals";
   import StateSignals from "components/StateSignals";
   import Tooltip from "components/Tooltip";
   import config from "config/config.json";
   import pluginJobsState from "state/pluginJobs";
-  import selectionState from "state/selection";
   import uiState from "state/ui";
   import uiJobsState from "state/uiJobs";
   import { filterBackgroundJobs, filterBlockingJobs } from "utilities/jobs";
@@ -26,20 +27,15 @@
   export let mode: UIMode;
   const version = resolvePluginVersion();
 
+  let pinnedToolsHeight = 0;
+
   function initializeUIState() {
     const state = { ...config.ui, mode };
     uiState.set(state);
   }
 
-  function tryResetScroll(_selectionState: SelectionUIData) {
-    if ($uiState.resetScroll) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
-  }
-
   initializeUIState();
 
-  $: tryResetScroll($selectionState);
   $: jobs = [ ...$pluginJobsState, ...$uiJobsState ];
   $: blockingJobs = filterBlockingJobs(jobs);
   $: backgroundJobs = filterBackgroundJobs(jobs);
@@ -49,9 +45,11 @@
 {#if $uiState.mode}
   <div
     class="appContent"
+    style:--pinned-tools-height={`${pinnedToolsHeight}px`}
     inert={isBlocked}>
       <Controls {version} />
       {#if !$uiState.collapsed}
+        <PinnedTools bind:height={pinnedToolsHeight} />
         <ExportCheckReport />
         <Pages />
       {/if}
@@ -60,6 +58,7 @@
   <JobBlocker jobs={blockingJobs} />
   <ClipboardHelper />
   <Tooltip />
+  <PreferenceSignals />
 {/if}
 <PluginSignals />
 <StateSignals />

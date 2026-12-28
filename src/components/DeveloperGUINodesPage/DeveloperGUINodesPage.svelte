@@ -5,11 +5,12 @@
 
 <script lang="ts">
   import GUIBundleExport from "components/GUIBundleExport";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import Page from "components/Page";
   import Properties from "components/Properties";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import selectionState from "state/selection";
   import { omitNullProperties } from "utilities/objectProperties";
   import { postMessageToPlugin } from "utilities/ui";
@@ -75,26 +76,28 @@
     {/if}
   </Properties>
   {#if !massProperties.exclude}
-    <Actions title="Export" collapseKey="guiNodesActionsCollapsed">
-      <ActionButton label="Check Before Export" action="checkExport" />
-      <ActionButton label="Export GUI" action="exportGUI" />
-      <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
-    </Actions>
+    <Tool id="exportSection" label="Export" collapseKey="guiNodesActionsCollapsed">
+      <Actions title="Export" collapseKey="guiNodesActionsCollapsed">
+        <ActionTool label="Check Before Export" action="checkExport" />
+        <ActionTool label="Export GUI" action="exportGUI" />
+        <ActionTool label="Clone With Atlas" action="cloneWithAtlas" />
+      </Actions>
+    </Tool>
     <GUIBundleExport />
     <Actions title="Components" collapseKey="guiNodesComponentsCollapsed">
-      <ActionButton label="Infer Properties from Figma" action="fixGUI" />
+      <ActionTool label="Infer Properties from Figma" action="fixGUI" />
       {#if $selectionState.meta?.canPullSpriteNames}
-        <ActionButton label="Pull Sprite Names from Atlases" action="pullSpriteNames" />
+        <ActionTool label="Pull Sprite Names from Atlases" action="pullSpriteNames" />
       {/if}
     </Actions>
     <Actions title="Atlas" collapseKey="guiNodesAtlasCollapsed">
       {#if $selectionState.layers.length > 1}
-        <ActionButton label="Create Atlas" action="createAtlas" />
+        <ActionTool label="Create Atlas" action="createAtlas" />
       {/if}
-      <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
+      <ActionTool label="Extract Atlas" action="pullAtlasOutOfGUI" />
     </Actions>
     <Actions title="Remove" collapseKey="guiNodesRemoveCollapsed">
-      <ActionButton label="Clear GUI Settings" action="removeGUI" />
+      <ActionTool label="Clear GUI Settings" action="removeGUI" pinnable={false} />
     </Actions>
   {/if}
 </Page>

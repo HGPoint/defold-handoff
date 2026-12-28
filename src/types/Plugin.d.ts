@@ -34,6 +34,7 @@ type SelectionUIData = {
  * Extra selection details for the UI.
  */
 type SelectionUIMetaData = {
+  layerName?: string,
   canTryMatch?: boolean,
   originalValues?: WithNull<PluginGUINodeData>,
   atlasSpriteCount?: number,
@@ -244,6 +245,8 @@ type PluginMessagePayload = {
   errorMessage?: string,
   jobs?: JobData[],
   jobsRevision?: number,
+  uiPreferences?: UIPreferencesData,
+  panelHeight?: number,
 }
 
 /**
@@ -267,6 +270,7 @@ type PluginMessageAction =
  */
 type UIUpdateAction =
   "selectionChanged" |
+  "uiPreferencesLoaded" |
   "jobsChanged" |
   "fileScanned" |
   "exportChecked" |
@@ -292,6 +296,9 @@ type PluginRequestAction = Exclude<PluginMessageAction, UIUpdateAction>
  * UI message types.
  */
 type PluginMessageUIAction =
+  "uiPreferencesLoaded" |
+  "saveUIPreferences" |
+  "resizePanel" |
   "showUIError" |
   "jobsPresented" |
   "collapseUI" |

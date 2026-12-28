@@ -6,9 +6,10 @@
 <script lang="ts">
   import AtlasesBundleSettings from "components/AtlasesBundleSettings";
   import Properties from "components/Properties";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import Page from "components/Page";
+  import Tool from "components/Tool";
 </script>
 
 <Page>
@@ -16,14 +17,16 @@
     <AtlasesBundleSettings />
   </Properties>
   <Actions title="Tools" collapseKey="atlasesToolsCollapsed">
-    <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
-    <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
-    <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
-    <ActionButton label="Fit Atlases" action="fitAtlases" />
-    <ActionButton label="Copy Atlases" action="copyAtlases" />
-    <ActionButton label="Unmark Atlases" action="removeAtlases" />
+    <ActionTool label="Tidy Up Atlases" action="fixAtlases" />
+    <ActionTool label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
+    <ActionTool label="Sort Sprites by Size" action="sortAtlasesSize" />
+    <ActionTool label="Fit Atlases" action="fitAtlases" />
+    <ActionTool label="Copy Atlases" action="copyAtlases" />
+    <ActionTool label="Unmark Atlases" action="removeAtlases" pinnable={false} />
   </Actions>
-  <Actions title="Export" collapseKey="atlasesActionsCollapsed">
-    <ActionButton label="Export Atlases" action="exportAtlases" />
-  </Actions>
+  <Tool id="exportSection" label="Export" collapseKey="atlasesActionsCollapsed">
+    <Actions title="Export" collapseKey="atlasesActionsCollapsed">
+      <ActionTool label="Export Atlases" action="exportAtlases" />
+    </Actions>
+  </Tool>
 </Page>

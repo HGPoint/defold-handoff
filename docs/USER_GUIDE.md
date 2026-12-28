@@ -44,9 +44,12 @@ There's no menu to dig through: the panel changes with what you select.
 A few more things to know:
 
 - **Changes save as you go.** There's no Save button; a short notice at the bottom of Figma confirms each action.
-- **Fold what you don't need.** Click a group's header to fold it. The plugin remembers.
+- **Fold what you don't need.** Click a group's header to fold it. The plugin remembers, also after you close it.
+- **Pin what you use often.** Click the pin next to a button, or in the header of Export, Bundle Export or Slice 9 Trim, to keep it in the bar at the top. A pinned button does its action right away; a pinned group (marked with ↓) opens and scrolls into view. You can pin up to five tools in each mode. Tools that don't fit the current selection are dimmed. Click **×** in the bar, or the pin again, to unpin.
+- **The panel keeps your place.** Click from one element to another and the panel stays at the same setting. Each kind of selection (an element, an atlas, a section…) has its own place until you close the plugin.
 - **Need an explanation?** Click the **?** next to a setting.
 - **Short on space?** **Collapse** in the top bar shrinks the panel to a thin strip; **Expand** brings it back.
+- **Want more room?** Click **+** in the top bar to make the panel taller, or **−** to make it shorter. The plugin remembers the height.
 - **Longer actions show progress.** Exports, copies, Infer Properties from Figma, atlas pull-outs, tidy-ups and cleanups lock the panel and show what they're doing until they finish, so nothing changes under them. A page scan doesn't lock anything; its progress shows at the bottom of the panel. Figma itself may pause while big exports run.
 
 ### Instances and Restore

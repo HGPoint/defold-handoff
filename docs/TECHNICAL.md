@@ -56,6 +56,16 @@ Long-running actions started from the panel run as jobs, so the panel can show t
 - **Progress.** A task receives a `reportProgress` callback. Await it: a shown update waits for a paint, and updates are published at most every 100 ms (plus every step change and the finish). Bundle export reports its stages; the page scan and leftover cleanup count layers. Other jobs show a moving bar, which only moves while the task waits on Figma. To add progress to a task, give it an optional `reportProgress: JobProgressReporter = ignoreJobProgress` parameter and pass the reporter in from `JOB_RUNNER.run`.
 - **Panel.** `JobBlocker` covers the panel for blocking jobs and `JobList` lists background jobs at the bottom; both use `JobProgress`. While blocked, `App` makes the controls and pages `inert`, so neither clicks nor the keyboard reach them.
 
+### Pinned tools and UI preferences
+
+- **Tools.** `ActionTool` is an action button and `Tool` wraps a section; both take `pinnable` (on by default, off for buttons that clear settings) and render `ToolPin`, which registers the tool in the `pageTools` store while it is on the page. `PinnedTools` shows the pinned tools of the current mode and runs them through that store: an action is sent, a section is opened and scrolled to (`sectionReveal.ts`). `Actions` keeps its buttons mounted while collapsed, so pinned ones keep working.
+- **Limit.** `PINNED_TOOLS_LIMIT` tools per mode. Pins store the tool's id, label and kind, so a tool that is not on the page can still be shown, dimmed.
+- **Preferences.** Pins, collapse flags and the panel height are kept per user in Figma's client storage (`uiPreferenceStorage.ts`). The plugin sends `uiPreferencesLoaded` before the first selection; `PreferenceSignals` sends `saveUIPreferences` on every change. Only collapse flags that differ from `config.json` are saved, so changed defaults still apply.
+
+### Scroll position
+
+`PluginSignals` captures the panel's scroll position before it applies a selection of other layers and restores it after the page updates (`pageScrollKeeper.ts`). Positions are kept per page kind (GUI node, atlas, section…), not per layer, until the plugin closes. A position is the section at the top and how far it is scrolled past, so it survives rows that only some layers have. Data updates of the same layers never scroll.
+
 ### Plugin data
 
 Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGameObject`, `defoldAtlas`, `defoldSection`, `defoldSprite`, `defoldSlice9`, `defoldSlice9Trim`, `defoldTemplateExport`; project settings in `defoldProject`). The stored objects stay flat, because saved files and UI bindings depend on their shape. Instance overrides of GUI data are mirrored to document-level keys (`defoldGUINodeOverride-…`) so Figma resets can be undone (`guiOverrides.ts`).
@@ -199,6 +209,12 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 - `imageCanvas.ts`: PNG bytes to RGBA pixels and back, using a canvas.
 - `overrideValue.ts`: display and copy helpers for override values.
 - `tips.ts`, `tooltip.ts`: property tips and the shared tooltip.
+- `tools.ts`: pinned tools and the tools on the page.
+- `sectionReveal.ts`: scrolls to a section and follows it while its content loads (`elementFollowing.ts`).
+- `pageScroll.ts`, `pageScrollKeeper.ts`: the scroll position of each page kind.
+- `selectionSummary.ts`: the selected layer's name and kind for the top bar.
+- `panelHeight.ts`: limits of the panel height; the plugin applies them to the visible canvas (`resolveExpandedPanelSize`).
+- `uiPreferences.ts`, `uiPreferenceStorage.ts`: UI preferences kept between launches.
 - `uiPaint.ts`: waits until store changes are painted.
 - `clipboard.ts`, `download.ts`, `resources.ts`, `archive.ts`, `blob.ts`: clipboard, downloads and zipping.
 
@@ -208,7 +224,7 @@ Settings are stored on layers as Figma plugin data (`defoldGUINode`, `defoldGame
 
 ### UI state (`src/state`)
 
-Svelte stores: `selection` (current Figma selection), `ui` (panel state such as collapsed groups), `clipboard`, `image`, `exportCheck` (the open report), `maintenance`, `slice9Trim`, `tooltip`, `pluginJobs` (jobs running in the plugin) and `uiJobs` (jobs running in the UI).
+Svelte stores: `selection` (current Figma selection), `ui` (panel state such as collapsed groups), `clipboard`, `image`, `exportCheck` (the open report), `maintenance`, `slice9Trim`, `tooltip`, `pinnedTools`, `pageTools` (pinnable tools on the current page), `savedPreferences`, `panelHeight`, `pluginJobs` (jobs running in the plugin) and `uiJobs` (jobs running in the UI).
 
 ### Components (`src/components`)
 

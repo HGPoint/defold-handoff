@@ -5,15 +5,15 @@
 
 <script lang="ts">
   import Slice9Trim from "components/Slice9Trim";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import Page from "components/Page";
 </script>
 
 <Page>
   <Actions title="Atlas" collapseKey="layerActionsCollapsed">
-    <ActionButton label="Create Atlas" action="createAtlas" />
-    <ActionButton label="Mark as Atlas" action="restoreAtlases" />
+    <ActionTool label="Create Atlas" action="createAtlas" />
+    <ActionTool label="Mark as Atlas" action="restoreAtlases" />
   </Actions>
   <Slice9Trim />
 </Page>

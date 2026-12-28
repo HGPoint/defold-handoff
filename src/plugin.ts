@@ -19,6 +19,7 @@ import { resolvePluginDataLabel } from "utilities/maintenance";
 import { cleanUpLeftovers, keepNodeData, keepNodeDataEverywhere, removeLayerPluginData, resetGUINodeOverride, scanCurrentPage } from "utilities/maintenanceScan";
 import { formatProjectFontsMessage } from "utilities/projectFonts";
 import { PROJECT_CONFIG, resolveProjectTargetScaleRatio } from "utilities/projectSettings";
+import { limitPanelHeight } from "utilities/panelHeight";
 import { formatPSDExportMessage } from "utilities/psd";
 import { filterSwitchableTemplateOwners, findExportedTemplateLayers, recordTemplateExports, resolveTemplateOwners, switchTemplatesToReplacement } from "utilities/templateExport";
 import { formatTemplatesWrittenMessage, resolveBundleGUIPackOptions } from "utilities/templateReplacement";
@@ -32,6 +33,7 @@ import { findLayerPage, isFigmaComponentInstance, isLayerAtlas, selectFigmaLayer
 import { convertSelectionDataToSelectionUIData, pickAtlasesFromSelectionData, pickAtlasesWithSectionsFromSelectionData, pickFirstAtlasFromSelectionData, pickFirstGameObjectFromSelectionData, pickFirstGUINodeFromSelectionData, pickFirstSpriteFromSelectionData, pickGameObjectsFromSelectionData, pickGUIFromSelectionData, pickLayersFromSelectionData, pickNodesFromSelectionData, pickSpritesFromSelectionData, reduceAtlasesFromSelectionData, reduceSelectionDataFromSelection } from "utilities/selection";
 import { tryRestoreSlice9Placeholder } from "utilities/slice9";
 import { isCurrentUIModeGameDesigner } from "utilities/uiMode";
+import { loadUIPreferences, saveUIPreferences } from "utilities/uiPreferenceStorage";
 import { createSlice9TrimmedCopy, extractSlice9TrimSource, resolveSlice9TrimTarget } from "utilities/slice9TrimLayer";
 
 /**
@@ -58,6 +60,11 @@ let IS_SELECTION_REFRESH_DEFERRED = false;
  * Revision of the last job list sent to the UI.
  */
 let JOBS_REVISION = 0;
+
+/**
+ * Height of the expanded panel, as the user set it.
+ */
+let PANEL_HEIGHT = config.uiSize.expanded.height;
 
 /**
  * Longest wait for the UI to paint a job list before the job's task starts anyway, in milliseconds.
@@ -181,6 +188,8 @@ const UI_MESSAGE_HANDLERS: Record<PluginRequestAction, UIMessageHandler> = {
   requestImage: onRequestImage,
   showUIError: ({ errorMessage }) => callIfSet(errorMessage, onShowUIError),
   jobsPresented: ({ jobsRevision }) => callIfSet(jobsRevision, onJobsPresented),
+  saveUIPreferences: ({ uiPreferences }) => callIfSet(uiPreferences, onSaveUIPreferences),
+  resizePanel: ({ panelHeight }) => callIfSet(panelHeight, onResizePanel),
   collapseUI: onCollapseUI,
   expandUI: onExpandUI,
 };
@@ -190,10 +199,24 @@ const UI_MESSAGE_HANDLERS: Record<PluginRequestAction, UIMessageHandler> = {
  */
 async function initializePlugin(): Promise<void> {
   await figma.loadAllPagesAsync();
+  const uiPreferences = await loadUIPreferences();
+  PANEL_HEIGHT = uiPreferences.panelHeight ?? PANEL_HEIGHT;
   initializeUI();
   initializeProject();
   subscribeToMessages();
+  tryPostMessageToUI("uiPreferencesLoaded", { uiPreferences });
   updateSelection();
+}
+
+/**
+ * Resolves the size of the expanded panel, limited to the visible canvas: a height set on a larger screen must still fit.
+ * @returns Panel size.
+ */
+function resolveExpandedPanelSize(): { width: number, height: number } {
+  const { bounds, zoom } = figma.viewport;
+  const { width } = config.uiSize.expanded;
+  const height = limitPanelHeight(PANEL_HEIGHT, bounds.height * zoom);
+  return { width, height };
 }
 
 /**
@@ -201,7 +224,8 @@ async function initializePlugin(): Promise<void> {
  */
 function initializeUI(): void {
   const html = __html__.replace("{{defoldHandoffUIMode}}", `"${figma.command}"`);
-  figma.showUI(html, { width: 400, height: 600 });
+  const size = resolveExpandedPanelSize();
+  figma.showUI(html, size);
 }
 
 /**
@@ -1606,6 +1630,15 @@ function onSlice9TrimmedCopyCreated(copy: WithNull<RectangleNode>): void {
 }
 
 /**
+ * Handles changed UI preferences, such as pinned tools.
+ * @param preferences - UI preferences.
+ */
+function onSaveUIPreferences(preferences: UIPreferencesData): void {
+  saveUIPreferences(preferences)
+    .catch(processError);
+}
+
+/**
  * Handles collapsing the plugin UI.
  */
 function onCollapseUI(): void {
@@ -1614,11 +1647,21 @@ function onCollapseUI(): void {
 }
 
 /**
+ * Handles a new panel height.
+ * @param panelHeight - Height the user chose.
+ */
+function onResizePanel(panelHeight: number): void {
+  PANEL_HEIGHT = panelHeight;
+  const size = resolveExpandedPanelSize();
+  resizeUI(size);
+}
+
+/**
  * Handles expanding the plugin UI.
  */
 function onExpandUI(): void {
-  const { uiSize: { expanded } } = config;
-  resizeUI(expanded);
+  const size = resolveExpandedPanelSize();
+  resizeUI(size);
 }
 
 initializePlugin()

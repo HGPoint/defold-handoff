@@ -7,7 +7,7 @@
   import Button from "components/Button";
   import Slice9Trim from "components/Slice9Trim";
   import GUIBundleExport from "components/GUIBundleExport";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import InfoProperty from "components/InfoProperty";
   import OptionsProperty from "components/OptionsProperty";
@@ -18,6 +18,7 @@
   import Slice9Property from "components/Slice9Property";
   import TextProperty from "components/TextProperty";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import config from "config/config.json";
   import selectionState from "state/selection";
   import uiState from "state/ui";
@@ -163,56 +164,58 @@
       {/if}
     </Properties>
     {#if !guiNode.exclude}
-      <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
-        <ActionButton label="Check Before Export" action="checkExport" />
-        <ActionButton label="Export GUI" action="exportGUI" />
-        <ActionButton label="Export Used Atlases" action="exportGUIAtlases" />
-        <ActionButton label="Copy GUI" action="copyGUI" />
-        <ActionButton label="Copy Node Ids (Scheme)" action="copyGUIScheme" />
-        <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
-      </Actions>
+      <Tool id="exportSection" label="Export" collapseKey="guiNodeActionsCollapsed">
+        <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
+          <ActionTool label="Check Before Export" action="checkExport" />
+          <ActionTool label="Export GUI" action="exportGUI" />
+          <ActionTool label="Export Used Atlases" action="exportGUIAtlases" />
+          <ActionTool label="Copy GUI" action="copyGUI" />
+          <ActionTool label="Copy Node Ids (Scheme)" action="copyGUIScheme" />
+          <ActionTool label="Clone With Atlas" action="cloneWithAtlas" />
+        </Actions>
+      </Tool>
       <GUIBundleExport />
       <Actions title="Components" collapseKey="guiNodeComponentsCollapsed">
-        <ActionButton label="Infer Properties from Figma" action="fixGUI" />
+        <ActionTool label="Infer Properties from Figma" action="fixGUI" />
         {#if isGUITextType(guiNode.type)}
-          <ActionButton label="Re-read Text Style" action="fixGUIText" />
-          <ActionButton label="Add Font to Project" action="importTextFonts" />
+          <ActionTool label="Re-read Text Style" action="fixGUIText" />
+          <ActionTool label="Add Font to Project" action="importTextFonts" />
         {/if}
         {#if $selectionState.meta?.canPullSpriteNames}
-          <ActionButton label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
+          <ActionTool label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
         {/if}
         {#if (isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)}
-          <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
+          <ActionTool label="Refresh Slice 9" action="restoreSlice9" />
         {/if}
         {#if guiNode.template && !guiNode.replace_template}
-          <ActionButton label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
+          <ActionTool label="Switch to Replace with Template" action="switchTemplatesToReplacement" />
         {/if}
         {#if isFigmaComponentInstanceType(guiNode.figma_node_type)}
-          <ActionButton label="Reset to Main Component" action="removeGUIOverrides" />
+          <ActionTool label="Reset to Main Component" action="removeGUIOverrides" />
         {/if}
         {#if isFigmaComponentInstanceType(guiNode.figma_node_type) || isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
-          <ActionButton label="Reset Tree to Main Components" action="removeGUITreeOverrides" />
+          <ActionTool label="Reset Tree to Main Components" action="removeGUITreeOverrides" />
         {/if}
       </Actions>
       <Actions title="Layout" collapseKey="guiNodeLayoutCollapsed">
         {#if isFigmaFrameType(guiNode.figma_node_type) || isFigmaComponentType(guiNode.figma_node_type)}
-          <ActionButton label="Resize to Screen" action="resizeGUIToScreen" />
+          <ActionTool label="Resize to Screen" action="resizeGUIToScreen" />
         {/if}
         {#if $selectionState.meta?.canTryMatch}
-          <ActionButton label="Fit to Parent" action="matchGUINodeToGUIParent" />
-          <ActionButton label="Fit Parent to This" action="matchGUINodeToGUIChild" />
+          <ActionTool label="Fit to Parent" action="matchGUINodeToGUIParent" />
+          <ActionTool label="Fit Parent to This" action="matchGUINodeToGUIChild" />
         {/if}
-        <ActionButton label="Force Children on Screen" action="forceGUIChildrenOnScreen" />
+        <ActionTool label="Force Children on Screen" action="forceGUIChildrenOnScreen" />
       </Actions>
       <Actions title="Atlas" collapseKey="guiNodeAtlasCollapsed">
         {#if $selectionState.layers.length}
-          <ActionButton label="Create Atlas" action="createAtlas" />
+          <ActionTool label="Create Atlas" action="createAtlas" />
         {/if}
-        <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
+        <ActionTool label="Extract Atlas" action="pullAtlasOutOfGUI" />
       </Actions>
       <Slice9Trim />
       <Actions title="Remove" collapseKey="guiNodeRemoveCollapsed">
-        <ActionButton label="Clear GUI Settings" action="removeGUI" />
+        <ActionTool label="Clear GUI Settings" action="removeGUI" pinnable={false} />
       </Actions>
     {/if}
   </Page>

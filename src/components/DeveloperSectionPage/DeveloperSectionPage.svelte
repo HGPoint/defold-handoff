@@ -4,14 +4,15 @@
 -->
 
 <script lang="ts">
-  import ActionButton from "components/ActionButton";
   import ActionOptionButton from "components/ActionOptionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import Page from "components/Page";
   import Properties from "components/Properties";
   import TextProperty from "components/TextProperty";
   import TextSetProperty from "components/TextSetProperty";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import selectionState from "state/selection";
   import { postMessageToPlugin } from "utilities/ui";
 
@@ -56,17 +57,19 @@
       <ToggleProperty label="Leave Out of Bundles" tip="atlas.leaveOutOfBundles" bind:value={section.ignore} />
     </Properties>
     <Actions title="Tools" collapseKey="sectionToolsCollapsed">
-      <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
-      <ActionButton label="Sort Atlases by Name" action="sortSectionAtlasesName" />
-      <ActionButton label="Pack Atlases Tightly" action="packSectionAtlases" />
+      <ActionTool label="Tidy Up Atlases" action="fixAtlases" />
+      <ActionTool label="Sort Atlases by Name" action="sortSectionAtlasesName" />
+      <ActionTool label="Pack Atlases Tightly" action="packSectionAtlases" />
     </Actions>
-    <Actions title="Export" collapseKey="sectionActionsCollapsed">
-      <ActionButton label="Export Atlases" action="exportAtlases" />
-      <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
-    </Actions>
+    <Tool id="exportSection" label="Export" collapseKey="sectionActionsCollapsed">
+      <Actions title="Export" collapseKey="sectionActionsCollapsed">
+        <ActionTool label="Export Atlases" action="exportAtlases" />
+        <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
+      </Actions>
+    </Tool>
     <Actions title="Remove" collapseKey="sectionRemoveCollapsed">
-      <ActionButton label="Clear Section Settings" action="removeSections" />
-      <ActionButton label="Unmark Atlases" action="removeAtlases" />
+      <ActionTool label="Clear Section Settings" action="removeSections" pinnable={false} />
+      <ActionTool label="Unmark Atlases" action="removeAtlases" pinnable={false} />
     </Actions>
   </Page>
 {/if}

@@ -4,7 +4,7 @@
 -->
 
 <script lang="ts">
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import InfoProperty from "components/InfoProperty";
   import Page from "components/Page";
@@ -66,6 +66,6 @@
     <TextProperty label="Theme" bind:value={sharedSettings.theme} />
   </Properties>
   <Actions title="Tools" collapseKey="spritesToolsCollapsed">
-    <ActionButton label="Tidy Up Sprites" action="fixSprites" />
+    <ActionTool label="Tidy Up Sprites" action="fixSprites" />
   </Actions>
 </Page>

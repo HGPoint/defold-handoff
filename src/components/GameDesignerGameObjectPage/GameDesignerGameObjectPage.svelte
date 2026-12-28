@@ -7,7 +7,7 @@
   import Button from "components/Button";
   import Slice9Trim from "components/Slice9Trim";
   import GameObjectBundleExport from "components/GameObjectBundleExport";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import InfoProperty from "components/InfoProperty";
   import NumberProperty from "components/NumberProperty";
@@ -18,6 +18,7 @@
   import Slice9Property from "components/Slice9Property";
   import TextProperty from "components/TextProperty";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import config from "config/config.json";
   import selectionState from "state/selection";
   import uiState from "state/ui";
@@ -113,36 +114,38 @@
       {/if}
     </Properties>
     {#if !gameObject.exclude}
-      <Actions title="Export" collapseKey="gameObjectActionsCollapsed">
-        <ActionButton label="Check Before Export" action="checkExport" />
-        <ActionButton label="Export Collection" action="exportGameCollections" />
-        <ActionButton label="Export Used Atlases" action="exportGameCollectionAtlases" />
-        <ActionButton label="Copy Collection" action="copyGameCollection" />
-        <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
-      </Actions>
+      <Tool id="exportSection" label="Export" collapseKey="gameObjectActionsCollapsed">
+        <Actions title="Export" collapseKey="gameObjectActionsCollapsed">
+          <ActionTool label="Check Before Export" action="checkExport" />
+          <ActionTool label="Export Collection" action="exportGameCollections" />
+          <ActionTool label="Export Used Atlases" action="exportGameCollectionAtlases" />
+          <ActionTool label="Copy Collection" action="copyGameCollection" />
+          <ActionTool label="Clone With Atlas" action="cloneWithAtlas" />
+        </Actions>
+      </Tool>
       <GameObjectBundleExport />
       <Actions title="Components" collapseKey="gameObjectComponentsCollapsed">
-        <ActionButton label="Infer Properties from Figma" action="fixGameObjects" />
+        <ActionTool label="Infer Properties from Figma" action="fixGameObjects" />
         {#if isGameObjectLabelType(gameObject.type)}
-          <ActionButton label="Re-read Text Style" action="fixGUIText" />
-          <ActionButton label="Add Font to Project" action="importTextFonts" />
+          <ActionTool label="Re-read Text Style" action="fixGUIText" />
+          <ActionTool label="Add Font to Project" action="importTextFonts" />
         {/if}
         {#if $selectionState.meta?.canPullSpriteNames}
-          <ActionButton label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
+          <ActionTool label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
         {/if}
         {#if isGameObjectSpriteType(gameObject.type) && !isZeroVector(gameObject.slice9)}
-          <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
+          <ActionTool label="Refresh Slice 9" action="restoreSlice9" />
         {/if}
       </Actions>
       <Actions title="Atlas" collapseKey="gameObjectAtlasCollapsed">
         {#if $selectionState.layers.length > 1}
-          <ActionButton label="Create Atlas" action="createAtlas" />
+          <ActionTool label="Create Atlas" action="createAtlas" />
         {/if}
-        <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
+        <ActionTool label="Extract Atlas" action="pullAtlasOutOfGUI" />
       </Actions>
       <Slice9Trim />
       <Actions title="Remove" collapseKey="gameObjectRemoveCollapsed">
-        <ActionButton label="Clear Game Object Settings" action="removeGameObjects" />
+        <ActionTool label="Clear Game Object Settings" action="removeGameObjects" pinnable={false} />
       </Actions>
     {/if}
   </Page>

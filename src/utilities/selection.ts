@@ -361,6 +361,17 @@ export function generateSelectionContextData(selection: SelectionData): PluginCo
 }
 
 /**
+ * Resolves the name of the first selected layer of the kind the page is about.
+ * @param selection - Selection data.
+ * @returns Layer name, or undefined when nothing is selected.
+ */
+function resolveSelectedLayerName(selection: SelectionData): string | undefined {
+  const { sections, atlases, sprites, gui, gameObjects, layers } = selection;
+  const [ layer ] = [ ...sections, ...atlases, ...sprites, ...gui, ...gameObjects, ...layers ];
+  return layer?.name;
+}
+
+/**
  * Generates the selection UI metadata based on the selection data.
  * @param selection - Selection data.
  * @returns Selection UI metadata.
@@ -376,7 +387,8 @@ async function generateSelectionMetaData(selection: SelectionData): Promise<Sele
   const componentSettingsLocked = await hasComponentSettingsLockedGUINodes(selection);
   const trimmedSlice9 = await resolveSelectedTrimmedSlice9(nodes);
   const inspection = isCurrentUIModeMaintenance() ? await inspectSelectedLayers(figma.currentPage.selection) : null;
-  return { canTryMatch, originalValues, atlasSpriteCount, textScale, canPullSpriteNames: canPullSpriteNamesForSelection, templateLastExportedAt, componentSettingsLocked, trimmedSlice9, inspection };
+  const layerName = resolveSelectedLayerName(selection);
+  return { layerName, canTryMatch, originalValues, atlasSpriteCount, textScale, canPullSpriteNames: canPullSpriteNamesForSelection, templateLastExportedAt, componentSettingsLocked, trimmedSlice9, inspection };
 }
 
 /**
@@ -659,28 +671,4 @@ export function pickFirstSpriteFromSelectionData(selection: SelectionData) {
 export function pickLayersFromSelectionData(selection: SelectionData) {
   const { layers } = selection;
   return layers;
-}
-
-/**
- * Checks whether two selections hold the same GUI node.
- * @param selection - New selection.
- * @param currentSelection - Current selection.
- * @returns Whether the node is the same.
- */
-export function isSameGUINodeSelected(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
-  const [selectedNode] = selection.gui;
-  const [currentNode] = currentSelection.gui;
-  return selectedNode.figma_node_id == currentNode.figma_node_id;
-}
-
-/**
- * Checks whether two selections hold the same game object.
- * @param selection - New selection.
- * @param currentSelection - Current selection.
- * @returns Whether the game object is the same.
- */
-export function isSameGameObjectSelected(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
-  const [selectedNode] = selection.gameObjects;
-  const [currentNode] = currentSelection.gameObjects;
-  return selectedNode.figma_node_id == currentNode.figma_node_id;
 }

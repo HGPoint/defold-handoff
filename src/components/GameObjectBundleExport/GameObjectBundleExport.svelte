@@ -7,6 +7,7 @@
   import Button from "components/Button";
   import Properties from "components/Properties";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import config from "config/config.json";
   import uiState from "state/ui";
   import { postMessageToPlugin } from "utilities/ui";
@@ -24,11 +25,13 @@
   $: rememberOptions(options);
 </script>
 
-<Properties title="Bundle Export" collapseKey="bundleExportCollapsed">
-  <ToggleProperty label="Include Atlases" bind:value={options.includeAtlases} />
-  <ToggleProperty label="Used Sprites Only" bind:value={options.usedSpritesOnly} disabled={!options.includeAtlases} tip="bundleExport.usedSpritesOnly" />
-  <ToggleProperty label="Dynamic Atlas" bind:value={options.vectorsAsSprites} tip="bundleExport.vectorsAsSprites" />
-  <div class="propertiesButtonRow">
-    <Button label="Export Bundle" onClick={onExportBundleClick} />
-  </div>
-</Properties>
+<Tool id="bundleExportSection" label="Bundle Export" collapseKey="bundleExportCollapsed">
+  <Properties title="Bundle Export" collapseKey="bundleExportCollapsed">
+    <ToggleProperty label="Include Atlases" bind:value={options.includeAtlases} />
+    <ToggleProperty label="Used Sprites Only" bind:value={options.usedSpritesOnly} disabled={!options.includeAtlases} tip="bundleExport.usedSpritesOnly" />
+    <ToggleProperty label="Dynamic Atlas" bind:value={options.vectorsAsSprites} tip="bundleExport.vectorsAsSprites" />
+    <div class="propertiesButtonRow">
+      <Button label="Export Bundle" onClick={onExportBundleClick} />
+    </div>
+  </Properties>
+</Tool>

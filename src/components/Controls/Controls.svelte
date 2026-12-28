@@ -1,11 +1,15 @@
 <!--
   @component
-  Top bar with the version and the collapse toggle.
+  Top bar with the selected layer, or the version when nothing is selected, the panel height buttons and the collapse toggle.
   - `version` - Plugin version.
 -->
 
 <script lang="ts">
+  import PanelResizer from "components/PanelResizer";
+  import SelectionSummary from "components/SelectionSummary";
+  import selectionState from "state/selection";
   import uiState from "state/ui";
+  import { summarizeSelection } from "utilities/selectionSummary";
   import { postMessageToPlugin } from "utilities/ui";
 
   export let version: string;
@@ -45,12 +49,20 @@
   updateTitle($uiState.collapsed);
 
   $: update($uiState);
+  $: summary = $selectionState ? summarizeSelection($selectionState, $uiState.mode) : null;
 </script>
 
 <div class="controls">
-  <span class="pluginVersion">
-    Defold Handoff v{version}
-  </span>
+  {#if summary}
+    <SelectionSummary {summary} />
+  {:else}
+    <span class="pluginVersion">
+      Defold Handoff v{version}
+    </span>
+  {/if}
+  {#if !$uiState.collapsed}
+    <PanelResizer />
+  {/if}
   <button
     class="controlToggle"
     on:click={onCollapseClick}>

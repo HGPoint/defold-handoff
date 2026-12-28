@@ -7,7 +7,6 @@
 
 import download from "utilities/download";
 import { copyGUI, copyGUIScheme, copyGameObjects, prepareAtlasesDownloads, prepareBundleDownloads, prepareGameCollectionDownloads, prepareGUIDownloads, preparePSDDownloads, prepareSpinesDownloads, prepareSpritesDownloads } from "utilities/resources";
-import { areMultipleAtlasesSelected, areMultipleGUINodesSelected, areMultipleGameObjectsSelected, areMultipleSectionsSelected, isAtlasSelected, isGUINodeSelected, isGameObjectSelected, isSameGUINodeSelected, isSameGameObjectSelected, isSectionSelected } from "utilities/selection";
 
 /**
  * Downloads the UI prepares itself. They finish an export the plugin started, so they show in the same blocking overlay.
@@ -87,6 +86,7 @@ export function isPluginMessagePayload(data?: PluginMessagePayload): data is Plu
       "maintenanceReport" in data ||
       "exportCheckReport" in data ||
       "jobs" in data ||
+      "uiPreferences" in data ||
       "option" in data
     );
 }
@@ -126,40 +126,6 @@ export function formatScale(scale: Vector4): string {
  */
 export function isSelectionUpdated(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
   return JSON.stringify(selection) !== JSON.stringify(currentSelection);
-}
-
-/**
- * Checks whether the scroll in the UI window should be reset.
- * @param selection - New selection.
- * @param currentSelection - Current selection.
- * @returns Whether the scroll should be reset.
- */
-export function shouldResetScroll(selection: SelectionUIData, currentSelection: SelectionUIData): boolean {
-  if (
-    areMultipleAtlasesSelected(selection) ||
-    areMultipleGUINodesSelected(selection) ||
-    areMultipleGameObjectsSelected(selection) ||
-    areMultipleSectionsSelected(selection) ||
-    isAtlasSelected(selection) ||
-    isSectionSelected(selection)
-  ) {
-    return true;
-  }
-  if (
-    (
-      isGUINodeSelected(selection) &&
-      isGUINodeSelected(currentSelection) &&
-      isSameGUINodeSelected(selection, currentSelection)
-    ) ||
-    (
-      isGameObjectSelected(selection) &&
-      isGameObjectSelected(currentSelection) &&
-      isSameGameObjectSelected(selection, currentSelection)
-    )
-  ) {
-    return false;
-  }
-  return true;
 }
 
 /**

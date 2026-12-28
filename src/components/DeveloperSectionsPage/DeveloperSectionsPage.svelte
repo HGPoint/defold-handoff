@@ -4,24 +4,27 @@
 -->
 
 <script lang="ts">
-  import ActionButton from "components/ActionButton";
   import ActionOptionButton from "components/ActionOptionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import Page from "components/Page";
+  import Tool from "components/Tool";
 </script>
 
 <Page>
   <Actions title="Tools" collapseKey="sectionsToolsCollapsed">
-    <ActionButton label="Tidy Up Atlases" action="fixAtlases" />
-    <ActionButton label="Sort Atlases by Name" action="sortSectionAtlasesName" />
-    <ActionButton label="Pack Atlases Tightly" action="packSectionAtlases" />
+    <ActionTool label="Tidy Up Atlases" action="fixAtlases" />
+    <ActionTool label="Sort Atlases by Name" action="sortSectionAtlasesName" />
+    <ActionTool label="Pack Atlases Tightly" action="packSectionAtlases" />
   </Actions>
-  <Actions title="Export" collapseKey="sectionsActionsCollapsed">
-    <ActionButton label="Export Atlases" action="exportAtlases" />
-    <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
-  </Actions>
+  <Tool id="exportSection" label="Export" collapseKey="sectionsActionsCollapsed">
+    <Actions title="Export" collapseKey="sectionsActionsCollapsed">
+      <ActionTool label="Export Atlases" action="exportAtlases" />
+      <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
+    </Actions>
+  </Tool>
   <Actions title="Remove" collapseKey="sectionsRemoveCollapsed">
-    <ActionButton label="Clear Section Settings" action="removeSections" />
-    <ActionButton label="Unmark Atlases" action="removeAtlases" />
+    <ActionTool label="Clear Section Settings" action="removeSections" pinnable={false} />
+    <ActionTool label="Unmark Atlases" action="removeAtlases" pinnable={false} />
   </Actions>
 </Page>

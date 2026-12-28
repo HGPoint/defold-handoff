@@ -1,11 +1,12 @@
 <!--
   @component
-  Collapsible panel of action buttons.
+  Collapsible panel of action buttons. Collapsed buttons stay mounted, so pinned ones keep working.
   - `title` - Panel title.
   - `collapseKey` - UI state key that remembers whether the panel is collapsed.
 -->
 
 <script lang="ts">
+  import { SECTION_TITLE_ATTRIBUTE } from "config/constants";
   import uiState from "state/ui";
 
   export let title = "Actions";
@@ -16,9 +17,12 @@
       $uiState[collapseKey] = !$uiState[collapseKey];
     }
   }
+
+  $: isCollapsed = !!collapseKey && !!$uiState[collapseKey];
+  $: titleAttributes = { [SECTION_TITLE_ATTRIBUTE]: title };
 </script>
 
-<section class="actions">
+<section class="actions" {...titleAttributes}>
   <header class="sectionHeader">
     {#if collapseKey}
       <button
@@ -31,7 +35,7 @@
       {title}
     {/if}
   </header>
-  {#if !collapseKey || !$uiState[collapseKey]}
+  <div class="actionsContent" class:actionsContent-is-collapsed={isCollapsed}>
     <slot />
-  {/if}
+  </div>
 </section>

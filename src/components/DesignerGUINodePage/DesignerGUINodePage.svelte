@@ -6,7 +6,7 @@
 <script lang="ts">
   import Button from "components/Button";
   import Slice9Trim from "components/Slice9Trim";
-  import ActionButton from "components/ActionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import InfoProperty from "components/InfoProperty";
   import Page from "components/Page";
@@ -15,6 +15,7 @@
   import ScaleProperty from "components/ScaleProperty";
   import Slice9Editor from "components/Slice9Editor";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import selectionState from "state/selection";
   import { isGUIBoxType, isGUITemplateType, isGUITextType } from "utilities/gui";
   import { isZeroVector } from "utilities/math";
@@ -86,12 +87,13 @@
       <PropertyLabel id={slice9EditorId} label="Slice 9" />
       <Slice9Editor id={slice9EditorId} label={guiNode.id} bind:value={guiNode.slice9} />
     </Properties>
-    <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
-      <ActionButton label="Export GUI as Spine (Bones)" action="exportGUISpine" />
-      <ActionButton label="Export GUI as Spine (Attachments)" action="exportGUISpineAttachments" />
-      <ActionButton label="Export GUI as PSD (Images)" action="exportGUIPSD" />
-      <ActionButton label="Export GUI as PSD (Text & Effects)" action="exportGUIEditablePSD" />
-      <ActionButton label="Clone With Atlas" action="cloneWithAtlas" />
+    <Tool id="exportSection" label="Export" collapseKey="guiNodeActionsCollapsed">
+      <Actions title="Export" collapseKey="guiNodeActionsCollapsed">
+        <ActionTool label="Export GUI as Spine (Bones)" action="exportGUISpine" />
+        <ActionTool label="Export GUI as Spine (Attachments)" action="exportGUISpineAttachments" />
+        <ActionTool label="Export GUI as PSD (Images)" action="exportGUIPSD" />
+        <ActionTool label="Export GUI as PSD (Text & Effects)" action="exportGUIEditablePSD" />
+        <ActionTool label="Clone With Atlas" action="cloneWithAtlas" />
 
 
 
@@ -99,23 +101,24 @@
 
 
 
-    </Actions>
+      </Actions>
+    </Tool>
     {#if hasComponentActions}
       <Actions title="Components" collapseKey="guiNodeComponentsCollapsed">
         {#if isGUITextType(guiNode.type)}
-          <ActionButton label="Re-read Text Style" action="fixGUIText" />
-          <ActionButton label="Add Font to Project" action="importTextFonts" />
+          <ActionTool label="Re-read Text Style" action="fixGUIText" />
+          <ActionTool label="Add Font to Project" action="importTextFonts" />
         {/if}
         {#if $selectionState.meta?.canPullSpriteNames}
-          <ActionButton label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
+          <ActionTool label="Pull Sprite Name from Atlas" action="pullSpriteNames" />
         {/if}
         {#if (isGUIBoxType(guiNode.type) || isGUITemplateType(guiNode.type)) && !isZeroVector(guiNode.slice9)}
-          <ActionButton label="Refresh Slice 9" action="restoreSlice9" />
+          <ActionTool label="Refresh Slice 9" action="restoreSlice9" />
         {/if}
       </Actions>
     {/if}
     <Actions title="Atlas" collapseKey="guiNodeAtlasCollapsed">
-      <ActionButton label="Extract Atlas" action="pullAtlasOutOfGUI" />
+      <ActionTool label="Extract Atlas" action="pullAtlasOutOfGUI" />
     </Actions>
     <Slice9Trim />
   </Page>

@@ -106,3 +106,58 @@ export const WORD_START_PATTERN = /(^|\s)(\S)/g;
  * Multiply blend mode as saved by version 1.0.2 and earlier; Defold does not know this name.
  */
 export const LEGACY_MULTIPLY_BLEND_MODE = "BLEND_MODE_MULTIPLY";
+
+/**
+ * Largest number of tools pinned in one UI mode.
+ */
+export const PINNED_TOOLS_LIMIT = 5;
+
+/**
+ * Attribute holding a panel section's title.
+ */
+export const SECTION_TITLE_ATTRIBUTE = "data-section-title";
+
+/**
+ * Smallest height of the expanded panel.
+ */
+export const MINIMUM_PANEL_HEIGHT = 300;
+
+/**
+ * Room left for the plugin window's title bar and a small gap.
+ */
+export const PANEL_HEIGHT_MARGIN = 60;
+
+/**
+ * How much one click changes the panel height.
+ */
+export const PANEL_HEIGHT_STEP = 150;
+
+/**
+ * Client storage key of the UI preferences.
+ */
+export const UI_PREFERENCES_STORAGE_KEY = "uiPreferences";
+
+/**
+ * Selector of the page element.
+ */
+export const PAGE_SELECTOR = ".page";
+
+/**
+ * Selector of the sticky bar whose bottom edge is the top of the visible area.
+ */
+export const TOP_BAR_SELECTOR = ".pinnedTools";
+
+/**
+ * Smallest difference, in pixels, worth scrolling for.
+ */
+export const SCROLL_TOLERANCE = 1;
+
+/**
+ * Largest distance, in pixels, at which a section still counts as at the top; covers fractional layouts.
+ */
+export const ANCHOR_TOLERANCE = 1;
+
+/**
+ * How long an element is followed while its content loads, in milliseconds.
+ */
+export const FOLLOW_DURATION = 3000;

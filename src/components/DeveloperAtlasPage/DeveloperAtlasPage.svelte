@@ -4,14 +4,15 @@
 -->
 
 <script lang="ts">
-  import ActionButton from "components/ActionButton";
   import ActionOptionButton from "components/ActionOptionButton";
+  import ActionTool from "components/ActionTool";
   import Actions from "components/Actions";
   import InfoProperty from "components/InfoProperty";
   import Page from "components/Page";
   import Properties from "components/Properties";
   import TextProperty from "components/TextProperty";
   import ToggleProperty from "components/ToggleProperty";
+  import Tool from "components/Tool";
   import selectionState from "state/selection";
   import { areMultipleLayersSelected, isLayerSelected } from "utilities/selection";
   import { postMessageToPlugin } from "utilities/ui";
@@ -55,17 +56,19 @@
   </Properties>
   <Actions title="Tools" collapseKey="atlasToolsCollapsed">
     {#if isLayerSelected($selectionState) || areMultipleLayersSelected($selectionState)}
-      <ActionButton label="Add Sprites to Atlas" action="addSprites" />
+      <ActionTool label="Add Sprites to Atlas" action="addSprites" />
     {/if}
-    <ActionButton label="Tidy Up Atlas" action="fixAtlases" />
-    <ActionButton label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
-    <ActionButton label="Sort Sprites by Size" action="sortAtlasesSize" />
-    <ActionButton label="Fit Atlas" action="fitAtlases" />
-    <ActionButton label="Copy Atlas" action="copyAtlases" />
-    <ActionButton label="Unmark as Atlas" action="removeAtlases" />
+    <ActionTool label="Tidy Up Atlas" action="fixAtlases" />
+    <ActionTool label="Sort Sprites by Name" action="sortAtlasesAlphabet" />
+    <ActionTool label="Sort Sprites by Size" action="sortAtlasesSize" />
+    <ActionTool label="Fit Atlas" action="fitAtlases" />
+    <ActionTool label="Copy Atlas" action="copyAtlases" />
+    <ActionTool label="Unmark as Atlas" action="removeAtlases" pinnable={false} />
   </Actions>
-  <Actions title="Export" collapseKey="atlasActionsCollapsed">
-    <ActionButton label="Export Atlas" action="exportAtlases" />
-    <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
-  </Actions>
+  <Tool id="exportSection" label="Export" collapseKey="atlasActionsCollapsed">
+    <Actions title="Export" collapseKey="atlasActionsCollapsed">
+      <ActionTool label="Export Atlas" action="exportAtlases" />
+      <ActionOptionButton label="Export Sprites at Scale" value={1} action="exportSprites" />
+    </Actions>
+  </Tool>
 </Page>
