@@ -22,7 +22,6 @@
   }
 </script>
 
-<!-- Not bind:checked: it writes false into a mixed (null) value as soon as it is shown. -->
 <Property
   {label}
   {tip}
