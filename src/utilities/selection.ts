@@ -5,7 +5,7 @@
 
 import config from "config/config.json";
 import { copyArray, removeDoubles } from "utilities/array";
-import { countAtlasSprites } from "utilities/atlas";
+import { countAtlasSprites, getAtlasPluginData } from "utilities/atlas";
 import { convertSpriteToPluginSpriteData, isAtlasSpriteComponent } from "utilities/atlasSprite";
 import { findSectionWithContextData, generateContextData } from "utilities/context";
 import { findMainFigmaComponent, getPluginData, isFigmaComponentInstance, isFigmaFrame, isFigmaGroup, isFigmaSection, isFigmaSlice, isFigmaText, isLayerAtlas, isLayerAtlasSprite, isLayerGameObject, isLayerGUINode, isLayerNode, isLayerSprite, resolveFigmaNodeId } from "utilities/figma";
@@ -305,10 +305,8 @@ function convertAtlases(selection: SelectionData) {
  */
 function atlasConverter(data: PluginAtlasData[], layer: DataLayer): PluginAtlasData[] {
   if (isLayerAtlas(layer)) {
-    const pluginData = getPluginData(layer, "defoldAtlas");
-    if (pluginData) {
-      data.push(pluginData);
-    }
+    const pluginData = getAtlasPluginData(layer);
+    data.push(pluginData);
   }
   return data;
 }

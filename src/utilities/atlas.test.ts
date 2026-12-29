@@ -1,4 +1,4 @@
-import { fixSprite } from "utilities/atlas";
+import { fixSprite, isAtlasExported } from "utilities/atlas";
 import { describe, expect, it } from "vitest";
 
 type FakeChild = {
@@ -77,5 +77,27 @@ describe("fixSprite", () => {
     expect(straightened).toBe(false);
     expect(child.relativeTransform).toEqual([ [ 1, 0, 5 ], [ 0, 1, 2 ] ]);
     expect(sprite.layoutMode).toBe("HORIZONTAL");
+  });
+});
+
+function createFakeAtlas(data: Partial<PluginAtlasData>): AtlasLayer {
+  const atlas = { id: "1:1", name: "ui", type: "COMPONENT_SET", children: [], getPluginData: () => JSON.stringify(data) };
+  return atlas as unknown as AtlasLayer;
+}
+
+describe("isAtlasExported", () => {
+  it("should leave out an atlas marked Don't Export", () => {
+    const atlas = createFakeAtlas({ exclude: true });
+    expect(isAtlasExported(atlas)).toBe(false);
+  });
+
+  it("should keep atlases without the setting, and those only left out of bundles", () => {
+    const olderAtlas = createFakeAtlas({ extension: "", ignore: true });
+    expect(isAtlasExported(olderAtlas)).toBe(true);
+  });
+
+  it("should always keep generated atlases", () => {
+    const generatedAtlas: AtlasLayer = { name: "text_sprites", images: [] };
+    expect(isAtlasExported(generatedAtlas)).toBe(true);
   });
 });

@@ -49,6 +49,7 @@
 <Page>
   <Properties collapseKey="atlasPropertiesCollapsed">
     <TextProperty label="Extension" tip="atlas.extension" bind:value={atlas.extension} />
+    <ToggleProperty label="Don't Export" tip="atlas.dontExport" bind:value={atlas.exclude} />
     <ToggleProperty label="Leave Out of Bundles" tip="atlas.leaveOutOfBundles" bind:value={atlas.ignore} />
     {#if spriteCount !== undefined}
       <InfoProperty label="Sprites" value={spriteCount} />

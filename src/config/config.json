@@ -208,7 +208,8 @@
   },
   "atlasDefaultSpecialValues": {
     "extension": "",
-    "ignore": false
+    "ignore": false,
+    "exclude": false
   },
   "spriteDefaultSpecialValues": {
     "alias": "",

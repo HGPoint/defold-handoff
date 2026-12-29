@@ -87,6 +87,20 @@ export function getAtlasPluginData(layer: ComponentSetNode): PluginAtlasData {
 }
 
 /**
+ * Checks whether an atlas may be exported. Generated atlases always are.
+ * @param atlas - Atlas to check.
+ * @returns Whether the atlas is not marked Don't Export.
+ */
+export function isAtlasExported(atlas: AtlasLayer): boolean {
+  let exported = true;
+  if (isAtlasStatic(atlas)) {
+    const { exclude } = getAtlasPluginData(atlas);
+    exported = !exclude;
+  }
+  return exported;
+}
+
+/**
  * Gets an atlas name.
  * @param atlas - Atlas to resolve the name for.
  * @returns Atlas name.
@@ -106,11 +120,11 @@ export function resolveAtlasName(atlas: AtlasLayer) {
 }
 
 /**
- * Checks whether an atlas is excluded by its own settings.
+ * Checks whether an atlas is left out of bundles by its own settings.
  * @param atlas - Atlas to check.
- * @returns Whether the atlas is excluded from export.
+ * @returns Whether the atlas is left out of bundles.
  */
-function isAtlasExcludedFromExport(atlas: ComponentSetNode): boolean {
+function isAtlasLeftOutOfBundles(atlas: ComponentSetNode): boolean {
   const atlasData = getPluginData(atlas, "defoldAtlas");
   return atlasData?.ignore ?? false;
 }
@@ -122,7 +136,7 @@ function isAtlasExcludedFromExport(atlas: ComponentSetNode): boolean {
  */
 function findExportedSectionAtlases(section: SectionNode): ComponentSetNode[] {
   const sectionAtlases = section.children.filter((child): child is ComponentSetNode => isFigmaSceneNode(child) && isLayerAtlas(child));
-  return sectionAtlases.filter((atlas) => !isAtlasExcludedFromExport(atlas));
+  return sectionAtlases.filter((atlas) => !isAtlasLeftOutOfBundles(atlas));
 }
 
 /**

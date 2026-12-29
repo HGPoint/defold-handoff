@@ -75,6 +75,7 @@ type PluginContextData = Pick<SectionSettingsData, "layers" | "materials" | "ign
 type AtlasSettingsData = {
   extension: string,
   ignore: boolean,
+  exclude: boolean,
 }
 
 /**
@@ -85,7 +86,7 @@ type PluginAtlasData = { id: string } & AtlasSettingsData
 /**
  * Settings edited across several atlases; null means mixed.
  */
-type PluginAtlasesData = NullableProperties<Pick<AtlasSettingsData, "ignore">>
+type PluginAtlasesData = NullableProperties<Pick<AtlasSettingsData, "ignore" | "exclude">>
 
 /**
  * Sprite settings.

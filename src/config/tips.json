@@ -19,6 +19,9 @@
   "atlas.leaveOutOfBundles": {
     "text": "Not exported with bundles or used-atlas exports. Use it for atlases the game already has."
   },
+  "atlas.dontExport": {
+    "text": "Never exported, not even on its own. Nodes using its sprites still export, so the game needs to have the atlas already."
+  },
   "bundleExport.usedSpritesOnly": {
     "text": "Each atlas holds only the sprites the exported layers use."
   },

@@ -155,6 +155,8 @@ GUI Developer Mode also has:
 - **Extension**: write another file extension instead of `.atlas`.
 - **Leave Out of Bundles**: skip this atlas in bundle exports and **Export Used Atlases**. Handy for shared atlases already in the game. You can set it for several atlases or a whole section at once.
 
+**Don't Export**, on every atlas in all three modes, goes further: the atlas is never exported, not even with **Export Atlas**, **Export Sprites at Scale**, its section or a Spine export. Nodes using its sprites still export and refer to it, so the game needs to have it already. You can set it for several atlases at once.
+
 Tip: a Figma **slice** inside a GUI frame exports as a plain image, in an atlas named after the slice's parent. It's a quick way to export part of a design.
 
 ## GUI Developer Mode
@@ -461,7 +463,7 @@ Pasting into a file and updating write the file directly, so Defold's Undo doesn
 | The panel is empty | Select a frame, text, instance, atlas or section. In GUI Developer Mode, deselect everything for project settings |
 | A setting won't change on one instance | The main component controls it. Change it there, or override it on the instance |
 | An instance ignores its main component | It has its own settings. Click **Reset to Main Component** |
-| Something is missing from the export | Check **Don't Export** and whether its name starts with the skip prefix |
+| Something is missing from the export | Check **Don't Export** on the element, sprite or atlas, and whether its name starts with the skip prefix |
 | Two nodes became one | A child that exactly covered its parent was merged. Turn on **Don't Collapse** on the child |
 | Text is the wrong size in the game | Make sure **Font Size** matches the Defold font, then **Re-read Text Style** |
 | A sprite is named after its atlas | It was placed while the plugin was closed. Click **Pull Sprite Name from Atlas** |

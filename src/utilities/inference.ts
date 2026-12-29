@@ -24,6 +24,15 @@ import { renderSpriteImage } from "utilities/spriteRender";
 import { calculateRelativeTransform, createIdentityTransform, decomposeTransform, isLocalWidthVertical } from "utilities/transform";
 
 /**
+ * Pivots by vertical and horizontal text alignment. Defold has no justified text, so it aligns left.
+ */
+const TEXT_PIVOTS: Record<TextLayer["textAlignVertical"], Record<TextLayer["textAlignHorizontal"], Pivot>> = {
+  TOP: { LEFT: "PIVOT_NW", CENTER: "PIVOT_N", RIGHT: "PIVOT_NE", JUSTIFIED: "PIVOT_NW" },
+  CENTER: { LEFT: "PIVOT_W", CENTER: "PIVOT_CENTER", RIGHT: "PIVOT_E", JUSTIFIED: "PIVOT_W" },
+  BOTTOM: { LEFT: "PIVOT_SW", CENTER: "PIVOT_S", RIGHT: "PIVOT_SE", JUSTIFIED: "PIVOT_SW" },
+};
+
+/**
  * Infers GUI data for layers.
  * @param layers - Layers to infer for.
  * @param inferChildren - Whether to include children.
@@ -266,26 +275,8 @@ export function inferGUITextSizeMode(): SizeMode {
  * @returns Inferred pivot point for the text GUI node.
  */
 export function inferTextPivot(layer: TextLayer): Pivot {
-  const alignVertical = layer.textAlignVertical;
-  const alignHorizontal = layer.textAlignHorizontal;
-  if (alignVertical === "TOP" && alignHorizontal === "LEFT") {
-    return "PIVOT_NW";
-  } else if (alignVertical === "TOP" && alignHorizontal === "CENTER") {
-    return "PIVOT_N";
-  } else if (alignVertical === "TOP" && alignHorizontal === "RIGHT") {
-    return "PIVOT_NE";
-  } else if (alignVertical === "CENTER" && alignHorizontal === "RIGHT") {
-    return "PIVOT_E";
-  } else if (alignVertical === "BOTTOM" && alignHorizontal === "RIGHT") {
-    return "PIVOT_SE";
-  } else if (alignVertical === "BOTTOM" && alignHorizontal === "CENTER") {
-    return "PIVOT_S";
-  } else if (alignVertical === "BOTTOM" && alignHorizontal === "LEFT") {
-    return "PIVOT_SW";
-  } else if (alignVertical === "CENTER" && alignHorizontal === "LEFT") {
-    return "PIVOT_W";
-  }
-  return "PIVOT_CENTER";
+  const { textAlignVertical, textAlignHorizontal } = layer;
+  return TEXT_PIVOTS[textAlignVertical][textAlignHorizontal];
 }
 
 /**

@@ -1,6 +1,6 @@
 <!--
   @component
-  Bundle settings for the selected atlas.
+  Export settings for the selected atlas.
 -->
 
 <script lang="ts">
@@ -36,5 +36,6 @@
 </script>
 
 {#if atlas}
+<ToggleProperty label="Don't Export" tip="atlas.dontExport" bind:value={atlas.exclude} />
   <ToggleProperty label="Leave Out of Bundles" bind:value={atlas.ignore} tip="atlas.leaveOutOfBundles" />
 {/if}

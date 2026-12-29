@@ -779,11 +779,15 @@
         },
         "ignore": {
           "type": "boolean"
+        },
+        "exclude": {
+          "type": "boolean"
         }
       },
       "required": [
         "extension",
-        "ignore"
+        "ignore",
+        "exclude"
       ]
     },
     "spriteDefaultSpecialValues": {

@@ -13,7 +13,7 @@ import { convertAtlasData } from "utilities/atlasConversion";
 export function combineAtlases(atlases: AtlasData[]) {
   const uniqueAtlases = filterUniqueAtlases(atlases);
   const atlasCombinationData = generateAtlasCombinationData(uniqueAtlases);
-  const combinedAtlases = processAtlasCombinationData(atlasCombinationData, atlases);
+  const combinedAtlases = processAtlasCombinationData(atlasCombinationData, uniqueAtlases);
   return combinedAtlases;
 }
 

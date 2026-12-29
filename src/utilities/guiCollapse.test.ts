@@ -242,6 +242,14 @@ describe("sprite collapse", () => {
     expect(canCollapseWithParent(createContainer(), colored, 0)).toBe(false);
   });
 
+  it("should not merge a disabled sprite or a disabled invisible box, which would show up in the parent", () => {
+    const container = createContainer();
+    const sprite = createNode({ id: "sprite", texture: "ui/button", enabled: false });
+    expect(canCollapseWithParent(container, sprite, 0)).toBe(false);
+    const wrapper = createNode({ id: "wrapper", visible: false, texture: "", enabled: false });
+    expect(canCollapseWithParent(container, wrapper, 0)).toBe(false);
+  });
+
   it("should not merge a sprite that only roughly covers the box", () => {
     const sprite = createNode({ id: "sprite", texture: "ui/button", size: vector4(101, 40, 0, 0) });
     const container = createContainer({ children: [ sprite ] });

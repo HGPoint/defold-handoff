@@ -16,8 +16,13 @@
   export let value: WithNull<boolean>;
   export let originalValue: WithNull<boolean> = null;
   export let disabled: WithNull<boolean> = false;
+
+  function onChange(event: Event & { currentTarget: HTMLInputElement }) {
+    value = event.currentTarget.checked;
+  }
 </script>
 
+<!-- Not bind:checked: it writes false into a mixed (null) value as soon as it is shown. -->
 <Property
   {label}
   {tip}
@@ -30,7 +35,8 @@
       class:widgetCheckbox-is-overridden={isOverridden}
       type="checkbox"
       {id}
-      bind:checked={value}
+      checked={!!value}
       indeterminate={value === null}
+      on:change={onChange}
       {disabled} />
 </Property>

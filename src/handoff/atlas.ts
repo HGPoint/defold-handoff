@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATLAS_UPDATE_PIPELINE, canExtractSprite, copyAtlas, createAtlasLayer, createSpriteLayers, extractSprite, fitAtlas, findAtlases, fixAtlas, fixSprites, getAtlasPluginData, packSpritesAlphabetically, packSpritesBySize, removeAtlas, tryRestoreAtlasLayer } from "utilities/atlas";
+import { appendSprites, ATLAS_EXPORT_PIPELINE, ATLAS_SERIALIZATION_PIPELINE, ATLAS_UPDATE_PIPELINE, canExtractSprite, copyAtlas, createAtlasLayer, createSpriteLayers, extractSprite, fitAtlas, findAtlases, fixAtlas, fixSprites, getAtlasPluginData, isAtlasExported, packSpritesAlphabetically, packSpritesBySize, removeAtlas, tryRestoreAtlasLayer } from "utilities/atlas";
 import { packAtlases } from "utilities/atlasExport";
 import { keepAtlasLayers } from "utilities/atlasExtractionPlan";
 import { combineAtlases, spreadAtlasGroups } from "utilities/atlasProcessing";
@@ -23,14 +23,15 @@ import { runTransformPipelines } from "utilities/transformPipeline";
 import { runUpdatePipeline } from "utilities/updatePipeline";
 
 /**
- * Exports atlas layers with their sprite images.
+ * Exports atlas layers with their sprite images, without those marked Don't Export.
  * @param layers - Atlases and dynamic atlases to export.
  * @param scale - Sprite scale factor.
  * @param usedSprites - Names of sprites used by GUI or game objects.
  * @returns Serialized atlases.
  */
 export async function exportAtlases(layers: AtlasLayer[], scale: number = 1, usedSprites: string[] = []): Promise<SerializedAtlasData[]> {
-  const data = packAtlases(layers, scale, usedSprites);
+  const exportedLayers = layers.filter(isAtlasExported);
+  const data = packAtlases(exportedLayers, scale, usedSprites);
   const exportAtlasData = await runTransformPipelines(ATLAS_EXPORT_PIPELINE, data);
   const combinedAtlasData = combineAtlases(exportAtlasData);
   const serializedAtlasData = await runTransformPipelines(ATLAS_SERIALIZATION_PIPELINE, combinedAtlasData);
@@ -139,7 +140,8 @@ export async function updateAtlas(atlas: ComponentSetNode, update: PluginAtlasDa
 async function updateAtlasSharedSettings(atlas: ComponentSetNode, update: PluginAtlasesData): Promise<boolean> {
   const currentData = getAtlasPluginData(atlas);
   const ignore = update.ignore ?? currentData.ignore;
-  const atlasData = { ...currentData, ignore };
+  const exclude = update.exclude ?? currentData.exclude;
+  const atlasData = { ...currentData, ignore, exclude };
   const result = await updateAtlas(atlas, atlasData);
   return result;
 }

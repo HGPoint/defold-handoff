@@ -1163,8 +1163,9 @@ function onExportGameCollectionAtlases(): void {
 function onAtlasesExported(atlases: SerializedAtlasData[]): void {
   const bundle = { atlases };
   const data = { bundle, project: PROJECT_CONFIG };
+  const message = atlases.length > 0 ? "Atlases exported" : "No atlases to export";
   tryPostMessageToUI("atlasesExported", data);
-  notifyAtlasExport("Atlases exported", atlases);
+  notifyAtlasExport(message, atlases);
 }
 
 /**
@@ -1196,8 +1197,9 @@ function onExportSprites(scale: number = 1): void {
 function onSpritesExported(atlases: SerializedAtlasData[]): void {
   const bundle = { atlases };
   const data = { bundle, project: PROJECT_CONFIG };
+  const message = atlases.length > 0 ? "Sprites exported" : "No atlases to export";
   tryPostMessageToUI("spritesExported", data);
-  notifyAtlasExport("Sprites exported", atlases);
+  notifyAtlasExport(message, atlases);
 }
 
 /**
@@ -1252,13 +1254,14 @@ function onUpdateAtlases(data: PluginAtlasesData): void {
 }
 
 /**
- * Handles unmarking the selected atlases.
+ * Handles unmarking the selected atlases and the atlases of the selected sections.
  */
 function onRemoveAtlases(): void {
-  const atlases = pickAtlasesFromSelectionData(SELECTION);
+  const atlases = pickAtlasesWithSectionsFromSelectionData(SELECTION);
+  const message = atlases.length > 0 ? "Atlases unmarked" : "No atlases to unmark";
   removeAtlases(atlases);
   updateSelection();
-  figma.notify("Atlases unmarked");
+  figma.notify(message);
 }
 
 /**

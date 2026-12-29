@@ -170,6 +170,7 @@ function calculateTextCoverTolerance(parent: GUINodeData): Vector4 {
 function canCollapseBoxWithParent(parent: GUINodeData, child: GUINodeData): boolean {
   const tolerance = vector4(BOX_COVER_TOLERANCE, BOX_COVER_TOLERANCE, 0, 0);
   return (
+    child.enabled &&
     canTakePartInCollapse(parent, child) &&
     hasIdentityLocalTransformation(child) &&
     keepsParentAlpha(child) &&

@@ -1,6 +1,6 @@
 <!--
   @component
-  Bundle settings shared by the selected atlases.
+  Export settings shared by the selected atlases.
 -->
 
 <script lang="ts">
@@ -12,8 +12,8 @@
   let sharedSettings = generateSharedSettings(atlases);
   let lastSentUpdate = JSON.stringify(sharedSettings);
 
-  function resolveSharedIgnore(atlases: PluginAtlasData[]) {
-    const values = atlases.map(atlas => atlas.ignore);
+  function resolveSharedValue<TKey extends keyof PluginAtlasesData>(atlases: PluginAtlasData[], key: TKey) {
+    const values = atlases.map(atlas => atlas[key]);
     const [ firstValue ] = values;
     if (values.every(value => value === firstValue)) {
       return firstValue;
@@ -22,7 +22,10 @@
   }
 
   function generateSharedSettings(atlases: PluginAtlasData[]): PluginAtlasesData {
-    return { ignore: resolveSharedIgnore(atlases) };
+    return {
+      ignore: resolveSharedValue(atlases, "ignore"),
+      exclude: resolveSharedValue(atlases, "exclude"),
+    };
   }
 
   function shouldSendUpdate() {
@@ -50,4 +53,5 @@
   $: updatePlugin(sharedSettings);
 </script>
 
+<ToggleProperty label="Don't Export" tip="atlas.dontExport" bind:value={sharedSettings.exclude} />
 <ToggleProperty label="Leave Out of Bundles" tip="atlas.leaveOutOfBundles" bind:value={sharedSettings.ignore} />
